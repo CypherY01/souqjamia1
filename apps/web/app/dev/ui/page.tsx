@@ -39,6 +39,7 @@ import { devGalleryEnabled } from "../../../lib/dev-gallery";
 import { serverEnv } from "../../../lib/env";
 import { routes } from "../../../lib/routes";
 import { ListingsGallery } from "./ListingsGallery";
+import { WantedGallery } from "./WantedGallery";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -410,6 +411,10 @@ export default function DevUiPage() {
 
       <Section id="listings" title={t("dev.sections.listings")}>
         <ListingsGallery now={now} />
+      </Section>
+
+      <Section id="wanted" title={t("dev.sections.wanted")}>
+        <WantedGallery now={now} />
       </Section>
 
       <Section id="states" title={t("dev.sections.states")}>

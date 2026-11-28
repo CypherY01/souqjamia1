@@ -107,3 +107,30 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Task 4.6: the latest wanted requests, one column then two then four. */
+.wantedGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wantedGrid > li {
+  min-inline-size: 0;
+}
+
+@media (min-width: 768px) {
+  .wantedGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+@media (min-width: 1024px) {
+  .wantedGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

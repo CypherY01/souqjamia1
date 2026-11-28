@@ -24,6 +24,8 @@ import notifications from "./ar/notifications.json" with { type: "json" };
 // Task 4.2: the publication wizard (/sell).
 import sell from "./ar/sell.json" with { type: "json" };
 import ui from "./ar/ui.json" with { type: "json" };
+// Task 4.6: wanted requests (/wanted, /wanted/new, /account/wanted, the home section).
+import wanted from "./ar/wanted.json" with { type: "json" };
 
 export const messages = {
   account,
@@ -42,6 +44,7 @@ export const messages = {
   notifications,
   sell,
   ui,
+  wanted,
 } as const;
 
 type Leaves<T, Prefix extends string = ""> = {

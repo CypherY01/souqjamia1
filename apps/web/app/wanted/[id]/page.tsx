@@ -1,0 +1,123 @@
+// /wanted/{id} «تفاصيل طلب» (task 4.6, plan/screens.md, FR25, owner item 1, TC11): the title, the
+// budget («بلا ميزانية محددة», «مجاني» or the amount), «عاجل», the category, the meeting point or
+// «بلا مكان محدد», the publication date, the description as plain text with its line breaks and
+// safe links, and the requester. A found or closed request keeps its page with its state, contact
+// stopped. Anything the public may not see is the generic «غير متاح» page, the same for every
+// reason. The contact button comes with task 5.1: the capabilities are already computed (API043).
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { formatMonth, t } from "@souq/i18n";
+import { SafeText } from "../../../components/text/SafeText";
+import { Alert, SafeMeetupNotice } from "../../../components/ui/Alert";
+import { Badge, StudentBadge } from "../../../components/ui/Badge";
+import { LinkButton } from "../../../components/ui/Button";
+import { DateText } from "../../../components/ui/Display";
+import { Budget } from "../../../components/wanted/WantedCard";
+import styles from "../../../components/wanted/wanted.module.css";
+import { routes } from "../../../lib/routes";
+import { loadPublicWanted } from "../../../lib/wanted/pages";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ id: string }> };
+
+// The metadata and the page read the request once per request.
+const wantedOf = cache((id: string) => loadPublicWanted(id));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const wanted = await wantedOf((await params).id);
+  return { title: wanted === null ? t("errors.notFound.title") : wanted.title };
+}
+
+export default async function WantedItemPage({ params }: Props) {
+  const wanted = await wantedOf((await params).id);
+  if (wanted === null) notFound();
+  const newTab = t("ui.newTab");
+  const { requester } = wanted;
+
+  return (
+    <article className={styles.narrow}>
+      <h1>
+        <SafeText text={wanted.title} newTabLabel={newTab} links={false} />
+      </h1>
+      <p className={styles.badges}>
+        {wanted.urgent && <Badge variant="condition">{t("wanted.card.urgent")}</Badge>}
+        {wanted.status === "found" && (
+          <Badge variant="neutral">{t("wanted.card.status.found")}</Badge>
+        )}
+        {wanted.status === "closed" && (
+          <Badge variant="neutral">{t("wanted.card.status.closed")}</Badge>
+        )}
+      </p>
+      {wanted.status !== "active" && (
+        <Alert
+          variant="info"
+          title={
+            wanted.status === "found"
+              ? t("wanted.detail.foundTitle")
+              : t("wanted.detail.closedTitle")
+          }
+        >
+          <p>{t("wanted.detail.closedBody")}</p>
+        </Alert>
+      )}
+      {wanted.capabilities.disabled_reason === "own_content" && (
+        <Alert variant="info" title={t("wanted.detail.ownTitle")}>
+          <p>{t("wanted.detail.ownBody")}</p>
+          <p>
+            <LinkButton href={routes.account.wanted} variant="secondary">
+              {t("wanted.detail.manage")}
+            </LinkButton>
+          </p>
+        </Alert>
+      )}
+      <dl className={styles.facts} aria-label={t("wanted.detail.facts")}>
+        <div>
+          <dt>{t("wanted.detail.budget")}</dt>
+          <dd>
+            <Budget budget={wanted.budget_minor} />
+          </dd>
+        </div>
+        <div>
+          <dt>{t("wanted.detail.category")}</dt>
+          <dd>{wanted.category.label_ar}</dd>
+        </div>
+        <div>
+          <dt>{t("wanted.detail.location")}</dt>
+          <dd>{wanted.location?.label_ar ?? t("wanted.card.noLocation")}</dd>
+        </div>
+        <div>
+          <dt>{t("wanted.detail.published")}</dt>
+          <dd>
+            <DateText value={wanted.created_at} />
+          </dd>
+        </div>
+      </dl>
+      {wanted.urgent && <p className={styles.intro}>{t("wanted.detail.urgentNote")}</p>}
+      <section className={styles.section} aria-labelledby="wanted-description-title">
+        <h2 id="wanted-description-title">{t("wanted.detail.description")}</h2>
+        <p className={styles.description}>
+          <SafeText text={wanted.description} newTabLabel={newTab} />
+        </p>
+      </section>
+      <SafeMeetupNotice />
+      <section className={styles.section} aria-labelledby="requester-title">
+        <h2 id="requester-title">{t("wanted.detail.requesterTitle")}</h2>
+        <p>
+          <SafeText text={requester.display_name} newTabLabel={newTab} links={false} />
+        </p>
+        {requester.student_badge && <StudentBadge withHint />}
+        {requester.college !== null && <p>{requester.college.label_ar}</p>}
+        <p>
+          {t("wanted.detail.joined")} <bdi>{formatMonth(requester.joined_month)}</bdi>
+        </p>
+      </section>
+      <p>
+        <LinkButton href={routes.wanted} variant="secondary">
+          {t("wanted.detail.browseMore")}
+        </LinkButton>
+      </p>
+    </article>
+  );
+}

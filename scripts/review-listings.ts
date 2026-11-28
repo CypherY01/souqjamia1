@@ -395,6 +395,135 @@ export async function seedReviewListings(
   }
 }
 
+/** Task 4.6, owner item 9: ten clearly fake wanted requests of the same review member. */
+export const REVIEW_WANTED: readonly {
+  title: string;
+  detail: string;
+  category: Category;
+  budgetMinor: number | null;
+  urgent: boolean;
+}[] = [
+  {
+    title: "مطلوب لابتوب تجريبي للدراسة",
+    detail: "أي ماركة بحالة جيدة.",
+    category: "electronics",
+    budgetMinor: 150_000,
+    urgent: true,
+  },
+  {
+    title: "أبحث عن لاب توب تجريبي مستعمل",
+    detail: "ميزانيتي محدودة.",
+    category: "electronics",
+    budgetMinor: null,
+    urgent: false,
+  },
+  {
+    title: "مطلوب كتاب الفيزياء العامة تجريبي",
+    detail: "الطبعة الثالثة أو الرابعة.",
+    category: "books_study",
+    budgetMinor: 2_500,
+    urgent: false,
+  },
+  {
+    title: "مطلوب ثلاجة صغيرة تجريبية",
+    detail: "للسكن، قبل بداية الفصل.",
+    category: "room_furniture",
+    budgetMinor: 35_000,
+    urgent: true,
+  },
+  {
+    title: "أطلب مذكرات تجريبية مجاناً",
+    detail: "مذكرات مادة الرياضيات من فصل سابق.",
+    category: "books_study",
+    budgetMinor: 0,
+    urgent: false,
+  },
+  {
+    title: "مطلوب آلة حاسبة علمية تجريبية",
+    detail: "للاختبار النهائي.",
+    category: "university_supplies",
+    budgetMinor: 5_000,
+    urgent: true,
+  },
+  {
+    title: "مطلوب كرسي مكتب تجريبي",
+    detail: "مريح وقابل للتعديل.",
+    category: "room_furniture",
+    budgetMinor: null,
+    urgent: false,
+  },
+  {
+    title: "مطلوب دراجة هوائية تجريبية",
+    detail: "مقاس 26 أو 28.",
+    category: "vehicles",
+    budgetMinor: 30_050,
+    urgent: false,
+  },
+  {
+    title: "مطلوب جاكيت شتوي تجريبي",
+    detail: "مقاس متوسط.",
+    category: "clothing_personal",
+    budgetMinor: 10_000,
+    urgent: false,
+  },
+  {
+    title: "مطلوب شاحن لابتوب تجريبي",
+    detail: "منفذ USB-C بقدرة 65 واط.",
+    category: "other",
+    budgetMinor: 6_000,
+    urgent: true,
+  },
+];
+
+/** Adds the review wanted requests; returns how many (0 when the member already has some). */
+export async function seedReviewWanted(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<number> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const existing = await db.query<{ id: string; wanted: string }>(
+      `select u.id::text as id,
+              (select count(*) from public.wanted_request w where w.requester_id = u.id)::text as wanted
+         from auth.users u where u.email = $1`,
+      [REVIEW_SELLER_EMAIL],
+    );
+    const memberId = existing.rows[0]?.id;
+    if (memberId === undefined || existing.rows[0]?.wanted !== "0") return 0;
+    const points = await db.query<{ id: string }>(
+      "select id::text as id from public.meeting_point where is_active order by kind, display_order, id",
+    );
+    for (const [index, item] of REVIEW_WANTED.entries()) {
+      await db.query(
+        `insert into public.wanted_request
+           (requester_id, category_id, location_id, title, description, budget_minor, urgent,
+            expires_at, created_at, updated_at)
+         select $1, c.id, $3, $4, $5, $6, $7, t.at + interval '60 days', t.at, t.at
+           from public.category c,
+                (select app.app_now() - make_interval(hours => $8) as at) t
+          where c.key = $2::public.category_key`,
+        [
+          memberId,
+          item.category,
+          index % 3 === 0
+            ? (points.rows[index % Math.max(points.rows.length, 1)]?.id ?? null)
+            : null,
+          item.title,
+          `طلب تجريبي للمراجعة المحلية، لا يمثّل حاجة حقيقية.\n${item.detail}`,
+          item.budgetMinor,
+          item.urgent,
+          index * 5,
+        ],
+      );
+    }
+    return REVIEW_WANTED.length;
+  } finally {
+    await db.end();
+  }
+}
+
 if (import.meta.main) {
   try {
     const { readLocalStack } = await import("./local-supabase.ts");
@@ -404,6 +533,12 @@ if (import.meta.main) {
       added === 0
         ? `إعلانات المراجعة موجودة من قبل (${REVIEW_SELLER_EMAIL})، فلم يُضف شيء.`
         : `أُضيف ${String(added)} إعلاناً تجريبياً للبائع «${REVIEW_SELLER_NAME}». افتح http://localhost:3000/market`,
+    );
+    const wanted = await seedReviewWanted(stack);
+    console.log(
+      wanted === 0
+        ? "طلبات الشراء التجريبية موجودة من قبل، فلم يُضف شيء."
+        : `أُضيف ${String(wanted)} طلب شراء تجريبياً. افتح http://localhost:3000/wanted`,
     );
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
