@@ -284,6 +284,26 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **لا إشعار للبائع ولا تدقيق:** العلاقة خاصة (FR15).
 - **اختبار يطابق الحدود** بين الهجرة و`packages/domain/src/favorites.ts` في `favorites.test.ts`.
 
+## طلبات الشراء (المهمة 4.6، DEC87)
+
+`20261128120000_wanted_requests.sql`، وتفاصيله في `plan/task-4.6.md`:
+
+| الكائن | العمل |
+| --- | --- |
+| `public.wanted_request` | الطلب ودورة حياته. CHECK للنصوص (5 إلى 100 و10 إلى 1000 محرفاً بعد NFC والقص)، والميزانية null أو 0 إلى 5,000,000، و`reopen_count` 0 أو 1، و`expires_at` لا يتجاوز الإنشاء + 90 يوماً (BR37). قيد `wanted_lifecycle_columns`: كل حالة بأعمدتها كاملة، والمعاد فتحه يحفظ أول إغلاقه. `search_text` مولَّد كالإعلان (DEC67). RLS مفعّل بلا سياسة ولا صلاحية |
+| `app.create_wanted(key, input)` | لـ `souq_web` (API045)، بترتيب `app.publish_listing`: البنية، ثم `idempotency_claim` (`POST /api/wanted`)، ثم RL05 **بنفس عدادي الإعلانات ومفتاحهما**، ثم قفل `profile` وسقف 20 نشطاً الآن، ثم الحقول (`unavailable` للفئة أو المكان المعطّل). الانتهاء بعد 60 يوماً |
+| `app.update_wanted(id, version, patch)` | لـ `souq_web` (API046): تعديل جزئي. `NOT_FOUND` لطلب غيره، و`FORBIDDEN` للمخفي، و`STATE_CONFLICT` لغير النشط الآن أو نسخة قديمة. ما لم يتغير يرجع نفس النسخة ولا يُعدّ، ثم `DEC87:hour` (30). مكان BR41/DEC46 تعليق للمهمة 5.5 |
+| `app.transition_wanted(id, action, version)` | لـ `souq_web` (API047): `found` و`close` من النشط، و`reopen` من الموجود أو المغلق مرة واحدة قبل `app.wanted_reopen_deadline()` (`DEADLINE_PASSED` بعدها)، وسقف 20 تحت قفل `profile` (`LIMIT_REACHED`). غير ذلك `STATE_CONFLICT` |
+| `app.wanted_list(...)` | لـ `souq_web` (API042): النشط الآن وغير المخفي لصاحب ظاهر، بمطابقة DEC84 والترتيب: المجموعة، ثم الأحدث، ثم المعرّف |
+| `app.public_wanted(id)` | لـ `souq_web` (API043): أي حالة، بحالته الآن، وصاحبه وصلاحيات القارئ، أو لا صف |
+| `app.my_wanted(status, after_key, after_id, limit)` و`app.owner_wanted(id)` | لـ `souq_web` (API044 ورد API045 إلى API047): طلبات العضو بالحالة الآن، و`reopen_available_until` |
+| `app.expire_wanted_requests(limit)` | لـ `souq_worker` (`wanted.expire`، كل 15 دقيقة): يغلق ما حان انتهاؤه بالسبب `expired` ووقت إغلاق هو `expires_at`، بـ `skip locked`، وإشعار `wanted.expired` داخل الموقع فقط بمفتاح لكل طلب ونهاية |
+
+- **الحالة الآن (DEC87):** الطلب النشط بعد `expires_at` مغلق، منتهٍ، في كل قراءة وكتابة، ولو لم تمر مهمة العامل. `app.wanted_status_at()` هو هذا الشرط، والمقارنة `expires_at <= now` في كل مكان. الكتابات تقارن `expected_version` بالنسخة المخزنة، فمرور العامل بين القراءة والإجراء يعطي `STATE_CONFLICT`.
+- **أدوات الاختبار:** `fixtureWanted` (`tests/integration/_harness/wanted.ts`) يكتب الطلب بأعمدة حالته كاملة، ويرجع `created_at` إلى الماضي بدل تحريك الساعة (`app.app_now()` هو `now()`). و`insertWanted` في `tests/e2e/market-helpers.ts`.
+- **الحذف النهائي (8.1):** إغلاق الطلبات النشطة بالسبب `account_deletion` (DEC61)، ومحو محتوى المغلق بعد 365 يوماً (RET03).
+- **اختبار يطابق الحدود** بين الهجرة و`packages/domain/src/wanted.ts` في `wanted.test.ts`.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
