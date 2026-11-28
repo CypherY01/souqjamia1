@@ -524,6 +524,96 @@ export async function seedReviewWanted(
   }
 }
 
+/**
+ * Task 4.7, owner item j: a generated avatar for the review member (a fake picture, no person),
+ * with its public copies, as avatar.publish would leave them. Returns 1 when it added one, 0 when
+ * the member has an avatar already or does not exist yet.
+ */
+export async function seedReviewAvatar(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<number> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const existing = await db.query<{ id: string; avatar: string | null }>(
+      `select u.id::text as id, p.avatar_id::text as avatar
+         from auth.users u join public.profile p on p.id = u.id
+        where u.email = $1`,
+      [REVIEW_SELLER_EMAIL],
+    );
+    const memberId = existing.rows[0]?.id;
+    if (memberId === undefined || existing.rows[0]?.avatar !== null) return 0;
+
+    const [{ default: sharp }, { processImage }, { createMediaStorage }] = await Promise.all([
+      import("sharp"),
+      import("../apps/worker/src/media/process.ts"),
+      import("../apps/worker/src/media/storage.ts"),
+    ]);
+    const storage = createMediaStorage(
+      { url: stack.apiUrl, secretKey: stack.secretKey },
+      new AbortController().signal,
+    );
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#EAF2EE"/><circle cx="300" cy="240" r="120" fill="#0B3B2D"/><rect x="120" y="390" width="360" height="210" rx="180" fill="#C59B27"/></svg>`;
+    const source = await sharp(Buffer.from(svg)).png().toBuffer();
+    const files = await processImage({
+      bytes: source,
+      declaredMime: "image/png",
+      purpose: "avatar",
+    });
+    const mediaId = randomUUID();
+    for (const file of files) {
+      const key = `${mediaId}/${file.variant}.webp`;
+      await storage.upload("media-private", key, file.data, "image/webp");
+      if (file.variant !== "master")
+        await storage.upload("media-public", key, file.data, "image/webp");
+    }
+    await db.query("begin");
+    try {
+      await db.query(
+        `insert into public.media_asset
+           (id, owner_id, purpose, quarantine_key, status, bytes, mime, width, height,
+            checksum_sha256, upload_expires_at, processed_at, raw_removed_at)
+         values ($1, $2, 'avatar', $3, 'ready', $4, 'image/png', 600, 600,
+                 sha256($5::bytea), app.app_now(), app.app_now(), app.app_now())`,
+        [mediaId, memberId, randomBytes(16).toString("hex"), source.length, source],
+      );
+      for (const file of files) {
+        for (const visibility of file.variant === "master" ? ["private"] : ["private", "public"]) {
+          await db.query(
+            `insert into public.media_derivative
+               (media_id, variant, visibility, bucket, object_key, bytes, sha256, width, height)
+             values ($1, $2, $3, $4, $5, $6, decode($7, 'hex'), $8, $9)`,
+            [
+              mediaId,
+              file.variant,
+              visibility,
+              visibility === "private" ? "media-private" : "media-public",
+              `${mediaId}/${file.variant}.webp`,
+              file.data.length,
+              file.sha256,
+              file.width,
+              file.height,
+            ],
+          );
+        }
+      }
+      await db.query(
+        "update public.profile set avatar_id = $2, version = version + 1 where id = $1",
+        [memberId, mediaId],
+      );
+      await db.query("commit");
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+    return 1;
+  } finally {
+    await db.end();
+  }
+}
+
 if (import.meta.main) {
   try {
     const { readLocalStack } = await import("./local-supabase.ts");
@@ -539,6 +629,12 @@ if (import.meta.main) {
       wanted === 0
         ? "طلبات الشراء التجريبية موجودة من قبل، فلم يُضف شيء."
         : `أُضيف ${String(wanted)} طلب شراء تجريبياً. افتح http://localhost:3000/wanted`,
+    );
+    const avatar = await seedReviewAvatar(stack);
+    console.log(
+      avatar === 0
+        ? "الصورة الشخصية لعضو المراجعة موجودة من قبل، فلم يُضف شيء."
+        : "أُضيفت صورة شخصية تجريبية لعضو المراجعة. افتح ملفه العام من صفحة أي إعلان له.",
     );
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

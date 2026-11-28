@@ -156,6 +156,42 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
       "DEC77 app.owner_wanted(): another member's session reads no row of a request it does not own",
     guest: "DEC77 app.owner_wanted(): a guest is UNAUTHENTICATED",
   },
+  "app.public_profile(uuid)": {
+    reads:
+      "API017: a visible profile's public fields, its avatar when public and its tab counts (task 4.7)",
+    thirdParty: "DEC77 app.public_profile(): a member reads the same public profile as a guest",
+    guest:
+      "DEC77 app.public_profile(): a guest reads a visible profile and nothing of a hidden one",
+  },
+  "app.profile_listings(uuid, listing_status, text, uuid, integer)": {
+    reads: "API018: a visible profile's public active or sold listing cards (task 4.7)",
+    thirdParty: "DEC77 app.profile_listings(): a member gets the same public cards as a guest",
+    guest: "DEC77 app.profile_listings(): a guest reads public cards only",
+  },
+  "app.profile_wanted(uuid)": {
+    reads: "DEC88: a visible profile's active wanted requests (task 4.7)",
+    thirdParty: "DEC77 app.profile_wanted(): a member gets the same active requests as a guest",
+    guest: "DEC77 app.profile_wanted(): a guest reads active requests only",
+  },
+  "app.avatar_unpublish_files(uuid, uuid)": {
+    reads:
+      "avatar.publish: the public copies to remove for a member's avatars, worker only (task 4.7)",
+    thirdParty: "DEC77 app.avatar_unpublish_files(): a member's identity changes nothing",
+    guest:
+      "DEC77 app.avatar_unpublish_files(): a guest reads the keys of avatars no longer eligible only",
+  },
+  "app.avatar_publish_files(uuid)": {
+    reads:
+      "avatar.publish: the private variants of an eligible avatar to copy, worker only (task 4.7)",
+    thirdParty: "DEC77 app.avatar_publish_files(): a member's identity changes nothing",
+    guest: "DEC77 app.avatar_publish_files(): a guest reads the files of an eligible avatar only",
+  },
+  "app.media_public_leftovers(integer)": {
+    reads: "media.cleanup: the public copies of deleted images, worker only (task 4.7)",
+    thirdParty: "DEC77 app.media_public_leftovers(): a member's identity changes nothing",
+    guest:
+      "DEC77 app.media_public_leftovers(): a guest reads the public keys of deleted images only",
+  },
   "app.media_publish_files(uuid)": {
     reads:
       "media.publish: the private variants of an active listing to copy, worker only (task 4.2)",

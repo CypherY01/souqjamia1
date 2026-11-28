@@ -268,3 +268,44 @@
 - **j. المراجعة المحلية:** `pnpm review:listings` يضيف صورة شخصية حقيقية مولّدة لعضو المراجعة (محلياً فقط).
 
 **لا تكلفة جديدة ولا تبعية جديدة:** الصور بنفس خط 4.1 (sharp موجود) والدلو المحلي نفسه.
+
+## التنفيذ (28 نوفمبر 2026)
+
+### ما بُني
+
+- **الهجرة** `20261128150000_public_profile.sql`:
+  - `profile.avatar_id`، ونسخة جديدة من `app.update_profile` بقاعدة TC75، و`app.me()` بالصورة و`avatar_pending`.
+  - مزامنة `avatar.publish`: أربع دوال للعامل، ومُشغّل عند تغيّر `hidden_from_public` أو `deleted_at`.
+  - شبكة أمان `media.cleanup`: `app.media_public_leftovers` و`app.media_public_removed`.
+  - القراءات: `app.public_profile` و`app.profile_listings` و`app.profile_wanted`، ونسختان جديدتان من `app.public_listing` و`app.public_wanted` بصورة صاحبهما. وفهرسان جزئيان للملف.
+- **العامل:** `avatar.publish.ts` في `registry.ts`، وإضافة الشبكة إلى `media.cleanup.ts`.
+- **الخادم:** `lib/profile/{public,pages,initial}.ts`، والمسارات الثلاثة `app/api/profile/[id]/...`، وصورة البائع وصاحب الطلب في القراءات العامة، و`Me.avatar`.
+- **الواجهة:**
+  - `components/ui/Avatar.tsx`، و`components/profile/MemberSummary.tsx`، وصفحة `/profile/[id]` مع `loading.tsx`.
+  - قسم «الصورة الشخصية» (`AvatarForm.tsx`) في `/account/profile` ورابط «الملف العام».
+  - رابط «ملفي العام» في قائمة العضو، وقسم في `/dev/ui`، والنصوص في `profile.json`.
+- **العقد** 0.5.12، وسطور 59 إلى 62 في `contracts/README.md`.
+- **المراجعة:** `pnpm review:listings` يضيف صورة شخصية مولّدة لعضو المراجعة (`seedReviewAvatar`).
+
+### اختلافات عن الخطة
+
+1. **رمز رفض الصورة:** الخطة قالت `VALIDATION_FAILED` برمز `MEDIA_INVALID`. بُني كما في صور الإعلان (API034): الرمز العام `MEDIA_INVALID` أو `MEDIA_NOT_READY` (422)، والحقل `avatar_id` برمز `invalid` أو `not_ready`. والمعرّف بصيغة خاطئة `VALIDATION_FAILED` برمز `invalid_format`، كما يفعل `ProfileBody` لكل uuid.
+2. **`loadAccount` و`readAccount` تأخذان رابط Supabase** لبناء `Me.avatar`. عُدّل من يستدعيهما (ثماني صفحات ومسارات، واختباران).
+3. **«أظهر المزيد» في الملف** يعيد استعمال `MarketResults` بثلاث خصائص جديدة (`apiPath` و`pagePath` و`pageQuery`)، بدل مكوّن ثانٍ.
+4. **قسم البائع وصاحب الطلب** صار مكوّناً واحداً `MemberSummary`، وحُذف صنفا CSS لم يعودا مستعملين من صفحة الإعلان.
+5. **نسختا الملف في صفحة واحدة:** نموذج الاسم ونموذج الصورة يرسلان `expected_version` بالأحدث من نسخة الصفحة وآخر رد، فحفظ أحدهما لا يجعل الآخر قديماً (409).
+6. **الصورة في `/account/profile` زخرفية** (بجانبها «صورتك الحالية»). كشفه E2E: الاسم المقروء للصورة كان يطابق حقل «الاسم».
+7. **اختبار الأعمدة الخاصة** في `identity.test.ts` يضيف `avatar_id` (فخ «صلاحيات الأعمدة في الاختبارات» في `plan/phase-1.md`)، واختبار `account.test.ts` القديم يتوقع `MEDIA_INVALID` بدل `unknown`.
+8. **مفتاح مهمة المُشغّل** فيه رقم المعاملة (`pg_current_xact_id()`)، فكل إخفاء أو رفع له مهمة واحدة.
+9. **GET على `/api/profile/me`** يرجع 405 من Next.js، لأن المسار الثابت يسبق `[id]`. مختبر في E2E.
+### نتائج الفحص (محلياً، 28 نوفمبر 2026)
+
+- `pnpm lint` و`check:css` و`typecheck` و`format:check` و`contract:lint` و`check:contract-ids` و`check:bundle` و`check:migrations` و`check:supabase-images` و`db:lint` و`secrets:scan` (226 commit): كلها نظيفة.
+- `pnpm test`: 51 ملفاً و1841 اختباراً ناجحاً، منها `tests/unit/avatar.test.ts` الجديد.
+- `pnpm test:integration`: 44 ملفاً و628 اختباراً ناجحاً بعد إصلاح اختبار الأعمدة الخاصة (الاختلاف 7، أُعيد ملفه وحده). ومنها `avatar.test.ts` (15) و`public-profile.test.ts` (11).
+- `pnpm test:e2e`: 265 ناجحاً و68 متخطّى (الوظائف بعرض 360 فقط) في 3.3 دقيقة، ومنها `profile.spec.ts`.
+- `pnpm review:listings` جُرّب محلياً: أضاف 20 إعلاناً و10 طلبات والصورة الشخصية.
+
+## المراجعة المحلية
+
+الخطوات الخمس في «مراجعة الملف العام والصورة الشخصية (المهمة 4.7)» في `ops/runbooks/local-dev.md`.

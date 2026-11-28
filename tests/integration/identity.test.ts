@@ -220,6 +220,8 @@ describe("item 3: only public columns, and only allowed rows", () => {
     );
     expect(privateColumns).toEqual([
       "auth_user_id",
+      // Task 4.7: the server reads the avatar through app functions (DEC77), never the browser.
+      "avatar_id",
       "created_at",
       "deleted_at",
       "hidden_from_public",

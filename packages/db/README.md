@@ -304,6 +304,27 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **الحذف النهائي (8.1):** إغلاق الطلبات النشطة بالسبب `account_deletion` (DEC61)، ومحو محتوى المغلق بعد 365 يوماً (RET03).
 - **اختبار يطابق الحدود** بين الهجرة و`packages/domain/src/wanted.ts` في `wanted.test.ts`.
 
+## الملف العام والصورة الشخصية (المهمة 4.7، DEC88)
+
+`20261128150000_public_profile.sql`، وتفاصيله في `plan/task-4.7.md`:
+
+| الكائن | العمل |
+| --- | --- |
+| `profile.avatar_id` | الصورة الحالية (بغرض `avatar`)، بلا تتالٍ، وخارج صلاحيات أعمدة المتصفح (DEC77) |
+| `app.update_profile(version, patch)` | نسخة جديدة لـ API016 بقاعدة TC75: صورة العضو بغرض `avatar`، `ready`، وغير مربوطة أو الحالية، وإلا `MEDIA_INVALID` (أو `MEDIA_NOT_READY`) في الحقل `avatar_id`. الجديدة تُربط (`expires_at` فارغ)، والقديمة تُفك (`detached_at`، و`expires_at` بعد 24 ساعة، RET01)، وتُضاف مهمة `avatar.publish` بالمفتاح `avatar.publish:<profile>:<version>` مع الصورة المفكوكة. تغيير الصورة يُعدّ في DEC78 |
+| `app.me()` | تضيف `avatar_media_id` (الصورة التي لها نسخ عامة) و`avatar_pending` (صورة بلا نسخ بعد) |
+| `app.public_avatar(profile)` | داخلية: صورة ملف ظاهر لها النسخ العامة الثلاث، أو null (الحرف الأول) |
+| `app.avatar_unpublish_files` و`app.avatar_unpublished` و`app.avatar_publish_files` و`app.avatar_published` | لـ `souq_worker` (`avatar.publish`)، بنفس خطوات `media.publish`: إزالة نسخ ما لم يعد مؤهلاً، ثم نسخ w150 وw600 وw1200 للصورة الحالية إن كان الملف ظاهراً، وتسجيلها تحت قفل `profile` |
+| المُشغّل `profile_avatar_visibility` | عند تغيّر `hidden_from_public` أو `deleted_at` لملف له صورة: مهمة `avatar.publish` بمفتاح فيه رقم المعاملة. فالإيقاف والحظر وطلب الحذف يزيلون النسخ العامة، ورفعها يعيدها |
+| `app.media_public_leftovers(limit)` و`app.media_public_removed(ids)` | لـ `souq_worker` (`media.cleanup`): شبكة أمان تحذف النسخ العامة لأي صورة محذوفة بقيت لها نسخ |
+| `app.public_profile(id)` | لـ `souq_web` (API017): الحقول العامة وأعداد التبويبات، أو لا صف لصاحب مخفي أو محذوف (404 عام، DEC88). الكلية باسمها ولو عُطّلت |
+| `app.profile_listings(profile, status, after_value, after_id, limit)` | لـ `souq_web` (API018): بطاقات `active` بالأحدث نشراً و`sold` بالأحدث بيعاً، ثم المعرّف، بفهرسين جزئيين على `seller_id` |
+| `app.profile_wanted(profile)` | لـ `souq_web`: الطلبات النشطة الآن، 20 على الأكثر (DEC88) |
+| `app.public_listing(id)` و`app.public_wanted(id)` | نسخ جديدة تضيف صورة البائع أو صاحب الطلب (`seller_avatar_media_id` و`requester_avatar_media_id`) |
+
+- **الأداة للاختبار:** `readyAvatar` و`patchProfile` و`runAvatarPublish` في `tests/integration/_harness/profile.ts`.
+- **للمهمة 7.5:** إزالة المشرف للصورة (API118، `remove_avatar`) تفكها كما يفعل API016 وتضيف `avatar.publish`. **وللمهمة 8.1:** الحذف النهائي يزيل الصورة (RET06)، والمُشغّل يضيف المزامنة عند `deleted_at`.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.

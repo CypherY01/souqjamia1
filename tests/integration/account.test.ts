@@ -3,7 +3,7 @@
 // FR49, UC20, DEC58, DEC73, DEC77, DEC78, TC21, TC65.
 // Needs `pnpm db:start` and applied migrations; run with `pnpm test:integration`.
 import { randomBytes } from "node:crypto";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, inject } from "vitest";
 import { loadAccount } from "../../apps/web/lib/account/me.ts";
 import { updateProfile } from "../../apps/web/lib/account/profile.ts";
 import { requireIdentity } from "../../apps/web/lib/auth/guards.ts";
@@ -15,6 +15,9 @@ import { closeDb, dbError, dbPool, rolledBack } from "./_harness/db.ts";
 import { limitedSession, memberIdentity } from "./_harness/sessions.ts";
 import { signUpMember, type TestMember } from "./_harness/users.ts";
 import { changeMember, signOutSession, webDb, withdrawAcknowledgments } from "./_harness/web.ts";
+
+// Task 4.7: the avatar's public URLs in Me.
+const SUPABASE_URL = inject("stack").apiUrl;
 
 const db = webDb();
 const trace = (): string => randomBytes(16).toString("hex");
@@ -59,6 +62,7 @@ function patch(identity: Identity | null, body: unknown): Promise<Outcome> {
       db,
       traceId: trace(),
       identity: () => Promise.resolve(identity),
+      supabaseUrl: SUPABASE_URL,
     });
     return Response.json({ data: me });
   });
@@ -101,7 +105,7 @@ async function colleges(): Promise<{ active: string; other: string }> {
 describe("API015 and app.me(): the private account fields (DEC58, DEC77)", () => {
   it("a member reads its own account, with the capabilities of the member guard", async () => {
     const { member, identity } = await newMember("صاحب الحساب");
-    const { me, joinedAt, state } = await loadAccount(db, identity, trace());
+    const { me, joinedAt, state } = await loadAccount(db, identity, trace(), SUPABASE_URL);
     expect(me).toEqual({
       id: member.id,
       email: member.email,
@@ -159,7 +163,7 @@ describe("API015 and app.me(): the private account fields (DEC58, DEC77)", () =>
   ])("DEC58: $name still reads its account, with every capability false", async (state) => {
     const { member, identity } = await newMember();
     await changeMember(member.id, state.sql);
-    const { me } = await loadAccount(db, identity, trace());
+    const { me } = await loadAccount(db, identity, trace(), SUPABASE_URL);
     expect(me).toMatchObject(state.shows);
     expect(me.capabilities).toEqual({ market_write: false, admin: false });
   });
@@ -167,7 +171,7 @@ describe("API015 and app.me(): the private account fields (DEC58, DEC77)", () =>
   it("DEC58: without the current policy versions it reads its account, market_write false", async () => {
     const { member, identity } = await newMember();
     await withdrawAcknowledgments(member.id);
-    const { me } = await loadAccount(db, identity, trace());
+    const { me } = await loadAccount(db, identity, trace(), SUPABASE_URL);
     expect(me.terms_acknowledged).toBe(false);
     expect(me.capabilities.market_write).toBe(false);
   });
@@ -179,7 +183,7 @@ describe("API015 and app.me(): the private account fields (DEC58, DEC77)", () =>
       member.id,
       `update public.profile set college_id = '${active}' where id = $1`,
     );
-    const { me } = await loadAccount(db, identity, trace());
+    const { me } = await loadAccount(db, identity, trace(), SUPABASE_URL);
     expect(me.college).toMatchObject({ id: active });
     expect(Object.keys(me.college ?? {}).sort()).toEqual(["id", "key", "label_ar", "label_en"]);
   });
@@ -193,13 +197,17 @@ describe("API015 and app.me(): the private account fields (DEC58, DEC77)", () =>
         requireIdentity({ traceId: trace(), identity: () => Promise.resolve(identity) }),
       ),
     ).toBe("RECOVERY_SESSION_ONLY");
-    expect(await errorCode(() => loadAccount(db, identity, trace()))).toBe("RECOVERY_SESSION_ONLY");
+    expect(await errorCode(() => loadAccount(db, identity, trace(), SUPABASE_URL))).toBe(
+      "RECOVERY_SESSION_ONLY",
+    );
   });
 
   it("FR04: after sign-out the same token reads nothing", async () => {
     const { member, identity } = await newMember();
     await signOutSession(member.accessToken);
-    expect(await errorCode(() => loadAccount(db, identity, trace()))).toBe("UNAUTHENTICATED");
+    expect(await errorCode(() => loadAccount(db, identity, trace(), SUPABASE_URL))).toBe(
+      "UNAUTHENTICATED",
+    );
   });
 
   it("DEC77 app.me(): a guest is UNAUTHENTICATED", async () => {
@@ -218,12 +226,14 @@ describe("API015 and app.me(): the private account fields (DEC58, DEC77)", () =>
   it("DEC77 app.me(): another member's session reads only its own account", async () => {
     const a = await newMember("العضو أ للحساب");
     const b = await newMember("العضو ب للحساب");
-    const { me } = await loadAccount(db, b.identity, trace());
+    const { me } = await loadAccount(db, b.identity, trace(), SUPABASE_URL);
     expect(me.id).toBe(b.member.id);
     expect(me.email).toBe(b.member.email);
     // B's session with A's id: the session belongs to B, so nothing of A is read.
     const forged = { ...b.identity, claims: { ...b.identity.claims, sub: a.member.id } };
-    expect(await errorCode(() => loadAccount(db, forged, trace()))).toBe("UNAUTHENTICATED");
+    expect(await errorCode(() => loadAccount(db, forged, trace(), SUPABASE_URL))).toBe(
+      "UNAUTHENTICATED",
+    );
   });
 });
 
@@ -261,7 +271,9 @@ describe("API016 and app.update_profile(): the permitted fields (FR49, TC21, TC6
     expect((await profileOf(member.id)).display_name).toBe("الاسم الجديد");
 
     await signOutSession(member.accessToken);
-    expect(await errorCode(() => loadAccount(db, identity, trace()))).toBe("UNAUTHENTICATED");
+    expect(await errorCode(() => loadAccount(db, identity, trace(), SUPABASE_URL))).toBe(
+      "UNAUTHENTICATED",
+    );
     expect(
       await patch(identity, { display_name: "بعد الخروج", expected_version: 2 }),
     ).toMatchObject({ status: 401, code: "UNAUTHENTICATED" });
@@ -412,14 +424,14 @@ describe("API016 and app.update_profile(): the permitted fields (FR49, TC21, TC6
     expect((await profileOf(member.id)).college_id).toBeNull();
   });
 
-  it("item 2: avatar_id until task 4.7, and the only locale", async () => {
+  it("item 2: an unknown avatar_id (TC75 rules since task 4.7), and the only locale", async () => {
     const { member, identity } = await newMember();
     const avatar = await patch(identity, {
       avatar_id: "00000000-0000-4000-8000-000000000000",
       expected_version: 1,
     });
-    expect(avatar).toMatchObject({ status: 422, code: "VALIDATION_FAILED" });
-    expect(avatar.fieldErrors).toEqual([{ field: "avatar_id", code: "unknown" }]);
+    expect(avatar).toMatchObject({ status: 422, code: "MEDIA_INVALID" });
+    expect(avatar.fieldErrors).toEqual([{ field: "avatar_id", code: "invalid" }]);
     expect((await patch(identity, { avatar_id: null, expected_version: 1 })).status).toBe(200);
     const english = await patch(identity, { locale: "en", expected_version: 1 });
     expect(english).toMatchObject({ status: 422, code: "VALIDATION_FAILED" });

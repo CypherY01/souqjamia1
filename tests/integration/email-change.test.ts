@@ -48,6 +48,9 @@ import {
 import { signUpMember, testEmail, TEST_PASSWORD } from "./_harness/users.ts";
 import { changeMember, webDb } from "./_harness/web.ts";
 
+// Task 4.7: the avatar's public URLs in Me.
+const SUPABASE_URL = inject("stack").apiUrl;
+
 const db = webDb();
 
 afterAll(async () => {
@@ -114,7 +117,7 @@ describe("TC74 and DEC79: both addresses confirm before the email changes (BR23)
     const requested = await request(newEmail, cookies, identity, { env });
     expect(requested.status).toBe(202);
     expect((await loginEmail(member.id)).email).toBe(member.email);
-    const account = await loadAccount(db, identity, "trace");
+    const account = await loadAccount(db, identity, "trace", SUPABASE_URL);
     expect(account.me.pending_email).toBe(newEmail);
     expect(await auditCount(member.id, "account.email_change_requested")).toBe(1);
     const again = await request(newEmail, cookies, identity, { env });
@@ -354,9 +357,11 @@ describe("API015 pending_email and API005 resend for an email change", () => {
     const { identity } = await memberIdentity(member);
     const newEmail = testEmail("new");
     await pendingChange(member.id, newEmail);
-    expect((await loadAccount(db, identity, "trace")).me.pending_email).toBe(newEmail);
+    expect((await loadAccount(db, identity, "trace", SUPABASE_URL)).me.pending_email).toBe(
+      newEmail,
+    );
     await pendingChange(member.id, newEmail, 61);
-    expect((await loadAccount(db, identity, "trace")).me.pending_email).toBeNull();
+    expect((await loadAccount(db, identity, "trace", SUPABASE_URL)).me.pending_email).toBeNull();
   });
 
   it("with confirmation on, API005 sends both links again and the old ones are refused; with it off, 404", async () => {
