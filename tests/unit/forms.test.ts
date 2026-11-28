@@ -45,11 +45,13 @@ describe("task 4.0 (item D): forms never submit their fields in the address", ()
     const posted = all.filter(({ head }) => head.includes('method="post"'));
     const others = all.filter(({ head }) => !head.includes('method="post"'));
     // Task 4.3: the market's search and filters are a GET search form too (FR07 to FR12: the
-    // filters live in the URL), with no secret in them and working without JavaScript.
+    // filters live in the URL), with no secret in them and working without JavaScript. Task 4.6:
+    // the search and filters of /wanted (FR25) are the same kind of form.
     expect(others.map(({ file, head }) => [file, /method="(\w+)"/.exec(head)?.[1]])).toEqual([
       ["components/layout/SiteHeader.tsx", "get"],
       ["components/listings/MarketFilters.tsx", "get"],
       ["components/ui/Dialog.tsx", "dialog"],
+      ["components/wanted/WantedFilters.tsx", "get"],
     ]);
     for (const form of others.filter(({ head }) => head.includes('method="get"'))) {
       expect(form.head).toContain('role="search"');

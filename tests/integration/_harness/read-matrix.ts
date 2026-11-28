@@ -131,6 +131,31 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.favorite_flags(): another member's session reads only its own saves",
     guest: "DEC77 app.favorite_flags(): a guest reads no row",
   },
+  "app.wanted_list(text, category_key, uuid, boolean, smallint, text, uuid, integer)": {
+    reads:
+      "API042: public wanted cards (active now, not hidden, visible requester), with the DEC87 match tier (task 4.6)",
+    thirdParty: "DEC77 app.wanted_list(): a member gets the same public cards as a guest",
+    guest: "DEC77 app.wanted_list(): a guest reads public cards only",
+  },
+  "app.public_wanted(uuid)": {
+    reads:
+      "API043: a public wanted request, its requester's public fields and the reader's capabilities (task 4.6)",
+    thirdParty:
+      "DEC77 app.public_wanted(): a member reads the same public request as a guest, with its own capabilities",
+    guest:
+      "DEC77 app.public_wanted(): a guest reads a public request with sign_in_required and nothing of a hidden one",
+  },
+  "app.my_wanted(wanted_status, text, uuid, integer)": {
+    reads: "API044: one status tab of the session member's own wanted requests (task 4.6)",
+    thirdParty: "DEC77 app.my_wanted(): another member's session reads only its own requests",
+    guest: "DEC77 app.my_wanted(): a guest is UNAUTHENTICATED",
+  },
+  "app.owner_wanted(uuid)": {
+    reads: "API045 to API047: the session member's own wanted request (OwnerWanted, task 4.6)",
+    thirdParty:
+      "DEC77 app.owner_wanted(): another member's session reads no row of a request it does not own",
+    guest: "DEC77 app.owner_wanted(): a guest is UNAUTHENTICATED",
+  },
   "app.media_publish_files(uuid)": {
     reads:
       "media.publish: the private variants of an active listing to copy, worker only (task 4.2)",

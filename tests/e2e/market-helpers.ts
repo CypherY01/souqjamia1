@@ -114,6 +114,40 @@ export async function insertListings(
   }
 }
 
+export interface E2eWanted {
+  title: string;
+  description?: string;
+  budgetMinor?: number | null;
+  urgent?: boolean;
+  status?: "active" | "found" | "closed";
+}
+
+/** Task 4.6: one wanted request of the member, with all its lifecycle columns. */
+export async function insertWanted(requesterId: string, item: E2eWanted): Promise<string> {
+  const status = item.status ?? "active";
+  const [row] = await sql<{ id: string }>(
+    `insert into public.wanted_request
+       (requester_id, category_id, title, description, budget_minor, urgent, status, closed_reason,
+        first_closed_at, closed_at, expires_at)
+     values ($1, (select id from public.category where key = 'books_study'), $2, $3, $4, $5,
+             $6::public.wanted_status,
+             case when $6 = 'closed' then 'owner'::public.wanted_closed_reason end,
+             case when $6 <> 'active' then now() end, case when $6 <> 'active' then now() end,
+             now() + interval '60 days')
+     returning id::text`,
+    [
+      requesterId,
+      item.title,
+      item.description ?? "وصف تجريبي لطلب شراء في اختبار الواجهة.",
+      item.budgetMinor === undefined ? null : item.budgetMinor,
+      item.urgent ?? false,
+      status,
+    ],
+  );
+  if (row === undefined) throw new Error("no wanted request inserted");
+  return row.id;
+}
+
 /** Public image responses of 400 or more while the page is used (no broken image link). */
 export function brokenImages(page: Page): string[] {
   const broken: string[] = [];

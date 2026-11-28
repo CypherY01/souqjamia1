@@ -67,6 +67,23 @@ const EXPECTED: readonly (readonly [string, readonly number[], readonly number[]
   ["لابتوت ديل", [], []],
 ];
 
+/** Task 4.6 (DEC87): the wanted requests of the R11 set (title, description). */
+const WANTED: readonly (readonly [string, string])[] = [
+  ["مطلوب لابتوب للدراسة", "أي ماركة بحالة جيدة"],
+  ["أبحث عن لاب توب مستعمل", "ميزانيتي محدودة"],
+  ["ثلاجة صغيرة للسكن", "أحتاجها قبل بداية الفصل"],
+  ["كتاب الفيزياء العامة", "الطبعة الثالثة أو الرابعة"],
+];
+
+/** DEC87: the wanted search follows DEC84, with the same threshold. */
+const WANTED_EXPECTED: readonly (readonly [string, readonly number[], readonly number[]])[] = [
+  ["لابتوب", [1, 2], []],
+  ["لاب توب", [1, 2], []],
+  ["تلاجة", [], [3]],
+  ["الفيزياء", [4], []],
+  ["دراجة هوائية", [], []],
+];
+
 let sellerId: string;
 
 beforeAll(async () => {
@@ -222,6 +239,89 @@ describe("R11 Arabic search quality (DEC67, DEC84)", () => {
           `select id from public.listing where ${shown} and pg_catalog.replace(search_text, ' ', '') like '%لابتوب%'`,
         ),
       ).toContain("listing_search_compact_trgm");
+    });
+  });
+});
+
+/** Hides every other wanted request in this transaction, then adds the four of the set. */
+async function onlyWantedFixtures(client: pg.ClientBase): Promise<Map<string, number>> {
+  await client.query(
+    "update public.wanted_request set moderation_hidden_at = now() where moderation_hidden_at is null",
+  );
+  const numbers = new Map<string, number>();
+  for (const [index, [title, description]] of WANTED.entries()) {
+    const result = await client.query<{ id: string }>(
+      `insert into public.wanted_request (requester_id, category_id, title, description, expires_at)
+       values ($1, (select id from public.category where key = 'other'), $2, $3,
+               now() + interval '60 days')
+       returning id`,
+      [sellerId, title, description],
+    );
+    numbers.set(result.rows[0]?.id ?? "", index + 1);
+  }
+  return numbers;
+}
+
+describe("R11 Arabic search quality of wanted requests (DEC67, DEC84, DEC87)", () => {
+  it("R11 DEC87 each wanted query finds its requests as exact or close", async () => {
+    await rolledBack(async (client) => {
+      const numbers = await onlyWantedFixtures(client);
+      const found: [string, number[], number[]][] = [];
+      for (const [query] of WANTED_EXPECTED) {
+        const result = await client.query<{ wanted_id: string; match_tier: number }>(
+          `select wanted_id, match_tier
+             from app.wanted_list($1, null, null, null, null, null, null, 51)`,
+          [query],
+        );
+        const tier = (wanted: number) =>
+          result.rows
+            .filter((row) => row.match_tier === wanted)
+            .map((row) => numbers.get(row.wanted_id) ?? 0)
+            .sort((a, b) => a - b);
+        found.push([query, tier(1), tier(2)]);
+      }
+      expect(found).toEqual(
+        WANTED_EXPECTED.map(([query, exact, close]) => [query, [...exact], [...close]]),
+      );
+    });
+  });
+
+  it("the wanted trigram and list indexes serve the query forms (EXPLAIN, sequential scans off)", async () => {
+    await rolledBack(async (client) => {
+      await client.query("set local enable_seqscan = off");
+      await client.query("set local pg_trgm.word_similarity_threshold = 0.5");
+      const shown = "status = 'active' and moderation_hidden_at is null";
+      // On a small table the planner prefers any partial index on the state (the expiry one), so
+      // the other indexes go with the rollback, one after the other (see the listings above).
+      for (const other of ["wanted_requester", "wanted_active_expiry"]) {
+        await client.query(`drop index public.${other}`);
+      }
+      expect(
+        await plan(
+          client,
+          `select id from public.wanted_request where ${shown} order by created_at desc, id desc limit 20`,
+        ),
+      ).toContain("wanted_public_newest");
+      await client.query("drop index public.wanted_public_newest");
+      expect(
+        await plan(
+          client,
+          `select id from public.wanted_request where ${shown} and search_text like '%لابتوب%'`,
+        ),
+      ).toContain("wanted_search_trgm");
+      expect(
+        await plan(
+          client,
+          `select id from public.wanted_request where ${shown} and 'لابتوت' operator(extensions.<%) search_text`,
+        ),
+      ).toContain("wanted_search_trgm");
+      await client.query("drop index public.wanted_search_trgm");
+      expect(
+        await plan(
+          client,
+          `select id from public.wanted_request where ${shown} and pg_catalog.replace(search_text, ' ', '') like '%لابتوب%'`,
+        ),
+      ).toContain("wanted_search_compact_trgm");
     });
   });
 });
