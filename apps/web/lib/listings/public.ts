@@ -10,8 +10,8 @@
 //    price) and its id.
 //  - Task 4.5: is_favorite on every card and on the listing for a member (app.favorite_flags in
 //    the same transaction); a guest's answer has no such field.
-//  - Seller fields of later tasks: avatar null (4.7), student badge false (7.6), rating count 0
-//    (6.2), so the page shows «بائع جديد».
+//  - The seller's avatar (task 4.7, DEC88): its public URLs when its copies exist, else null (the
+//    initial fallback). Student badge false (7.6), rating count 0 (6.2): «بائع جديد».
 import {
   matchKindOf,
   parseMarketParams,
@@ -139,6 +139,7 @@ interface DetailRow extends RefColumns {
   seller_college_label_ar: string | null;
   seller_college_label_en: string | null;
   seller_joined_month: string;
+  seller_avatar_media_id: string | null;
   seller_student_badge: boolean;
   seller_rating_count: number;
   can_contact: boolean;
@@ -166,7 +167,7 @@ const DETAIL_COLUMNS = `listing_id, title, description, price_minor, is_negotiab
   seller_id, seller_display_name, seller_college_id, seller_college_key, seller_college_label_ar,
   seller_college_label_en,
   pg_catalog.to_char(seller_joined_at at time zone 'Asia/Riyadh', 'YYYY-MM') as seller_joined_month,
-  seller_student_badge, seller_rating_count, can_contact, can_offer, disabled_reason`;
+  seller_avatar_media_id, seller_student_badge, seller_rating_count, can_contact, can_offer, disabled_reason`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -368,7 +369,10 @@ export async function readPublicListing(
     seller: {
       id: row.seller_id,
       display_name: row.seller_display_name,
-      avatar: null,
+      avatar:
+        row.seller_avatar_media_id === null
+          ? null
+          : publicImageSet(ctx.supabaseUrl, row.seller_avatar_media_id),
       college:
         row.seller_college_id === null || row.seller_college_key === null
           ? null

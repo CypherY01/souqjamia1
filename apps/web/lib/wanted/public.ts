@@ -4,8 +4,8 @@
 // integration tests run it as is.
 //  - The cursor is signed and bound to the filters: its keys are the last card's match tier, its
 //    created_at as text (to the microsecond) and its id.
-//  - The requester fields of later tasks: avatar null (4.7), student badge false (7.6), rating
-//    count 0 (6.2).
+//  - The requester's avatar (task 4.7, DEC88): its public URLs when its copies exist, else null
+//    (the initial fallback). Student badge false (7.6), rating count 0 (6.2).
 import {
   matchKindOf,
   parseWantedParams,
@@ -17,6 +17,7 @@ import type { CatalogRef, MeetingPointRef } from "../catalog.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { REF_COLUMNS, type PublicProfile, type PublicReadContext } from "../listings/public.ts";
+import { publicImageSet } from "../media/public.ts";
 
 /** The contract's WantedCard. */
 export interface WantedCard {
@@ -69,7 +70,8 @@ export interface WantedRefColumns {
   location_label_en: string | null;
 }
 
-interface CardRow extends WantedRefColumns {
+/** The card columns that app.wanted_list() and app.profile_wanted() both return. */
+export interface WantedCardColumns extends WantedRefColumns {
   wanted_id: string;
   title: string;
   description: string;
@@ -78,6 +80,9 @@ interface CardRow extends WantedRefColumns {
   status: enums.WantedStatus;
   requester_student_badge: boolean;
   created_at: Date;
+}
+
+interface CardRow extends WantedCardColumns {
   created_key: string;
   match_tier: number;
 }
@@ -97,6 +102,7 @@ interface DetailRow extends WantedRefColumns {
   requester_college_label_ar: string | null;
   requester_college_label_en: string | null;
   requester_joined_month: string;
+  requester_avatar_media_id: string | null;
   requester_student_badge: boolean;
   requester_rating_count: number;
   can_contact: boolean;
@@ -104,15 +110,17 @@ interface DetailRow extends WantedRefColumns {
   disabled_reason: WantedDisabledReason | null;
 }
 
-const CARD_COLUMNS = `wanted_id, title, description, ${REF_COLUMNS}, budget_minor, urgent,
-  status::text as status, requester_student_badge, created_at, created_key, match_tier`;
+export const WANTED_CARD_COLUMNS = `wanted_id, title, description, ${REF_COLUMNS}, budget_minor,
+  urgent, status::text as status, requester_student_badge, created_at`;
+
+const CARD_COLUMNS = `${WANTED_CARD_COLUMNS}, created_key, match_tier`;
 
 // joined_month in Riyadh time, as the listing page shows it (BR14).
 const DETAIL_COLUMNS = `wanted_id, title, description, ${REF_COLUMNS}, budget_minor, urgent,
   status::text as status, created_at, requester_id, requester_display_name, requester_college_id,
   requester_college_key, requester_college_label_ar, requester_college_label_en,
   pg_catalog.to_char(requester_joined_at at time zone 'Asia/Riyadh', 'YYYY-MM') as requester_joined_month,
-  requester_student_badge, requester_rating_count, can_contact, can_offer, disabled_reason`;
+  requester_avatar_media_id, requester_student_badge, requester_rating_count, can_contact, can_offer, disabled_reason`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -137,7 +145,8 @@ export function wantedRefsOf(row: WantedRefColumns): Pick<WantedCard, "category"
   };
 }
 
-function cardOf(row: CardRow): WantedCard {
+/** One wanted card from its columns. */
+export function wantedCardOf(row: WantedCardColumns): WantedCard {
   return {
     id: row.wanted_id,
     title: row.title,
@@ -211,7 +220,7 @@ export async function searchWanted(
   });
   const page = rows.slice(0, limit);
   const cards = page.map((row) => {
-    const card = cardOf(row);
+    const card = wantedCardOf(row);
     if (filters.q !== null) card.match = matchKindOf(row.match_tier);
     return card;
   });
@@ -276,7 +285,10 @@ export async function readPublicWanted(
     requester: {
       id: row.requester_id,
       display_name: row.requester_display_name,
-      avatar: null,
+      avatar:
+        row.requester_avatar_media_id === null
+          ? null
+          : publicImageSet(ctx.supabaseUrl, row.requester_avatar_media_id),
       college:
         row.requester_college_id === null || row.requester_college_key === null
           ? null

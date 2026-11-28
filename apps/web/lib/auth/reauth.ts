@@ -77,7 +77,7 @@ export async function freshSignIn(
   flow: string,
 ): Promise<FreshSession> {
   const { env, db, traceId } = ctx;
-  const { me } = await loadAccount(db, auth.identity, traceId);
+  const { me } = await loadAccount(db, auth.identity, traceId, env.NEXT_PUBLIC_SUPABASE_URL);
   const limits = loginLimits(env, request.headers, me.email);
   await checkLimits(db, traceId, limits);
 

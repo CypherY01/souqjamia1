@@ -8,9 +8,9 @@ me:
     description: >-
       متاح لأي جلسة صالحة حتى يعرض الحساب غير المؤكد أو المقيّد حالته.
       الصلاحيات الفعلية في capabilities (DEC58). جلسة الاستعادة المحدودة 403 RECOVERY_SESSION_ONLY
-      (DEC73). في المرحلة الأولى قبل جداولها: avatar حتى 4.7، وstudent_badge بقيمتين فارغتين حتى 7.6،
-      كلها null.
-    x-spec-ids: [API015, FR49, FR04, DEC58, DEC73, DEC77]
+      (DEC73). avatar روابط الصورة الشخصية بعد وجود نسخها العامة، وإلا null (DEC88، المهمة 4.7).
+      student_badge بقيمتين فارغتين حتى 7.6.
+    x-spec-ids: [API015, FR49, FR04, DEC58, DEC73, DEC77, DEC88]
     x-access: session
     responses:
       '200':
@@ -27,11 +27,14 @@ profileMe:
     summary: تعديل الملف الشخصي
     description: >-
       الحقول المسموحة فقط، وأي حقل آخر (الدور أو الشارة أو التقييم أو النسخة) يُرفض 400 بلا تغيير (TC21، TC65).
-      الصورة الشخصية يجب أن تكون بغرض avatar وجاهزة ويملكها العضو (TC75). حتى المهمة 4.7 لا توجد صورة
-      مؤهلة: avatar_id بمعرّف يرجع 422 بالرمز unknown، وnull يُقبل. الكلية فعّالة، أو الحالية إن لم تتغير
-      (رمز unknown). expected_version قديم 409 STATE_CONFLICT. طلب لا يغيّر شيئاً يرجع 200 بلا زيادة النسخة.
+      avatar_id (TC75، DEC88): صورة يملكها العضو، بغرض avatar، جاهزة، وغير مربوطة (لم تنته مهلتها)، أو الصورة
+      الحالية. غير الموجودة وصورة عضو آخر وغرض آخر والمربوطة والمرفوضة والمحذوفة والمنتهية 422 MEDIA_INVALID
+      في الحقل avatar_id، بلا تمييز بين صورة عضو آخر وغير الموجودة، والتي لم تُعالج بعد 422 MEDIA_NOT_READY.
+      null يزيل الصورة. الصورة القديمة تُفك وتُحذف بعد 24 ساعة (RET01)، والنسخ العامة تُنسخ بعد الالتزام
+      بمهمة في العامل وتُزال القديمة، فقد يرجع avatar فارغاً لحظات بعد الحفظ. تغيير الصورة يُعدّ في DEC78.
+      الكلية فعّالة، أو الحالية إن لم تتغير (رمز unknown). expected_version قديم 409 STATE_CONFLICT. طلب لا يغيّر شيئاً يرجع 200 بلا زيادة النسخة.
       حد DEC78: 10 تعديلات ناجحة في الساعة لكل عضو.
-    x-spec-ids: [API016, FR49, FR61, DEC30, DEC51, DEC54, DEC78, TC21, TC65, TC75]
+    x-spec-ids: [API016, FR49, FR61, DEC30, DEC51, DEC54, DEC78, DEC88, RET01, TC21, TC65, TC75]
     x-access: member
     x-rate-limit: [DEC78]
     security:
@@ -64,8 +67,12 @@ profilePublic:
     operationId: api017GetPublicProfile
     tags: [account]
     summary: الملف العام
-    description: شهر الانضمام والشارة وإحصاءات التقييم الظاهرة، بلا بريد (FR14).
-    x-spec-ids: [API017, FR14, TC05, TC80]
+    description: >-
+      الاسم والصورة الشخصية (روابطها بعد وجود نسخها العامة، وإلا null فيظهر الحرف الأول) والكلية (باسمها
+      ولو عُطّلت، TC80) وشهر الانضمام والشارة وإحصاءات التقييم الظاهرة، بلا بريد (FR14). صاحب موقوف أو
+      محظور أو بانتظار الحذف أو محذوف أو غير موجود: 404 العام نفسه بلا سبب (DEC88). student_badge بقيمة
+      false حتى 7.6، وrating بعدد صفر ومتوسط null («بائع جديد») حتى 6.2. لا يُعدّ في RL04.
+    x-spec-ids: [API017, FR14, UC04, DEC41, DEC54, DEC88, TC05, TC80]
     x-access: public
     security: []
     parameters:
@@ -81,7 +88,11 @@ profileListings:
     operationId: api018ListProfileListings
     tags: [account]
     summary: إعلانات العضو العامة
-    x-spec-ids: [API018, FR14, TC80]
+    description: >-
+      الإعلانات التي تظهر للعامة فقط (غير المخفية إدارياً). active بالأحدث نشراً، وsold بالأحدث بيعاً،
+      ثم المعرّف (NFR14). المؤشر موقّع ومربوط بالملف وبالحالة، وغير ذلك 400 INVALID_CURSOR. is_favorite
+      للعضو فقط (المهمة 4.5). الملف غير الظاهر 404 العام (DEC88). لا يُعدّ في RL04.
+    x-spec-ids: [API018, FR14, NFR14, DEC84, DEC88, TC80]
     x-access: public
     security: []
     parameters:
@@ -108,8 +119,10 @@ profileReviews:
     operationId: api019ListProfileReviews
     tags: [account, reviews]
     summary: التقييمات الظاهرة للعضو
-    description: العدد والمتوسط مشتقان من التقييمات الظاهرة فقط (FR14، TC80).
-    x-spec-ids: [API019, FR14, FR47, TC80]
+    description: >-
+      العدد والمتوسط مشتقان من التقييمات الظاهرة فقط (FR14، TC80). حتى المهمة 6.2 لا توجد تقييمات: القائمة
+      فارغة، وrating بعدد صفر ومتوسط null، وأي مؤشر 400 INVALID_CURSOR. الملف غير الظاهر 404 العام (DEC88).
+    x-spec-ids: [API019, FR14, FR47, DEC88, TC05, TC80]
     x-access: public
     security: []
     parameters:

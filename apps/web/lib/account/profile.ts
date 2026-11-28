@@ -20,20 +20,23 @@ export const ProfileBody = z.strictObject({
 });
 export type ProfileBody = z.infer<typeof ProfileBody>;
 
-/** Field rules past the structure: the name (parseDisplayName) and the avatar until task 4.7. */
+/**
+ * Field rules past the structure: the name (parseDisplayName). The avatar's rules (TC75: owner,
+ * purpose, ready, unattached) need the database, so app.update_profile() checks them (task 4.7).
+ */
 export function profileFieldErrors(input: ProfileBody): FieldError[] {
   const errors: FieldError[] = [];
   if (input.display_name !== undefined) {
     const name = parseDisplayName(input.display_name);
     if (!name.ok) errors.push({ field: "display_name", code: name.error });
   }
-  // Item 2: no media exists before task 4.1, so no id can be an eligible avatar (TC75 in 4.7).
-  if (typeof input.avatar_id === "string") errors.push({ field: "avatar_id", code: "unknown" });
   return errors;
 }
 
 export interface ProfileContext extends GuardContext {
   db: AppDb;
+  /** NEXT_PUBLIC_SUPABASE_URL, for the avatar's public URLs in the answer. */
+  supabaseUrl: string;
 }
 
 /** API016: returns the account after the edit (MeOk). */
@@ -43,7 +46,7 @@ export async function updateProfile(request: Request, ctx: ProfileContext): Prom
   const fieldErrors = profileFieldErrors(input);
   if (fieldErrors.length > 0) throw new ApiError("VALIDATION_FAILED", { fieldErrors });
 
-  // Only the fields the member sent: absent stays, null removes (the college).
+  // Only the fields the member sent: absent stays, null removes (the college, the avatar).
   const patch: Record<string, unknown> = {};
   if (input.display_name !== undefined) patch.display_name = input.display_name;
   if (input.college_id !== undefined) patch.college_id = input.college_id;
@@ -56,6 +59,6 @@ export async function updateProfile(request: Request, ctx: ProfileContext): Prom
       input.expected_version,
       JSON.stringify(patch),
     ]);
-    return readAccount(tx, identity);
+    return readAccount(tx, identity, ctx.supabaseUrl);
   });
 }

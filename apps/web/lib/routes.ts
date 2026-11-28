@@ -35,6 +35,8 @@ export const routes = {
   sell: "/sell",
   // Task 4.3: a listing's public page (API032), shared as a deep link (TC81).
   listing: (id: string) => `/listing/${encodeURIComponent(id)}`,
+  // Task 4.7: a member's public profile (API017 to API019) and its tabs (owner item e).
+  profile: (id: string) => `/profile/${encodeURIComponent(id)}`,
   messages: "/messages",
   notifications: "/notifications",
   // Task 4.1: the upload test page (dev only, 404 with APP_ENV=production, like /dev/ui).
@@ -102,5 +104,9 @@ export const routes = {
     wantedItem: (id: string) => `/api/wanted/${encodeURIComponent(id)}`,
     wantedTransition: (id: string) => `/api/wanted/${encodeURIComponent(id)}/transition`,
     myWanted: "/api/me/wanted",
+    // API017, API018 and API019 (task 4.7).
+    publicProfile: (id: string) => `/api/profile/${encodeURIComponent(id)}`,
+    profileListings: (id: string) => `/api/profile/${encodeURIComponent(id)}/listings`,
+    profileReviews: (id: string) => `/api/profile/${encodeURIComponent(id)}/reviews`,
   },
 } as const;

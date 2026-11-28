@@ -4,6 +4,7 @@
 import type { enums } from "@souq/domain";
 import type { AppDb, Tx } from "../db/app-client.ts";
 import { ApiError } from "../http/errors.ts";
+import { publicImageSet, type ImageSet } from "../media/public.ts";
 import { memberDenial, parseRoles, type SessionState } from "../auth/guards.ts";
 import type { Identity } from "../auth/identity.ts";
 
@@ -23,8 +24,8 @@ export interface Me {
   pending_email: string | null;
   display_name: string;
   college: CatalogRef | null;
-  /** Task 4.7 (FR61, DEC54). */
-  avatar: null;
+  /** Task 4.7 (FR61, DEC54, DEC88): the avatar whose public copies exist, else null. */
+  avatar: ImageSet | null;
   locale: enums.Locale;
   account_status: enums.AccountStatus;
   suspended_until: string | null;
@@ -52,6 +53,8 @@ export interface Me {
 export interface Account {
   me: Me;
   joinedAt: Date;
+  /** DEC88: an avatar is set but its public copies are not there yet («الصورة قيد التجهيز»). */
+  avatarPending: boolean;
   /** The live state, for the page's notices (the same rules as the guards). */
   state: SessionState;
 }
@@ -66,6 +69,8 @@ interface MeRow {
   college_key: string | null;
   college_label_ar: string | null;
   college_label_en: string | null;
+  avatar_media_id: string | null;
+  avatar_pending: boolean;
   locale: enums.Locale;
   joined_at: Date;
   account_status: enums.AccountStatus;
@@ -86,12 +91,12 @@ interface MeRow {
 
 // Named columns (DEC77): a column added to app.me() later reaches no response by accident.
 const ME_QUERY = `select user_id, email, email_confirmed, pending_email, display_name, college_id, college_key,
-  college_label_ar, college_label_en, locale, joined_at, account_status, suspended_until,
-  deletion_requested_at, restricted, terms_acknowledged, roles, mfa_enrolled, email_offers,
+  college_label_ar, college_label_en, avatar_media_id, avatar_pending, locale, joined_at,
+  account_status, suspended_until, deletion_requested_at, restricted, terms_acknowledged, roles, mfa_enrolled, email_offers,
   email_meetups, email_deals, email_reviews, email_reports, preferences_version, version
   from app.me()`;
 
-function toAccount(row: MeRow, identity: Identity): Account {
+function toAccount(row: MeRow, identity: Identity, supabaseUrl: string): Account {
   const state: SessionState = {
     userId: row.user_id,
     displayName: row.display_name,
@@ -119,7 +124,7 @@ function toAccount(row: MeRow, identity: Identity): Account {
     pending_email: row.pending_email,
     display_name: row.display_name,
     college,
-    avatar: null,
+    avatar: row.avatar_media_id === null ? null : publicImageSet(supabaseUrl, row.avatar_media_id),
     locale: row.locale,
     account_status: row.account_status,
     suspended_until: row.suspended_until?.toISOString() ?? null,
@@ -146,17 +151,29 @@ function toAccount(row: MeRow, identity: Identity): Account {
     },
     version: row.version,
   };
-  return { me, joinedAt: row.joined_at, state };
+  return { me, joinedAt: row.joined_at, avatarPending: row.avatar_pending, state };
 }
 
-/** Reads the account inside a transaction that already carries the member's claims. */
-export async function readAccount(tx: Tx, identity: Identity): Promise<Account> {
+/**
+ * Reads the account inside a transaction that already carries the member's claims.
+ * supabaseUrl: NEXT_PUBLIC_SUPABASE_URL, for the avatar's public URLs (task 4.7).
+ */
+export async function readAccount(
+  tx: Tx,
+  identity: Identity,
+  supabaseUrl: string,
+): Promise<Account> {
   const row = (await tx.query<MeRow>(ME_QUERY)).rows[0];
   if (row === undefined) throw new ApiError("UNAUTHENTICATED");
-  return toAccount(row, identity);
+  return toAccount(row, identity, supabaseUrl);
 }
 
 /** API015 and the account pages: the account of the identity's live session. */
-export function loadAccount(db: AppDb, identity: Identity, traceId: string): Promise<Account> {
-  return db.withActor(identity.claims, traceId, (tx) => readAccount(tx, identity));
+export function loadAccount(
+  db: AppDb,
+  identity: Identity,
+  traceId: string,
+  supabaseUrl: string,
+): Promise<Account> {
+  return db.withActor(identity.claims, traceId, (tx) => readAccount(tx, identity, supabaseUrl));
 }

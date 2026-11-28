@@ -63,7 +63,7 @@ export async function requestEmailChange(
   const input = await readJson(request, EmailChangeBody);
   const email = parseEmail(input.new_email);
   if (!email.ok) throw newEmailError(email.error);
-  const { me } = await loadAccount(db, auth.identity, traceId);
+  const { me } = await loadAccount(db, auth.identity, traceId, env.NEXT_PUBLIC_SUPABASE_URL);
   if (email.value.toLowerCase() === me.email.toLowerCase()) throw newEmailError("same_email");
 
   // Item 8: both addresses receive an email.
