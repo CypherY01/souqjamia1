@@ -1076,6 +1076,10 @@ WantedCard:
       $ref: '#/WantedStatus'
     requester_student_badge:
       type: boolean
+    match:
+      type: string
+      enum: [exact, close]
+      description: في API042 مع q فقط (DEC87، بقواعد DEC84). close نتيجة قريبة تُعرض بعد المطابقة تحت عنوانها.
     created_at:
       $ref: '#/Timestamp'
 
@@ -1091,6 +1095,9 @@ WantedDetail:
           $ref: '#/ListingCapabilities'
 
 OwnerWanted:
+  description: >-
+    الحالة الآن (DEC87): الطلب النشط بعد expires_at يُقرأ مغلقاً بالسبب expired، وأول إغلاقه
+    وإغلاقه هو expires_at نفسه، ولو لم تمر مهمة الانتهاء بعد.
   allOf:
     - $ref: '#/WantedCard'
     - type: object
@@ -1118,7 +1125,9 @@ OwnerWanted:
           anyOf:
             - $ref: '#/Timestamp'
             - type: 'null'
-          description: null إذا لم تعد إعادة الفتح ممكنة (DEC19).
+          description: >-
+            آخر لحظة لإعادة الفتح الوحيدة: الأقرب من أول إغلاق + 30 يوماً والإنشاء + 90 يوماً (DEC19).
+            null إذا لم تعد إعادة الفتح ممكنة: الطلب نشط، أو أُعيد فتحه من قبل، أو مضت المهلة، أو مخفي إدارياً.
         moderation_hidden:
           type: boolean
         version:

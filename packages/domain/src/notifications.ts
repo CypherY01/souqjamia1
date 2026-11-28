@@ -31,6 +31,8 @@ export const NOTIFICATION_EVENTS = {
   // Task 3.7 (FR72, SEC11, owner condition 1 on task 3.8).
   "account.deletion_requested": { context: "account", email: "required" },
   "account.deletion_recovered": { context: "account", email: "required" },
+  // Task 4.6 (DEC87): a wanted request reached its end; in-app only.
+  "wanted.expired": { context: "wanted", email: "none" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

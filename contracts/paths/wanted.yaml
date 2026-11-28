@@ -5,8 +5,12 @@ wanted:
     operationId: api042SearchWanted
     tags: [wanted]
     summary: البحث في طلبات الشراء النشطة
-    description: يفرّق بين ميزانية غير محددة (null) وطلب غرض مجاني (صفر).
-    x-spec-ids: [API042, FR25, TC11, TC37]
+    description: >-
+      يفرّق بين ميزانية غير محددة (null) وطلب غرض مجاني (صفر). النشط الآن فقط (expires_at في
+      المستقبل)، غير المخفي، لصاحب ظاهر. البحث بقواعد DEC84 (DEC87): «مطابقة» ثم «قريبة» بتشابه
+      0.5، والأحدث داخل كل منهما، ثم المعرّف، وmatch في كل بطاقة مع q. urgent=true للعاجل فقط،
+      وfalse لغير العاجل. مكان لقاء غير نشط 400 بالرمز unavailable. المؤشر مربوط بالفلاتر.
+    x-spec-ids: [API042, FR25, DEC87, TC11, TC37]
     x-access: public
     x-rate-limit: [RL04]
     security: []
@@ -40,7 +44,11 @@ wanted:
     operationId: api045CreateWanted
     tags: [wanted]
     summary: نشر طلب شراء
-    description: انتهاء أولي بعد 60 يوماً (DEC18). الحد 20 طلباً نشطاً للعضو (RL05).
+    description: >-
+      انتهاء أولي بعد 60 يوماً (DEC18). RL05: 5 في الساعة و20 في اليوم مع الإعلانات، بنفس العدادين
+      (429)، و20 طلباً نشطاً للعضو (422 LIMIT_REACHED). نفس Idempotency-Key بنفس الحمولة يرجع نفس
+      الطلب (200)، وبحمولة أخرى 409 IDEMPOTENCY_CONFLICT. الفئة أو مكان اللقاء غير النشط 422
+      بالرمز unavailable. الرد OwnerWanted.
     x-spec-ids: [API045, FR26, BR37, DEC18, TC11, TC37]
     x-access: member
     x-rate-limit: [RL05]
@@ -80,7 +88,12 @@ wantedItem:
     operationId: api043GetWanted
     tags: [wanted]
     summary: تفاصيل طلب شراء
-    x-spec-ids: [API043, FR25]
+    description: >-
+      الطلب بحالته الآن، والموجود والمغلق تبقى صفحتهما ظاهرة والتواصل معطّل (context_closed). المخفي
+      إدارياً، وطلب صاحب موقوف أو محظور أو بانتظار الحذف، والمعرّف غير الموجود أو غير الصالح: نفس
+      404 العام. أسباب التعطيل بالترتيب: sign_in_required، own_content، account_restricted،
+      context_closed، ثم للعرض فقط no_budget (null) وfree_item (صفر).
+    x-spec-ids: [API043, FR25, TC11]
     x-access: public
     security: []
     parameters:
@@ -95,9 +108,12 @@ wantedItem:
     tags: [wanted]
     summary: تعديل طلب نشط
     description: >-
-      لا يغيّر وقت الإنشاء. تغيير الميزانية لقيمة أخرى يلغي العروض المعلّقة بالسبب price_changed،
-      وحذفها أو تصفيرها بالسبب made_free_or_fixed، في نفس المعاملة (BR41، DEC46).
-    x-spec-ids: [API046, FR27, BR41, DEC46, TC10]
+      لا يغيّر وقت الإنشاء ولا الانتهاء. تعديل جزئي بالحقول المرسلة. طلب عضو آخر 404، والمخفي
+      إدارياً 403 FORBIDDEN، وغير النشط الآن أو expected_version قديم 409 STATE_CONFLICT. الطلب الذي
+      لا يغيّر شيئاً يرجع نفس النسخة ولا يُعدّ. DEC87: 30 تعديلاً ناجحاً في الساعة لكل عضو (429).
+      تغيير الميزانية لقيمة أخرى يلغي العروض المعلّقة بالسبب price_changed،
+      وحذفها أو تصفيرها بالسبب made_free_or_fixed، في نفس المعاملة (BR41، DEC46، المهمة 5.5).
+    x-spec-ids: [API046, FR27, BR41, DEC46, DEC87, TC10]
     x-access: resource_owner
     security:
       - sessionCookie: []
@@ -125,13 +141,18 @@ wantedItem:
         $ref: '../components/responses.yaml#/Conflict'
       '422':
         $ref: '../components/responses.yaml#/Unprocessable'
+      '429':
+        $ref: '../components/responses.yaml#/TooManyRequests'
 
 myWanted:
   get:
     operationId: api044ListMyWanted
     tags: [wanted]
     summary: طلباتي حسب الحالة
-    x-spec-ids: [API044, FR27]
+    description: >-
+      تبويب واحد بالحالة الآن (DEC87)، النشط افتراضياً، الأحدث أولاً بوقت التبويب (الإنشاء للنشط،
+      والإغلاق للموجود والمغلق)، ثم المعرّف. المخفي إدارياً يبقى في تبويبه مع moderation_hidden.
+    x-spec-ids: [API044, FR27, DEC87]
     x-access: member
     parameters:
       - name: status
@@ -159,7 +180,12 @@ wantedTransition:
     description: >-
       إعادة فتح واحدة خلال 30 يوماً من أول إغلاق ولا تتجاوز اليوم 90 من الإنشاء. الانتهاء الجديد
       هو الأقرب من وقت إعادة الفتح زائد 30 يوماً ووقت الإنشاء زائد 90 يوماً (DEC19، TC38).
-    x-spec-ids: [API047, FR27, BR37, DEC19, TC38]
+      جدول DEC87: من النشط found وclose (بالسبب owner)، ومن الموجود أو المغلق reopen فقط، ولا انتقال
+      بين الموجود والمغلق. الانتهاء التلقائي أول إغلاق، ووقته expires_at. إجراء غير مسموح من الحالة،
+      ومنه إعادة الفتح الثانية، أو expected_version قديم: 409 STATE_CONFLICT. انتهاء المهلة: 422
+      DEADLINE_PASSED. سقف 20 طلباً نشطاً عند إعادة الفتح: 422 LIMIT_REACHED. طلب عضو آخر 404،
+      والمخفي إدارياً 403 FORBIDDEN. بلا حد عدد (لا RL05 ولا حد التعديل).
+    x-spec-ids: [API047, FR27, BR37, DEC19, DEC87, TC38]
     x-access: resource_owner
     security:
       - sessionCookie: []
@@ -175,6 +201,8 @@ wantedTransition:
     responses:
       '200':
         $ref: '../components/responses.yaml#/OwnerWantedOk'
+      '400':
+        $ref: '../components/responses.yaml#/BadRequest'
       '401':
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':

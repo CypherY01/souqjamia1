@@ -57,9 +57,19 @@ function parseText(value: string, forbidden: RegExp, min: number, max: number): 
   return { ok: true, value };
 }
 
+/** A one-line title with these limits (DEC04; task 4.6 reuses it for wanted requests). */
+export function parseTitleText(input: string, min: number, max: number): ListingTextResult {
+  return parseText(normalizeText(input), TITLE_FORBIDDEN, min, max);
+}
+
+/** A description with these limits, line breaks kept (BR05; task 4.6 for wanted requests). */
+export function parseDescriptionText(input: string, min: number, max: number): ListingTextResult {
+  return parseText(normalizeDescription(input), DESCRIPTION_FORBIDDEN, min, max);
+}
+
 /** DEC04: the title, normalized (NFC, outer trim). `value` is what gets stored. */
 export function parseListingTitle(input: string): ListingTextResult {
-  return parseText(normalizeText(input), TITLE_FORBIDDEN, LISTING_TITLE_MIN, LISTING_TITLE_MAX);
+  return parseTitleText(input, LISTING_TITLE_MIN, LISTING_TITLE_MAX);
 }
 
 /** CR LF and CR become LF, then NFC and outer trim (the database does the same). */
@@ -69,12 +79,7 @@ export function normalizeDescription(input: string): string {
 
 /** DEC04, BR05: the description, line breaks kept. `value` is what gets stored. */
 export function parseListingDescription(input: string): ListingTextResult {
-  return parseText(
-    normalizeDescription(input),
-    DESCRIPTION_FORBIDDEN,
-    LISTING_DESCRIPTION_MIN,
-    LISTING_DESCRIPTION_MAX,
-  );
+  return parseDescriptionText(input, LISTING_DESCRIPTION_MIN, LISTING_DESCRIPTION_MAX);
 }
 
 /** The length a counter shows, with the same rule as the limit (code points after NFC and trim). */

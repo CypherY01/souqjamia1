@@ -21,6 +21,7 @@ import { emailSend } from "./jobs/email.send.ts";
 import { imageProcess } from "./jobs/image.process.ts";
 import { mediaCleanup } from "./jobs/media.cleanup.ts";
 import { mediaPublish } from "./jobs/media.publish.ts";
+import { wantedExpire } from "./jobs/wanted.expire.ts";
 
 export type Registry = ReadonlyMap<string, AnyJobDefinition>;
 
@@ -33,6 +34,13 @@ export function createRegistry(definitions: readonly AnyJobDefinition[]): Regist
   return registry;
 }
 
-export const JOBS = [auditPurge, emailSend, imageProcess, mediaCleanup, mediaPublish] as const;
+export const JOBS = [
+  auditPurge,
+  emailSend,
+  imageProcess,
+  mediaCleanup,
+  mediaPublish,
+  wantedExpire,
+] as const;
 
 export const registry: Registry = createRegistry(JOBS);

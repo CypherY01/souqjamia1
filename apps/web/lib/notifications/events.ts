@@ -10,6 +10,7 @@ import { routes } from "../routes.ts";
 const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "account.deletion_requested": "notifications.events.account.deletion_requested",
   "account.deletion_recovered": "notifications.events.account.deletion_recovered",
+  "wanted.expired": "notifications.events.wanted.expired",
 };
 
 /** A fixed local path for a context this build can open, or null. */
@@ -17,6 +18,9 @@ function destinationOf(contextType: enums.NotificationContextType): string | nul
   switch (contextType) {
     case "account":
       return routes.account.home;
+    // Task 4.6 (DEC87): the closed tab of «طلباتي», where the reopening deadline is shown.
+    case "wanted":
+      return `${routes.account.wanted}?status=closed`;
     default:
       return null;
   }

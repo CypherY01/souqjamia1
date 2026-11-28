@@ -4,6 +4,11 @@ export const routes = {
   home: "/",
   market: "/market",
   wanted: "/wanted",
+  // Task 4.6: a wanted request's public page (API043), the new request form (API045) and the
+  // requester's edit page (API046).
+  wantedItem: (id: string) => `/wanted/${encodeURIComponent(id)}`,
+  wantedNew: "/wanted/new",
+  wantedEdit: (id: string) => `/wanted/${encodeURIComponent(id)}/edit`,
   howItWorks: "/how-it-works",
   safety: "/how-it-works#safety",
   privacy: "/privacy",
@@ -92,5 +97,10 @@ export const routes = {
     // API048, API049 and API050 (task 4.5).
     myFavorites: "/api/me/favorites",
     favorite: (listingId: string) => `/api/favorites/${encodeURIComponent(listingId)}`,
+    // API042 to API047 (task 4.6).
+    wanted: "/api/wanted",
+    wantedItem: (id: string) => `/api/wanted/${encodeURIComponent(id)}`,
+    wantedTransition: (id: string) => `/api/wanted/${encodeURIComponent(id)}/transition`,
+    myWanted: "/api/me/wanted",
   },
 } as const;
