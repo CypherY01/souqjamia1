@@ -17,6 +17,7 @@
 // kind queued by a migration or the schedule has no handler here.
 import type { AnyJobDefinition } from "./job.ts";
 import { auditPurge } from "./jobs/audit.purge.ts";
+import { avatarPublish } from "./jobs/avatar.publish.ts";
 import { emailSend } from "./jobs/email.send.ts";
 import { imageProcess } from "./jobs/image.process.ts";
 import { mediaCleanup } from "./jobs/media.cleanup.ts";
@@ -36,6 +37,7 @@ export function createRegistry(definitions: readonly AnyJobDefinition[]): Regist
 
 export const JOBS = [
   auditPurge,
+  avatarPublish,
   emailSend,
   imageProcess,
   mediaCleanup,

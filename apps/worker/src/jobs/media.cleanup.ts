@@ -5,7 +5,8 @@
 //    create them again (two hours) and processing is over;
 //  - the private files of deleted images, at their fixed keys <media_id>/<variant>.webp.
 // The worker removes them through Storage, then records it with app.media_cleanup_done(). A
-// repeated run, or a file already gone, removes and records nothing more (DEC71).
+// repeated run, or a file already gone, removes and records nothing more (DEC71). Task 4.7 adds
+// the public copies of deleted images (app.media_public_leftovers, DEC88's safety net).
 import { MEDIA_BUCKETS, privateObjectKey, enums } from "@souq/domain";
 import { z } from "zod";
 import { defineJob, type JobResult } from "../job.ts";
@@ -61,7 +62,26 @@ export function createMediaCleanup(storageFactory: StorageFactory = defaultStora
         purged += purgeRows.length;
         if (rows.length < CLEANUP_BATCH) break;
       }
-      return { raw, purged };
+      // Task 4.7 (DEC88 item b): the public copies a deleted image still has, because a sync
+      // failed or never ran. Removed, then recorded; a missing file is a success.
+      let unpublished = 0;
+      for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
+        signal.throwIfAborted();
+        const left = await db.query<{ media_id: string; object_key: string }>(
+          "select media_id, object_key from app.media_public_leftovers($1)",
+          [CLEANUP_BATCH],
+        );
+        if (left.rows.length === 0) break;
+        await storage.remove(
+          MEDIA_BUCKETS.public,
+          left.rows.map((row) => row.object_key),
+        );
+        const ids = [...new Set(left.rows.map((row) => row.media_id))];
+        await db.query("select app.media_public_removed($1::uuid[]) as recorded", [ids]);
+        unpublished += ids.length;
+        if (ids.length < CLEANUP_BATCH) break;
+      }
+      return { raw, purged, unpublished };
     },
   });
 }
