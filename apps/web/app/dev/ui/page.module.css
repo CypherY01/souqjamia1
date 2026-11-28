@@ -173,3 +173,10 @@
   max-inline-size: 36rem;
   margin-block-end: var(--space-5);
 }
+
+/* Task 4.7: the profile gallery. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

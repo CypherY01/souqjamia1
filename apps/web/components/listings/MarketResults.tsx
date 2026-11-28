@@ -7,6 +7,7 @@
 //    429 keeps every card already shown, with the message and the wait under them (RL04: never
 //    break content already rendered).
 //  - Focus moves to the first new card, and a polite status line says more were added.
+//  - Task 4.7: the public profile's tabs reuse it with API018 (apiPath, pagePath, pageQuery).
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { formatWait, t } from "@souq/i18n";
 import { api } from "../../lib/client/api";
@@ -27,6 +28,11 @@ interface MarketResultsProps {
   now: string;
   /** Task 4.5: the favorite control of every card. */
   favorite: CardFavorite;
+  /** Task 4.7: the API that gives the next page (default API031) and its page without JavaScript. */
+  apiPath?: string;
+  pagePath?: string;
+  /** The page's own query, when it differs from the API's (default: query). */
+  pageQuery?: string;
 }
 
 type LoadState =
@@ -69,6 +75,9 @@ export function MarketResults({
   query,
   now,
   favorite,
+  apiPath = routes.api.listings,
+  pagePath = routes.market,
+  pageQuery,
 }: MarketResultsProps) {
   const [cards, setCards] = useState(initialCards);
   const [cursor, setCursor] = useState(initialCursor);
@@ -90,7 +99,7 @@ export function MarketResults({
     event.preventDefault();
     if (state.kind === "loading") return;
     setState({ kind: "loading" });
-    const result = await api.request<Card[]>(withCursor(routes.api.listings, query, cursor), {
+    const result = await api.request<Card[]>(withCursor(apiPath, query, cursor), {
       method: "GET",
     });
     if (!result.ok) {
@@ -136,7 +145,7 @@ export function MarketResults({
         {cursor !== null ? (
           <a
             className={buttonClassName("secondary")}
-            href={withCursor(routes.market, query, cursor)}
+            href={withCursor(pagePath, pageQuery ?? query, cursor)}
             onClick={(event) => void loadMore(event)}
             aria-disabled={state.kind === "loading" ? true : undefined}
           >

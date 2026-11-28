@@ -1,0 +1,41 @@
+/* Task 4.7: round avatar or initial (DEC88: no crop in processing, a centred cover here). */
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.sm {
+  inline-size: 40px;
+  block-size: 40px;
+  font-size: var(--text-base);
+}
+
+.md {
+  inline-size: 64px;
+  block-size: 64px;
+  font-size: var(--text-xl);
+}
+
+.lg {
+  inline-size: 112px;
+  block-size: 112px;
+  font-size: var(--text-3xl);
+}
+
+.image {
+  object-fit: cover;
+  object-position: center;
+  background: var(--color-subtle-green);
+}
+
+.initial {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}

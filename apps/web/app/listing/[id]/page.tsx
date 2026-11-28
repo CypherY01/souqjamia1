@@ -6,14 +6,16 @@
 // sign-in come with task 5.1 (owner item 6): the capabilities are already computed (API032).
 // Task 4.4: the seller's note links to «إعلاناتي».
 // Task 4.5: the favorite control next to the price (the seller may save their own, DEC86).
+// Task 4.7: the seller's avatar, and the name links to the public profile (MemberSummary).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { formatMonth, t } from "@souq/i18n";
+import { t } from "@souq/i18n";
 import { ImageGallery } from "../../../components/listings/ImageGallery";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert, SafeMeetupNotice } from "../../../components/ui/Alert";
-import { NegotiableBadge, StudentBadge } from "../../../components/ui/Badge";
+import { MemberSummary } from "../../../components/profile/MemberSummary";
+import { NegotiableBadge } from "../../../components/ui/Badge";
 import { LinkButton } from "../../../components/ui/Button";
 import { DateText, Price } from "../../../components/ui/Display";
 import { FavoriteButton } from "../../../components/listings/FavoriteButton";
@@ -110,17 +112,7 @@ export default async function ListingPage({ params }: Props) {
           <SafeMeetupNotice />
           <section className={styles.seller} aria-labelledby="seller-title">
             <h2 id="seller-title">{t("market.listing.sellerTitle")}</h2>
-            <p className={styles.sellerName}>
-              <SafeText text={seller.display_name} newTabLabel={newTab} links={false} />
-            </p>
-            {seller.student_badge && <StudentBadge withHint />}
-            {seller.college !== null && <p>{seller.college.label_ar}</p>}
-            <p>
-              {t("market.listing.joined")} <bdi>{formatMonth(seller.joined_month)}</bdi>
-            </p>
-            {seller.rating.count === 0 && (
-              <p className={styles.newSeller}>{t("market.listing.newSeller")}</p>
-            )}
+            <MemberSummary member={seller} />
           </section>
         </div>
       </div>

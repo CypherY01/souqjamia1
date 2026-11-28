@@ -15,6 +15,7 @@ import { loadAccount } from "../../../lib/account/me";
 import { memberDenial } from "../../../lib/auth/guards";
 import { requireMemberPage } from "../../../lib/auth/page";
 import { appDb } from "../../../lib/db/app-client";
+import { serverEnv } from "../../../lib/env";
 import { traceIdOf } from "../../../lib/http/trace";
 import { routes } from "../../../lib/routes";
 import styles from "./preferences.module.css";
@@ -25,7 +26,12 @@ export const metadata: Metadata = { title: t("notifications.preferences.pageTitl
 
 export default async function NotificationPreferencesPage() {
   const auth = await requireMemberPage(routes.account.notifications);
-  const { me, state } = await loadAccount(appDb(), auth.identity, traceIdOf(await headers()));
+  const { me, state } = await loadAccount(
+    appDb(),
+    auth.identity,
+    traceIdOf(await headers()),
+    serverEnv().NEXT_PUBLIC_SUPABASE_URL,
+  );
   const denial = memberDenial(state);
   const blocked: PreferencesBlocked | null =
     denial === "EMAIL_NOT_CONFIRMED" || denial === "TERMS_NOT_ACKNOWLEDGED" ? denial : null;

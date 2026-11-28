@@ -31,7 +31,12 @@ export default async function AccountPage() {
   const auth = await requireMemberPage(routes.account.home);
   const traceId = traceIdOf(await headers());
   const db = appDb();
-  const { me, joinedAt, state } = await loadAccount(db, auth.identity, traceId);
+  const { me, joinedAt, state } = await loadAccount(
+    db,
+    auth.identity,
+    traceId,
+    serverEnv().NEXT_PUBLIC_SUPABASE_URL,
+  );
   const denial = memberDenial(state);
   const policies = denial === "TERMS_NOT_ACKNOWLEDGED" ? await currentPolicies(db, traceId) : null;
 

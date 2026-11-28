@@ -1,16 +1,17 @@
 // /wanted/{id} «تفاصيل طلب» (task 4.6, plan/screens.md, FR25, owner item 1, TC11): the title, the
 // budget («بلا ميزانية محددة», «مجاني» or the amount), «عاجل», the category, the meeting point or
 // «بلا مكان محدد», the publication date, the description as plain text with its line breaks and
-// safe links, and the requester. A found or closed request keeps its page with its state, contact
+// safe links, and the requester (task 4.7: avatar, and the name links to the profile). A found or closed request keeps its page with its state, contact
 // stopped. Anything the public may not see is the generic «غير متاح» page, the same for every
 // reason. The contact button comes with task 5.1: the capabilities are already computed (API043).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { formatMonth, t } from "@souq/i18n";
+import { t } from "@souq/i18n";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert, SafeMeetupNotice } from "../../../components/ui/Alert";
-import { Badge, StudentBadge } from "../../../components/ui/Badge";
+import { MemberSummary } from "../../../components/profile/MemberSummary";
+import { Badge } from "../../../components/ui/Badge";
 import { LinkButton } from "../../../components/ui/Button";
 import { DateText } from "../../../components/ui/Display";
 import { Budget } from "../../../components/wanted/WantedCard";
@@ -104,14 +105,7 @@ export default async function WantedItemPage({ params }: Props) {
       <SafeMeetupNotice />
       <section className={styles.section} aria-labelledby="requester-title">
         <h2 id="requester-title">{t("wanted.detail.requesterTitle")}</h2>
-        <p>
-          <SafeText text={requester.display_name} newTabLabel={newTab} links={false} />
-        </p>
-        {requester.student_badge && <StudentBadge withHint />}
-        {requester.college !== null && <p>{requester.college.label_ar}</p>}
-        <p>
-          {t("wanted.detail.joined")} <bdi>{formatMonth(requester.joined_month)}</bdi>
-        </p>
+        <MemberSummary member={requester} showRating={false} />
       </section>
       <p>
         <LinkButton href={routes.wanted} variant="secondary">

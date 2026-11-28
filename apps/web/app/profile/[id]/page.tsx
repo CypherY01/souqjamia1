@@ -1,0 +1,201 @@
+// /profile/{id} «الملف العام» (task 4.7, plan/screens.md, FR14, UC04, TC05, TC80, DEC88): the avatar
+// or initial, the name, the college, the join month and «بائع جديد», then four tabs in the URL
+// (owner item e): «المعروضة» and «المباعة» (API018, newest and last sold first, owner item f, with
+// the favorite control, owner item d), «طلبات الشراء» (the active requests, DEC88 item a) and
+// «التقييمات» (empty until task 6.2). «أظهر المزيد» is a link to the next page, so it works without
+// JavaScript. A hidden, deleted or unknown profile is the generic «غير متاح» page (DEC88 item c).
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { formatMonth, formatNumber, t } from "@souq/i18n";
+import { MarketResults } from "../../../components/listings/MarketResults";
+import styles from "../../../components/profile/profile.module.css";
+import { SafeText } from "../../../components/text/SafeText";
+import { Alert } from "../../../components/ui/Alert";
+import { Avatar } from "../../../components/ui/Avatar";
+import { StudentBadge } from "../../../components/ui/Badge";
+import { LinkButton } from "../../../components/ui/Button";
+import { EmptyState, ErrorState } from "../../../components/ui/States";
+import { WantedCard } from "../../../components/wanted/WantedCard";
+import { pageFavoriteMode, pageNow } from "../../../lib/listings/pages";
+import { loadProfilePage, profileTabOf } from "../../../lib/profile/pages";
+import type { ProfileTab } from "../../../lib/profile/public";
+import { routes } from "../../../lib/routes";
+
+export const dynamic = "force-dynamic";
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+const TABS: readonly ProfileTab[] = ["listings", "sold", "wanted", "reviews"];
+
+function single(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function tabHref(id: string, tab: ProfileTab): string {
+  return tab === "listings" ? routes.profile(id) : `${routes.profile(id)}?tab=${tab}`;
+}
+
+// The metadata and the page read the profile once per request.
+const pageOf = cache((id: string, tab: ProfileTab, cursor: string | null) =>
+  loadProfilePage(id, tab, cursor),
+);
+
+async function request(props: Props) {
+  const { id } = await props.params;
+  const search = await props.searchParams;
+  const tab = profileTabOf(single(search.tab));
+  const raw = single(search.cursor);
+  const cursor =
+    tab === "listings" || tab === "sold" ? (raw === undefined || raw === "" ? null : raw) : null;
+  return { id, tab, cursor };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { id, tab, cursor } = await request(props);
+  const result = await pageOf(id, tab, cursor);
+  return {
+    title: result.kind === "ok" ? result.data.profile.display_name : t("errors.notFound.title"),
+  };
+}
+
+export default async function ProfilePage(props: Props) {
+  const { id, tab, cursor } = await request(props);
+  const result = await pageOf(id, tab, cursor);
+  if (result.kind === "notFound") notFound();
+  if (result.kind === "failed") {
+    return (
+      <ErrorState
+        headingLevel={1}
+        title={t("profile.page.failedTitle")}
+        body={t("profile.page.failedBody")}
+        action={
+          <LinkButton href={tabHref(id, tab)} variant="secondary">
+            {t("profile.page.retry")}
+          </LinkButton>
+        }
+      />
+    );
+  }
+  if (result.kind === "invalid") {
+    return (
+      <EmptyState
+        headingLevel={1}
+        title={t("profile.page.invalidTitle")}
+        body={t("profile.page.invalidBody")}
+        action={
+          <LinkButton href={tabHref(id, tab)} variant="secondary">
+            {t("profile.page.backToStart")}
+          </LinkButton>
+        }
+      />
+    );
+  }
+
+  const { profile, counts, listings, wanted } = result.data;
+  const own = result.viewerId === profile.id;
+  const now = pageNow();
+  const favoriteMode = await pageFavoriteMode();
+  const count: Record<ProfileTab, number | null> = {
+    listings: counts.active,
+    sold: counts.sold,
+    wanted: counts.wanted,
+    reviews: null,
+  };
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Avatar name={profile.display_name} image={profile.avatar} size="lg" decorative />
+        <div>
+          <h1>
+            <SafeText text={profile.display_name} newTabLabel={t("ui.newTab")} links={false} />
+          </h1>
+          {profile.student_badge && <StudentBadge withHint />}
+          <ul className={styles.facts} aria-label={t("profile.page.label")}>
+            {profile.college !== null && <li>{profile.college.label_ar}</li>}
+            <li>
+              {t("profile.member.joined")} <bdi>{formatMonth(profile.joined_month)}</bdi>
+            </li>
+            {profile.rating.count === 0 && (
+              <li className={styles.newSeller}>{t("profile.member.newSeller")}</li>
+            )}
+          </ul>
+        </div>
+      </header>
+      {own && (
+        <div className={styles.own}>
+          <Alert variant="info" title={t("profile.page.own")}>
+            <p>
+              <Link href={routes.account.profile}>{t("profile.page.edit")}</Link>
+            </p>
+          </Alert>
+        </div>
+      )}
+      <nav aria-label={t("profile.page.tabs")}>
+        <ul className={styles.tabs}>
+          {TABS.map((item) => {
+            const value = count[item];
+            return (
+              <li key={item}>
+                <Link
+                  className={styles.tab}
+                  href={tabHref(profile.id, item)}
+                  aria-current={item === tab ? "page" : undefined}
+                >
+                  {t(`profile.page.tab.${item}`)}
+                  {value !== null && (
+                    <bdi>{t("profile.page.count", { count: formatNumber(value) })}</bdi>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <section aria-labelledby="profile-tab-title">
+        <h2 id="profile-tab-title" className="visually-hidden">
+          {t(`profile.page.tab.${tab}`)}
+        </h2>
+        {listings !== null &&
+          (listings.cards.length === 0 ? (
+            <EmptyState title={t(`profile.page.empty.${tab === "sold" ? "sold" : "listings"}`)} />
+          ) : (
+            <MarketResults
+              key={`${tab}:${cursor ?? ""}`}
+              initialCards={listings.cards}
+              initialCursor={listings.nextCursor}
+              query={`status=${tab === "sold" ? "sold" : "active"}`}
+              pageQuery={tab === "sold" ? "tab=sold" : ""}
+              apiPath={routes.api.profileListings(profile.id)}
+              pagePath={routes.profile(profile.id)}
+              now={now.toISOString()}
+              favorite={{ mode: favoriteMode, returnTo: tabHref(profile.id, tab) }}
+            />
+          ))}
+        {wanted !== null &&
+          (wanted.length === 0 ? (
+            <EmptyState title={t("profile.page.empty.wanted")} />
+          ) : (
+            <ul className={styles.grid}>
+              {wanted.map((card) => (
+                <li key={card.id}>
+                  <WantedCard card={card} now={now} />
+                </li>
+              ))}
+            </ul>
+          ))}
+        {tab === "reviews" && (
+          <EmptyState
+            title={t("profile.page.empty.reviews")}
+            body={t("profile.page.reviewsNote")}
+          />
+        )}
+      </section>
+    </div>
+  );
+}

@@ -34,7 +34,14 @@ export default async function RestrictedPage() {
   const env = serverEnv();
   const recoverable = restriction.kind === "deletion_pending" && restriction.recoverable;
   const email = recoverable
-    ? (await loadAccount(appDb(), auth.identity, traceIdOf(await headers()))).me.email
+    ? (
+        await loadAccount(
+          appDb(),
+          auth.identity,
+          traceIdOf(await headers()),
+          env.NEXT_PUBLIC_SUPABASE_URL,
+        )
+      ).me.email
     : null;
   return (
     <>

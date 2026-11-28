@@ -1,5 +1,6 @@
-// /account/profile «تعديل الملف» (task 3.5, plan/screens.md): API016 for the name and the
-// college. The avatar comes with task 4.7 (TC75). Read on the server through app.me() and
+// /account/profile «تعديل الملف» (tasks 3.5 and 4.7, plan/screens.md): API016 for the avatar
+// (its own section, owner item h, TC75, DEC88), the name and the college, and a link to the
+// member's public profile. Read on the server through app.me() and
 // app.active_colleges() (DEC77). The member's current college stays in the list even after it
 // is deactivated, marked as no longer available (item 5). An unconfirmed member, or one who has
 // not acknowledged new policy versions, sees why the form cannot save (API016 refuses both).
@@ -11,8 +12,10 @@ import { memberDenial } from "../../../lib/auth/guards";
 import { requireMemberPage } from "../../../lib/auth/page";
 import { activeColleges } from "../../../lib/auth/policies";
 import { appDb } from "../../../lib/db/app-client";
+import { serverEnv } from "../../../lib/env";
 import { traceIdOf } from "../../../lib/http/trace";
 import { routes } from "../../../lib/routes";
+import { AvatarForm } from "./AvatarForm";
 import { ProfileForm, type Blocked } from "./ProfileForm";
 import styles from "./profile.module.css";
 
@@ -24,8 +27,8 @@ export default async function ProfilePage() {
   const auth = await requireMemberPage(routes.account.profile);
   const traceId = traceIdOf(await headers());
   const db = appDb();
-  const [{ me, state }, colleges] = await Promise.all([
-    loadAccount(db, auth.identity, traceId),
+  const [{ me, state, avatarPending }, colleges] = await Promise.all([
+    loadAccount(db, auth.identity, traceId, serverEnv().NEXT_PUBLIC_SUPABASE_URL),
     activeColleges(db, traceId),
   ]);
 
@@ -45,6 +48,16 @@ export default async function ProfilePage() {
     <div className={styles.page}>
       <h1>{t("account.profile.pageTitle")}</h1>
       <p className={styles.intro}>{t("account.profile.intro")}</p>
+      <p className={styles.public}>
+        <a href={routes.profile(me.id)}>{t("profile.member.openProfile")}</a>
+      </p>
+      <AvatarForm
+        name={me.display_name}
+        avatar={me.avatar}
+        pending={avatarPending}
+        version={me.version}
+        blocked={blocked}
+      />
       <ProfileForm
         initial={{
           displayName: me.display_name,

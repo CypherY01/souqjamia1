@@ -11,6 +11,8 @@ import { Disclosure } from "./Disclosure";
 import styles from "./SiteHeader.module.css";
 
 export interface HeaderMember {
+  /** Task 4.7: «ملفي العام» links to the member's public profile. */
+  id: string;
   name: string;
   college?: string;
   unreadNotifications: number;
@@ -161,6 +163,9 @@ function MemberActions({ member, preview }: { member: HeaderMember; preview: boo
           </li>
           <li>
             <Link href={routes.account.wanted}>{t("layout.header.member.myWanted")}</Link>
+          </li>
+          <li>
+            <Link href={routes.profile(member.id)}>{t("layout.header.member.publicProfile")}</Link>
           </li>
           <li>
             <Link href={routes.account.profile}>{t("layout.header.member.profile")}</Link>

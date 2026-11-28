@@ -91,7 +91,8 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
       body: {
         display_name: name.value,
         college_id: collegeId === "" ? null : collegeId,
-        expected_version: saved.version,
+        // Task 4.7: the avatar form saves too; the newest version the page or this form knows.
+        expected_version: Math.max(saved.version, initial.version),
       },
     });
     setSubmitting(false);

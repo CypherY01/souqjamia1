@@ -44,6 +44,7 @@ async function headerMember(): Promise<HeaderMember | null> {
     const auth = await pageSession();
     if (auth === null || auth.identity.limited) return null;
     return {
+      id: auth.state.userId,
       name: auth.state.displayName,
       unreadNotifications: memberDenial(auth.state) === null ? await unreadOf(auth) : 0,
     };

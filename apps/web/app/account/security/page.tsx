@@ -26,7 +26,12 @@ export const metadata: Metadata = { title: t("account.security.pageTitle") };
 export default async function SecurityPage() {
   const auth = await requireMemberPage(routes.account.security);
   const traceId = traceIdOf(await headers());
-  const { me, state } = await loadAccount(appDb(), auth.identity, traceId);
+  const { me, state } = await loadAccount(
+    appDb(),
+    auth.identity,
+    traceId,
+    serverEnv().NEXT_PUBLIC_SUPABASE_URL,
+  );
   const denial = memberDenial(state);
   const blockedReason =
     denial === "EMAIL_NOT_CONFIRMED" || denial === "TERMS_NOT_ACKNOWLEDGED"

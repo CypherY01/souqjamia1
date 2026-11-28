@@ -94,15 +94,6 @@
   margin: 0;
 }
 
-.sellerName {
-  font-weight: 700;
-}
-
-.newSeller {
-  color: var(--color-primary);
-  font-weight: 600;
-}
-
 .description h2 {
   margin-block: 0 var(--space-3);
   font-size: var(--text-xl);

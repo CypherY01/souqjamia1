@@ -39,6 +39,7 @@ import { devGalleryEnabled } from "../../../lib/dev-gallery";
 import { serverEnv } from "../../../lib/env";
 import { routes } from "../../../lib/routes";
 import { ListingsGallery } from "./ListingsGallery";
+import { ProfileGallery } from "./ProfileGallery";
 import { WantedGallery } from "./WantedGallery";
 import styles from "./page.module.css";
 
@@ -86,7 +87,12 @@ const memberTexts: readonly { label: MessageKey; text: string }[] = [
 ];
 
 // Clearly fake fixtures (CLAUDE.md).
-const sampleMember = { name: "عضو تجريبي", college: "كلية تجريبية 1", unreadNotifications: 3 };
+const sampleMember = {
+  id: "00000000-0000-4000-8000-000000000001",
+  name: "عضو تجريبي",
+  college: "كلية تجريبية 1",
+  unreadNotifications: 3,
+};
 const now = new Date();
 const threeHoursAgo = new Date(now.getTime() - 3 * 60 * 60 * 1000);
 const meetupAt = "2026-11-18T13:30:00Z";
@@ -415,6 +421,10 @@ export default function DevUiPage() {
 
       <Section id="wanted" title={t("dev.sections.wanted")}>
         <WantedGallery now={now} />
+      </Section>
+
+      <Section id="profile" title={t("dev.sections.profile")}>
+        <ProfileGallery />
       </Section>
 
       <Section id="states" title={t("dev.sections.states")}>
