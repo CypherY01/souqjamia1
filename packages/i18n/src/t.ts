@@ -3,6 +3,8 @@
 import account from "./ar/account.json" with { type: "json" };
 import auth from "./ar/auth.json" with { type: "json" };
 import common from "./ar/common.json" with { type: "json" };
+// Task 5.1: the contact button, the inbox (/messages) and the conversation page.
+import conversations from "./ar/conversations.json" with { type: "json" };
 import dev from "./ar/dev.json" with { type: "json" };
 // Supabase Auth email templates are generated from these keys (packages/db, task 1.4).
 import email from "./ar/email.json" with { type: "json" };
@@ -33,6 +35,7 @@ export const messages = {
   account,
   auth,
   common,
+  conversations,
   dev,
   email,
   errors,

@@ -1,0 +1,104 @@
+// Task 5.1 (plan/task-5.1.md, owner item c): the capabilities of a conversation and API052's q.
+// FR33, DEC11, DEC89.
+import { describe, expect, it } from "vitest";
+import {
+  conversationCapabilities,
+  INBOX_QUERY_RAW_MAX,
+  parseInboxQuery,
+  type ConversationCapabilityInput,
+} from "@souq/domain";
+
+const listingBuyer: ConversationCapabilityInput = {
+  role: "buyer",
+  contextType: "listing",
+  contextOpen: true,
+  otherAvailable: true,
+  priceMinor: 35000,
+  isNegotiable: true,
+  budgetMinor: null,
+};
+
+describe("conversationCapabilities (owner item c)", () => {
+  it("FR33 the buyer of an open, negotiable, priced listing may do everything but the deal", () => {
+    expect(conversationCapabilities(listingBuyer)).toEqual({
+      can_message: true,
+      can_offer: true,
+      can_propose_meetup: true,
+      can_create_deal: false,
+      disabled_reasons: { deal: "not_seller" },
+    });
+  });
+
+  it("FR33 the seller may not offer, and may create the deal", () => {
+    expect(conversationCapabilities({ ...listingBuyer, role: "seller" })).toEqual({
+      can_message: true,
+      can_offer: false,
+      can_propose_meetup: true,
+      can_create_deal: true,
+      disabled_reasons: { offer: "not_buyer" },
+    });
+  });
+
+  it("FR33 a free item and a fixed price stop offers only", () => {
+    expect(conversationCapabilities({ ...listingBuyer, priceMinor: 0 }).disabled_reasons).toEqual(
+      { offer: "free_item", deal: "not_seller" },
+    );
+    expect(
+      conversationCapabilities({ ...listingBuyer, isNegotiable: false }).disabled_reasons.offer,
+    ).toBe("not_negotiable");
+  });
+
+  it("FR33 a wanted request's buyer offers with a positive stated budget", () => {
+    const wanted = { ...listingBuyer, contextType: "wanted" as const, priceMinor: null };
+    expect(conversationCapabilities({ ...wanted, budgetMinor: 20000 }).can_offer).toBe(true);
+    expect(conversationCapabilities({ ...wanted, budgetMinor: null }).disabled_reasons.offer).toBe(
+      "no_budget",
+    );
+    expect(conversationCapabilities({ ...wanted, budgetMinor: 0 }).disabled_reasons.offer).toBe(
+      "free_item",
+    );
+  });
+
+  it("DEC11 a closed context keeps the text open and stops offers, meetups and the deal", () => {
+    expect(
+      conversationCapabilities({ ...listingBuyer, role: "seller", contextOpen: false }),
+    ).toEqual({
+      can_message: true,
+      can_offer: false,
+      can_propose_meetup: false,
+      can_create_deal: false,
+      disabled_reasons: { offer: "context_closed", meetup: "context_closed", deal: "context_closed" },
+    });
+  });
+
+  it("DEC89 a hidden other party stops everything with party_unavailable", () => {
+    expect(conversationCapabilities({ ...listingBuyer, otherAvailable: false })).toEqual({
+      can_message: false,
+      can_offer: false,
+      can_propose_meetup: false,
+      can_create_deal: false,
+      disabled_reasons: {
+        message: "party_unavailable",
+        offer: "party_unavailable",
+        meetup: "party_unavailable",
+        deal: "party_unavailable",
+      },
+    });
+  });
+});
+
+describe("parseInboxQuery (API052, owner item e)", () => {
+  it("absent and empty after trimming are no query; text is NFC and trimmed", () => {
+    expect(parseInboxQuery(null)).toEqual({ ok: true, q: null });
+    expect(parseInboxQuery("   ")).toEqual({ ok: true, q: null });
+    expect(parseInboxQuery("  دراجة ")).toEqual({ ok: true, q: "دراجة" });
+  });
+
+  it("over the raw guard is too_big", () => {
+    expect(parseInboxQuery("ا".repeat(INBOX_QUERY_RAW_MAX))).toMatchObject({ ok: true });
+    expect(parseInboxQuery("ا".repeat(INBOX_QUERY_RAW_MAX + 1))).toEqual({
+      ok: false,
+      error: { field: "q", code: "too_big" },
+    });
+  });
+});

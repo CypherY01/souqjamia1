@@ -39,6 +39,7 @@ import { devGalleryEnabled } from "../../../lib/dev-gallery";
 import { serverEnv } from "../../../lib/env";
 import { routes } from "../../../lib/routes";
 import { ListingsGallery } from "./ListingsGallery";
+import { ConversationsGallery } from "./ConversationsGallery";
 import { ProfileGallery } from "./ProfileGallery";
 import { WantedGallery } from "./WantedGallery";
 import styles from "./page.module.css";
@@ -425,6 +426,10 @@ export default function DevUiPage() {
 
       <Section id="profile" title={t("dev.sections.profile")}>
         <ProfileGallery />
+      </Section>
+
+      <Section id="conversations" title={t("dev.sections.conversations")}>
+        <ConversationsGallery now={now} />
       </Section>
 
       <Section id="states" title={t("dev.sections.states")}>

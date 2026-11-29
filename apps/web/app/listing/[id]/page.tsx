@@ -2,8 +2,9 @@
 // images (or «الصور قيد التجهيز»), the title, price, condition, category, meeting point or
 // «حسب الاتفاق», the description as plain text with its line breaks and safe links, and the
 // seller. A sold listing keeps its page with its state (DEC84). Anything the public may not see
-// is the generic «غير متاح» page, the same for every reason. The contact button and the guest's
-// sign-in come with task 5.1 (owner item 6): the capabilities are already computed (API032).
+// is the generic «غير متاح» page, the same for every reason.
+// Task 5.1: «تواصل» (ContactButton) from API032's capabilities: the conversation (API051), the
+// guest's sign-in, or the reason it is unavailable.
 // Task 4.4: the seller's note links to «إعلاناتي».
 // Task 4.5: the favorite control next to the price (the seller may save their own, DEC86).
 // Task 4.7: the seller's avatar, and the name links to the public profile (MemberSummary).
@@ -11,6 +12,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { t } from "@souq/i18n";
+import { ContactButton } from "../../../components/conversations/ContactButton";
 import { ImageGallery } from "../../../components/listings/ImageGallery";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert, SafeMeetupNotice } from "../../../components/ui/Alert";
@@ -74,6 +76,14 @@ export default async function ListingPage({ params }: Props) {
               <p>{t("market.listing.soldBody")}</p>
             </Alert>
           )}
+          <ContactButton
+            contextType="listing"
+            contextId={listing.id}
+            title={listing.title}
+            canContact={listing.capabilities.can_contact}
+            disabledReason={listing.capabilities.disabled_reason}
+            returnTo={routes.listing(listing.id)}
+          />
           {listing.capabilities.disabled_reason === "own_content" && (
             <Alert variant="info" title={t("market.listing.ownTitle")}>
               <p>{t("market.listing.ownBody")}</p>

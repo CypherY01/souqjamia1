@@ -1,0 +1,73 @@
+// Task 5.1 (FR30, DEC89): the inbox's rows, latest activity first. Each row is one link to the
+// conversation: the other party's avatar or initial and name (DEC89: no avatar while they are
+// hidden), the context's kind, title and status as text, the time of the last activity, the
+// member's role, and the unread count as a number with words (never color alone). No
+// "use client": the server renders it.
+import Link from "next/link";
+import { stripBidiControls } from "@souq/domain";
+import { formatNumber, t } from "@souq/i18n";
+import type { ConversationSummary } from "../../lib/conversations/conversations";
+import { routes } from "../../lib/routes";
+import { SafeText } from "../text/SafeText";
+import { Avatar } from "../ui/Avatar";
+import { Badge } from "../ui/Badge";
+import { RelativeDate } from "../ui/Display";
+import { contextStatusText } from "./ContextCard";
+import styles from "./conversations.module.css";
+
+export function ConversationList({ items, now }: { items: ConversationSummary[]; now: Date }) {
+  const newTab = t("ui.newTab");
+  return (
+    <ul className={styles.list}>
+      {items.map((item) => (
+        <li key={item.id} className={styles.row}>
+          <Avatar
+            name={item.other_party.display_name}
+            image={item.other_party.avatar}
+            size="sm"
+            decorative
+          />
+          <div className={styles.rowBody}>
+            <p className={styles.rowName}>
+              <Link
+                className={styles.rowLink}
+                href={routes.conversation(item.id)}
+                aria-label={t("conversations.inbox.openName", {
+                  name: stripBidiControls(item.other_party.display_name),
+                  title: stripBidiControls(item.context.title),
+                })}
+              >
+                <SafeText text={item.other_party.display_name} newTabLabel={newTab} links={false} />
+              </Link>
+            </p>
+            <p className={styles.rowContext}>
+              {item.context.type === "listing"
+                ? t("conversations.inbox.aboutListing")
+                : t("conversations.inbox.aboutWanted")}{" "}
+              <SafeText text={item.context.title} newTabLabel={newTab} links={false} />
+            </p>
+            <p className={styles.rowMeta}>
+              <Badge variant="neutral">{contextStatusText(item.context)}</Badge>
+              <span>{t(`conversations.inbox.role.${item.role}`)}</span>
+              <span>
+                <RelativeDate value={item.last_activity_at} now={now} />
+              </span>
+            </p>
+            <p className={styles.rowPreview}>
+              {item.last_message_preview === null ? (
+                t("conversations.inbox.noMessages")
+              ) : (
+                <SafeText text={item.last_message_preview} newTabLabel={newTab} links={false} />
+              )}
+            </p>
+          </div>
+          {item.unread_count > 0 && (
+            <span className={styles.unread}>
+              {t("conversations.inbox.unread", { count: formatNumber(item.unread_count) })}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

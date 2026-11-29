@@ -3,11 +3,12 @@
 // «بلا مكان محدد», the publication date, the description as plain text with its line breaks and
 // safe links, and the requester (task 4.7: avatar, and the name links to the profile). A found or closed request keeps its page with its state, contact
 // stopped. Anything the public may not see is the generic «غير متاح» page, the same for every
-// reason. The contact button comes with task 5.1: the capabilities are already computed (API043).
+// reason. Task 5.1: «تواصل» (ContactButton) from API043's capabilities.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { t } from "@souq/i18n";
+import { ContactButton } from "../../../components/conversations/ContactButton";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert, SafeMeetupNotice } from "../../../components/ui/Alert";
 import { MemberSummary } from "../../../components/profile/MemberSummary";
@@ -63,6 +64,14 @@ export default async function WantedItemPage({ params }: Props) {
           <p>{t("wanted.detail.closedBody")}</p>
         </Alert>
       )}
+      <ContactButton
+        contextType="wanted"
+        contextId={wanted.id}
+        title={wanted.title}
+        canContact={wanted.capabilities.can_contact}
+        disabledReason={wanted.capabilities.disabled_reason}
+        returnTo={routes.wantedItem(wanted.id)}
+      />
       {wanted.capabilities.disabled_reason === "own_content" && (
         <Alert variant="info" title={t("wanted.detail.ownTitle")}>
           <p>{t("wanted.detail.ownBody")}</p>

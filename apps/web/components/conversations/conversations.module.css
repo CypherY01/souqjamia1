@@ -1,0 +1,303 @@
+/* Task 5.1: the contact button, the inbox (/messages) and the conversation page. Tokens only
+   (apps/web/app/tokens.css), logical properties only (RTL). Mobile first; tested at 360, 768 and
+   1440 px. */
+
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.contact form {
+  margin: 0;
+}
+
+.problem {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.link {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+/* ---------- /messages ---------- */
+
+.layout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
+}
+
+.searchField {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.searchField label {
+  font-weight: 600;
+}
+
+.searchField input {
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.searchField input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+.row:focus-within {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.rowBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.rowBody p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowName {
+  font-weight: 700;
+}
+
+/* The whole row is the link's target; the name keeps the visible link text. */
+.rowLink {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.rowLink::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.rowContext {
+  color: var(--color-text);
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.rowPreview {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.unread {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.more {
+  margin-block-start: var(--space-4);
+}
+
+/* The panel beside the list, on wide screens only. */
+.pick {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+
+  .pick {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-6);
+    border: 1px dashed var(--color-control-border);
+    border-radius: var(--radius-card);
+    background-color: var(--color-card);
+    text-align: center;
+  }
+
+  .pick h2,
+  .pick p {
+    margin: 0;
+  }
+}
+
+/* ---------- /messages/{id} ---------- */
+
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-inline-size: 48rem;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--color-divider);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.contextCard {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+.thumbnail {
+  flex: none;
+  inline-size: 96px;
+  block-size: 96px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+}
+
+.contextBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.contextBody p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contextKind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.contextTitle {
+  font-weight: 700;
+}
+
+.contextAmount {
+  font-weight: 600;
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background-color: var(--color-subtle-green);
+  color: var(--color-text);
+}
+
+.welcome h2,
+.welcome p {
+  margin: 0;
+}
+
+.welcome h2 {
+  font-size: var(--text-lg);
+}
+
+.payment {
+  font-weight: 600;
+}
