@@ -30,7 +30,7 @@ $r = Invoke-RestMethod -Uri "https://api.github.com/repos/CypherY01/souqjamia1/c
 ```
 
 - Every run must be `completed/success` and its `head_sha` must equal `origin/main`.
-- The four jobs of `.github/workflows/ci.yml` must all be there: Lint, types, tests, contract, build / Integration / E2E / Secret scan. A missing job is not a success.
+- The five jobs of `.github/workflows/ci.yml` must all be there: Lint, types, tests, contract, build / Integration / E2E (1/2) / E2E (2/2) / Secret scan (E2E runs in two shards since task 5.1). A missing job is not a success.
 - A run still in progress: say so and stop (do not poll in a loop). A failure: give the job name and stop.
 - If the API refuses or fails (rate limit, private repository): say so and ask the owner to check the Actions page. Never call CI green without reading it.
 

@@ -87,10 +87,17 @@ jobs:
       - name: No secrets in browser-facing build output (SEC06)
         run: pnpm check:bundle
 
+  # Task 5.1 (item 0): two shards in parallel, each with its own local Supabase, servers and
+  # worker, so the data of one never meets the other. The test step was 293 s in one job on main
+  # after task 4.7; each shard runs about half of the tests (fullyParallel splits by test).
   e2e:
-    name: E2E (Playwright, Chromium at 360, 768 and 1440 px)
+    name: E2E (${{ matrix.shard }}/2, Playwright, Chromium at 360, 768 and 1440 px)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,7 +164,7 @@ jobs:
         run: pnpm --filter @souq/tests exec playwright install --only-shell chromium
 
       - name: E2E tests
-        run: pnpm test:e2e
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/2
 
       - name: Supabase container logs (on failure)
         if: failure()
