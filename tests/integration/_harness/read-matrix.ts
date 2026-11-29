@@ -210,4 +210,21 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.rate_limit_check(): a member's identity changes nothing",
     guest: "DEC77 app.rate_limit_check(): a guest reads one number for the given key",
   },
+  "app.my_conversations(text, text, uuid, integer)": {
+    reads: "API052: the session member's own inbox, DEC89 (task 5.1)",
+    thirdParty:
+      "DEC77 app.my_conversations(): another member's session reads only its own conversations",
+    guest: "DEC77 app.my_conversations(): a guest is UNAUTHENTICATED",
+  },
+  "app.my_conversation_counts()": {
+    reads: "API052's meta: the session member's own two counts (task 5.1)",
+    thirdParty: "DEC77 app.my_conversation_counts(): another member's session counts only its own",
+    guest: "DEC77 app.my_conversation_counts(): a guest is UNAUTHENTICATED",
+  },
+  "app.conversation_detail(uuid)": {
+    reads: "API053: one conversation of the session member, either party (task 5.1)",
+    thirdParty:
+      "DEC77 app.conversation_detail(): a third party reads no row of another pair's conversation",
+    guest: "DEC77 app.conversation_detail(): a guest is UNAUTHENTICATED",
+  },
 };

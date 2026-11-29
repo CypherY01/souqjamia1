@@ -37,7 +37,9 @@ export const routes = {
   listing: (id: string) => `/listing/${encodeURIComponent(id)}`,
   // Task 4.7: a member's public profile (API017 to API019) and its tabs (owner item e).
   profile: (id: string) => `/profile/${encodeURIComponent(id)}`,
+  // Task 5.1: the inbox (API052) and one conversation (API053).
   messages: "/messages",
+  conversation: (id: string) => `/messages/${encodeURIComponent(id)}`,
   notifications: "/notifications",
   // Task 4.1: the upload test page (dev only, 404 with APP_ENV=production, like /dev/ui).
   devUpload: "/dev/upload",
@@ -108,5 +110,8 @@ export const routes = {
     publicProfile: (id: string) => `/api/profile/${encodeURIComponent(id)}`,
     profileListings: (id: string) => `/api/profile/${encodeURIComponent(id)}/listings`,
     profileReviews: (id: string) => `/api/profile/${encodeURIComponent(id)}/reviews`,
+    // API051, API052 and API053 (task 5.1).
+    conversations: "/api/conversations",
+    conversation: (id: string) => `/api/conversations/${encodeURIComponent(id)}`,
   },
 } as const;

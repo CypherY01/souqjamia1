@@ -1,0 +1,361 @@
+// Task 5.1 (plan/task-5.1.md): conversations. API051 (FR29, FR62, BR29, DEC10, DEC89, RL06),
+// API052 (FR30, DEC89) and API053 (FR28, FR32, DEC11, TC12).
+//  - The guard is member (session, email, account state, current terms), as x-access says;
+//    API053's participant check is the database's (a third party reads no row: 404).
+//  - API051's body is one context exactly (BR29): any other field (buyer_id, seller_id, a role) is
+//    400 BAD_REQUEST and changes nothing. The roles come from the database. No Idempotency-Key
+//    (owner item h): the unique constraint returns the same conversation to every retry.
+//  - The answer of API051 is API053's ConversationDetail, read in the same transaction.
+//  - API052: a signed cursor (last_activity_at to the microsecond, id) bound to q; meta has the
+//    conversation count and, separately, the incoming unread total (FR30).
+//  - The other party (DEC89): when their profile is hidden, the name stays, without avatar or
+//    college, and the UI shows no profile link (other_party_available false).
+// Framework-free, so integration tests run it as is.
+import {
+  conversationCapabilities,
+  parseInboxQuery,
+  type ContextType,
+  type ConversationCapabilities,
+  type ConversationRole,
+} from "@souq/domain";
+import { z } from "zod";
+import { requireMember, type GuardContext } from "../auth/guards.ts";
+import type { CatalogRef } from "../catalog.ts";
+import type { AppDb, Tx } from "../db/app-client.ts";
+import { readJson } from "../http/body.ts";
+import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
+import { ApiError } from "../http/errors.ts";
+import { publicImageSet, type ImageSet } from "../media/public.ts";
+
+/** API051's body: one context exactly (contracts ConversationCreateInput). */
+export const ConversationStartBody = z.strictObject({
+  listing_id: z.uuid().optional(),
+  wanted_id: z.uuid().optional(),
+});
+
+/** contracts ConversationContext (DEC11: the snapshot, with the status of now). */
+export interface ConversationContext {
+  type: ContextType;
+  id: string;
+  title: string;
+  status: string;
+  price_minor: number | null;
+  is_negotiable: boolean | null;
+  budget_minor: number | null;
+  thumbnail: ImageSet | null;
+  available: boolean;
+}
+
+/** contracts PublicProfileSummary. */
+export interface PartySummary {
+  id: string;
+  display_name: string;
+  avatar: ImageSet | null;
+  college: CatalogRef | null;
+  joined_month: string;
+  student_badge: boolean;
+}
+
+/** contracts ConversationSummary. */
+export interface ConversationSummary {
+  id: string;
+  role: ConversationRole;
+  context: ConversationContext;
+  other_party: PartySummary;
+  /** DEC89: false while the other party's profile is hidden (no link, avatar or college). */
+  other_party_available: boolean;
+  last_message_preview: string | null;
+  last_seq: number;
+  unread_count: number;
+  last_activity_at: string;
+}
+
+/** contracts ConversationDetail. */
+export interface ConversationDetail extends Omit<
+  ConversationSummary,
+  "last_message_preview" | "unread_count" | "last_activity_at"
+> {
+  my_last_read_seq: number;
+  capabilities: ConversationCapabilities;
+}
+
+export interface ConversationPage {
+  items: ConversationSummary[];
+  nextCursor: string | null;
+  conversationCount: number;
+  unreadIncomingTotal: number;
+}
+
+export interface ConversationsContext extends GuardContext {
+  db: AppDb;
+  /** NEXT_PUBLIC_SUPABASE_URL, for the public image URLs. */
+  supabaseUrl: string;
+}
+
+export interface InboxContext extends ConversationsContext {
+  appSecret: string;
+}
+
+export interface InboxRequest {
+  q: string | null;
+  cursor: string | null;
+  limit: number;
+}
+
+interface SummaryRow {
+  conversation_id: string;
+  role: ConversationRole;
+  context_type: ContextType;
+  context_id: string;
+  title: string;
+  price_minor: number | null;
+  is_negotiable: boolean | null;
+  budget_minor: number | null;
+  thumbnail_media_id: string | null;
+  thumbnail_ready: boolean;
+  context_status: string;
+  context_available: boolean;
+  other_id: string;
+  other_display_name: string;
+  other_visible: boolean;
+  other_college_id: string | null;
+  other_college_key: string | null;
+  other_college_label_ar: string | null;
+  other_college_label_en: string | null;
+  other_joined_month: string;
+  other_avatar_media_id: string | null;
+  last_seq: string;
+}
+
+interface InboxRow extends SummaryRow {
+  unread_count: number;
+  last_activity_at: Date;
+  activity_key: string;
+}
+
+interface DetailRow extends SummaryRow {
+  current_price_minor: number | null;
+  current_is_negotiable: boolean | null;
+  current_budget_minor: number | null;
+  my_last_read_seq: string;
+}
+
+// joined_month in Riyadh time, as the other pages show it (BR14). last_seq is a bigint: text.
+const SUMMARY_COLUMNS = `conversation_id, role, context_type, context_id, title, price_minor,
+  is_negotiable, budget_minor, thumbnail_media_id, thumbnail_ready, context_status,
+  context_available, other_id, other_display_name, other_visible, other_college_id,
+  other_college_key, other_college_label_ar, other_college_label_en,
+  pg_catalog.to_char(other_joined_at at time zone 'Asia/Riyadh', 'YYYY-MM') as other_joined_month,
+  other_avatar_media_id, last_seq::text as last_seq`;
+
+const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activity_key`;
+
+const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
+  current_budget_minor, my_last_read_seq::text as my_last_read_seq`;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function contextOf(row: SummaryRow, supabaseUrl: string): ConversationContext {
+  return {
+    type: row.context_type,
+    id: row.context_id,
+    title: row.title,
+    status: row.context_status,
+    price_minor: row.price_minor,
+    is_negotiable: row.is_negotiable,
+    budget_minor: row.budget_minor,
+    thumbnail:
+      row.thumbnail_ready && row.thumbnail_media_id !== null
+        ? publicImageSet(supabaseUrl, row.thumbnail_media_id)
+        : null,
+    available: row.context_available,
+  };
+}
+
+function partyOf(row: SummaryRow, supabaseUrl: string): PartySummary {
+  return {
+    id: row.other_id,
+    display_name: row.other_display_name,
+    avatar:
+      row.other_avatar_media_id === null
+        ? null
+        : publicImageSet(supabaseUrl, row.other_avatar_media_id),
+    college:
+      row.other_college_id === null || row.other_college_key === null
+        ? null
+        : {
+            id: row.other_college_id,
+            key: row.other_college_key,
+            label_ar: row.other_college_label_ar ?? "",
+            label_en: row.other_college_label_en,
+          },
+    joined_month: row.other_joined_month,
+    // Task 7.6 brings the student badge.
+    student_badge: false,
+  };
+}
+
+function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
+  const context = contextOf(row, supabaseUrl);
+  return {
+    id: row.conversation_id,
+    role: row.role,
+    context,
+    other_party: partyOf(row, supabaseUrl),
+    other_party_available: row.other_visible,
+    last_seq: Number(row.last_seq),
+    my_last_read_seq: Number(row.my_last_read_seq),
+    capabilities: conversationCapabilities({
+      role: row.role,
+      contextType: row.context_type,
+      contextOpen: context.available && row.context_status === "active",
+      otherAvailable: row.other_visible,
+      priceMinor: row.current_price_minor,
+      isNegotiable: row.current_is_negotiable,
+      budgetMinor: row.current_budget_minor,
+    }),
+  };
+}
+
+/** One conversation of the session member, read in their transaction, or null. */
+async function readDetail(
+  tx: Tx,
+  id: string,
+  supabaseUrl: string,
+): Promise<ConversationDetail | null> {
+  const result = await tx.query<DetailRow>(
+    `select ${DETAIL_COLUMNS} from app.conversation_detail($1)`,
+    [id],
+  );
+  const row = result.rows[0];
+  return row === undefined ? null : detailOf(row, supabaseUrl);
+}
+
+export interface StartedConversation {
+  conversation: ConversationDetail;
+  /** false for an existing conversation: the route answers 200 instead of 201. */
+  created: boolean;
+}
+
+/** API051: starts a conversation on a listing or a wanted request, or returns the caller's. */
+export async function startConversation(
+  request: Request,
+  ctx: ConversationsContext,
+): Promise<StartedConversation> {
+  const { identity } = await requireMember(ctx, { db: ctx.db });
+  const body = await readJson(request, ConversationStartBody);
+  const listingId = body.listing_id ?? null;
+  const wantedId = body.wanted_id ?? null;
+  if (listingId === null && wantedId === null) {
+    throw new ApiError("VALIDATION_FAILED", {
+      fieldErrors: [{ field: "listing_id", code: "required" }],
+    });
+  }
+  if (listingId !== null && wantedId !== null) {
+    throw new ApiError("BAD_REQUEST", {
+      fieldErrors: [{ field: "wanted_id", code: "one_context" }],
+    });
+  }
+
+  // DEC72: the whole body may run again; it does everything through tx, with the same input.
+  return ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
+    const result = await tx.query<{ conversation_id: string; created: boolean }>(
+      "select conversation_id, created from app.start_conversation($1::uuid, $2::uuid)",
+      [listingId, wantedId],
+    );
+    const row = result.rows[0];
+    if (row === undefined) throw new Error("app.start_conversation returned no row");
+    const conversation = await readDetail(tx, row.conversation_id, ctx.supabaseUrl);
+    if (conversation === null) throw new Error("the started conversation is not readable");
+    return { conversation, created: row.created };
+  });
+}
+
+/** API053: one conversation of the session member; NOT_FOUND for anyone else. */
+export async function readConversation(
+  ctx: ConversationsContext,
+  id: string,
+): Promise<ConversationDetail> {
+  const { identity } = await requireMember(ctx, { db: ctx.db });
+  if (!UUID.test(id)) throw new ApiError("NOT_FOUND");
+  const conversation = await ctx.db.withActor(identity.claims, ctx.traceId, (tx) =>
+    readDetail(tx, id, ctx.supabaseUrl),
+  );
+  if (conversation === null) throw new ApiError("NOT_FOUND");
+  return conversation;
+}
+
+/** API052's query: q, the cursor and the limit (BAD_REQUEST with the field code). */
+export function inboxRequest(params: URLSearchParams): InboxRequest {
+  const parsed = parseInboxQuery(params.get("q"));
+  if (!parsed.ok) throw new ApiError("BAD_REQUEST", { fieldErrors: [parsed.error] });
+  const cursor = params.get("cursor");
+  return {
+    q: parsed.q,
+    cursor: cursor === null || cursor === "" ? null : cursor,
+    limit: parseLimit(params.get("limit")),
+  };
+}
+
+function cursorFilters(q: string | null): Record<string, unknown> {
+  return { list: "conversations", q };
+}
+
+function afterOf(
+  appSecret: string,
+  cursor: string | null,
+  q: string | null,
+): [string, string] | [null, null] {
+  if (cursor === null) return [null, null];
+  const keys = decodeCursor(appSecret, cursor, cursorFilters(q));
+  const [key, id] = keys;
+  if (keys.length !== 2 || typeof key !== "string" || typeof id !== "string" || !UUID.test(id)) {
+    throw new ApiError("INVALID_CURSOR");
+  }
+  return [key, id];
+}
+
+/** API052: one page of the member's inbox, latest activity first, with the two counts. */
+export async function readMyConversations(
+  ctx: InboxContext,
+  request: InboxRequest,
+): Promise<ConversationPage> {
+  const { identity } = await requireMember(ctx, { db: ctx.db });
+  const after = afterOf(ctx.appSecret, request.cursor, request.q);
+  const { rows, counts } = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
+    const list = await tx.query<InboxRow>(
+      `select ${INBOX_COLUMNS} from app.my_conversations($1, $2, $3::uuid, $4)`,
+      [request.q, after[0], after[1], request.limit + 1],
+    );
+    const meta = await tx.query<{ conversation_count: number; unread_incoming_total: number }>(
+      "select conversation_count, unread_incoming_total from app.my_conversation_counts()",
+    );
+    return { rows: list.rows, counts: meta.rows[0] };
+  });
+  const page = rows.slice(0, request.limit);
+  const last = page.at(-1);
+  return {
+    items: page.map((row): ConversationSummary => ({
+      id: row.conversation_id,
+      role: row.role,
+      context: contextOf(row, ctx.supabaseUrl),
+      other_party: partyOf(row, ctx.supabaseUrl),
+      other_party_available: row.other_visible,
+      // Task 5.2 brings the messages and their previews.
+      last_message_preview: null,
+      last_seq: Number(row.last_seq),
+      unread_count: row.unread_count,
+      last_activity_at: row.last_activity_at.toISOString(),
+    })),
+    nextCursor:
+      rows.length > request.limit && last !== undefined
+        ? encodeCursor(
+            ctx.appSecret,
+            [last.activity_key, last.conversation_id],
+            cursorFilters(request.q),
+          )
+        : null,
+    conversationCount: counts?.conversation_count ?? 0,
+    unreadIncomingTotal: counts?.unread_incoming_total ?? 0,
+  };
+}

@@ -1,4 +1,19 @@
 // Business rules, zod schemas, permissions and state transitions, one vertical slice at a time.
+export {
+  CONTEXT_TYPES,
+  CONVERSATION_ROLES,
+  conversationCapabilities,
+  INBOX_QUERY_RAW_MAX,
+  parseInboxQuery,
+  RL06_PER_DAY,
+  RL06_PER_HOUR,
+  type ContextType,
+  type ConversationCapabilities,
+  type ConversationCapabilityInput,
+  type ConversationDisabledReason,
+  type ConversationRole,
+  type InboxQueryResult,
+} from "./conversations.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
   FAVORITE_SAVES_PER_HOUR,
