@@ -40,9 +40,10 @@ describe("conversationCapabilities (owner item c)", () => {
   });
 
   it("FR33 a free item and a fixed price stop offers only", () => {
-    expect(conversationCapabilities({ ...listingBuyer, priceMinor: 0 }).disabled_reasons).toEqual(
-      { offer: "free_item", deal: "not_seller" },
-    );
+    expect(conversationCapabilities({ ...listingBuyer, priceMinor: 0 }).disabled_reasons).toEqual({
+      offer: "free_item",
+      deal: "not_seller",
+    });
     expect(
       conversationCapabilities({ ...listingBuyer, isNegotiable: false }).disabled_reasons.offer,
     ).toBe("not_negotiable");
@@ -67,7 +68,11 @@ describe("conversationCapabilities (owner item c)", () => {
       can_offer: false,
       can_propose_meetup: false,
       can_create_deal: false,
-      disabled_reasons: { offer: "context_closed", meetup: "context_closed", deal: "context_closed" },
+      disabled_reasons: {
+        offer: "context_closed",
+        meetup: "context_closed",
+        deal: "context_closed",
+      },
     });
   });
 
