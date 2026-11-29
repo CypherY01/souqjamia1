@@ -3,7 +3,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { countChars } from "@souq/domain";
 import {
+  REVIEW_BUYER_EMAIL,
   REVIEW_LISTINGS,
+  seedReviewConversation,
   seedReviewListings,
   type ReviewDeps,
 } from "../../scripts/review-listings.ts";
@@ -85,6 +87,19 @@ describe("review:listings runs on the local Supabase only (owner condition on ta
       ),
     ).rejects.toThrow(/عنوان القاعدة يشير إلى db\.abcdefghijklmnop\.supabase\.co/);
     expect(deps.calls).toEqual([]);
+  });
+
+  // Task 5.1, owner item j: the review conversation follows the same rule.
+  it("the review conversation stops before any connection when the API is not local", async () => {
+    const deps = recordingDeps();
+    await expect(
+      seedReviewConversation(
+        { apiUrl: "https://abcdefghijklmnop.supabase.co", secretKey: "x", dbUrl: LOCAL_DB },
+        deps,
+      ),
+    ).rejects.toThrow(NotLocalTargetError);
+    expect(deps.calls).toEqual([]);
+    expect(REVIEW_BUYER_EMAIL.endsWith("@souqjamia1.test")).toBe(true);
   });
 
   it("has about twenty clearly fake listings within the listing rules", () => {

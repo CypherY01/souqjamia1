@@ -614,6 +614,93 @@ export async function seedReviewAvatar(
   }
 }
 
+export const REVIEW_BUYER_EMAIL = "review-buyer@souqjamia1.test";
+export const REVIEW_BUYER_NAME = "مشتري مراجعة تجريبي";
+
+/**
+ * Task 5.1, owner item j: a second fake member with a conversation on the first review listing,
+ * so the owner's own account is a third party to it (TC12: «المحادثة غير متاحة»). Written as
+ * postgres with its two member rows, as app.start_conversation would leave it. Returns the
+ * conversation and whether it was added now, or null when the listings are not there yet.
+ */
+export async function seedReviewConversation(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<{ id: string; added: boolean } | null> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const listing = await db.query<{ id: string; seller: string; title: string; price: number }>(
+      `select l.id::text as id, l.seller_id::text as seller, l.title, l.price_minor as price
+         from public.listing l join auth.users u on u.id = l.seller_id
+        where u.email = $1 and l.status = 'active'
+        order by l.created_at, l.id limit 1`,
+      [REVIEW_SELLER_EMAIL],
+    );
+    const context = listing.rows[0];
+    if (context === undefined) return null;
+    const buyer = await db.query<{ id: string }>(
+      "select id::text as id from auth.users where email = $1",
+      [REVIEW_BUYER_EMAIL],
+    );
+    let buyerId = buyer.rows[0]?.id;
+    if (buyerId !== undefined) {
+      const existing = await db.query<{ id: string }>(
+        "select id::text as id from public.conversation where buyer_id = $1 limit 1",
+        [buyerId],
+      );
+      const found = existing.rows[0];
+      if (found !== undefined) return { id: found.id, added: false };
+    } else {
+      const versions = await db.query<{ terms: string; privacy: string }>(
+        `select app.current_policy_version('terms') as terms,
+                app.current_policy_version('privacy') as privacy`,
+      );
+      const created = await deps.fetch(`${stack.apiUrl}/auth/v1/admin/users`, {
+        method: "POST",
+        headers: { apikey: stack.secretKey, "content-type": "application/json" },
+        body: JSON.stringify({
+          email: REVIEW_BUYER_EMAIL,
+          password: randomBytes(24).toString("base64url"),
+          email_confirm: true,
+          user_metadata: {
+            display_name: REVIEW_BUYER_NAME,
+            terms_version: versions.rows[0]?.terms,
+            privacy_version: versions.rows[0]?.privacy,
+          },
+        }),
+      });
+      if (!created.ok)
+        throw new Error(`Auth admin API refused the review buyer (${String(created.status)}).`);
+      buyerId = ((await created.json()) as { id: string }).id;
+    }
+    await db.query("begin");
+    try {
+      const conversation = await db.query<{ id: string }>(
+        `insert into public.conversation (listing_id, buyer_id, seller_id, context_snapshot)
+         values ($1, $2, $3, jsonb_build_object('title', $4::text, 'price_minor', $5::integer,
+                 'is_negotiable', true, 'thumbnail_media_id', null))
+         returning id::text as id`,
+        [context.id, buyerId, context.seller, context.title, context.price],
+      );
+      const id = conversation.rows[0]?.id;
+      if (id === undefined) throw new Error("no review conversation inserted");
+      await db.query(
+        "insert into public.conversation_member (conversation_id, user_id) values ($1, $2), ($1, $3)",
+        [id, buyerId, context.seller],
+      );
+      await db.query("commit");
+      return { id, added: true };
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+  } finally {
+    await db.end();
+  }
+}
+
 if (import.meta.main) {
   try {
     const { readLocalStack } = await import("./local-supabase.ts");
@@ -635,6 +722,12 @@ if (import.meta.main) {
       avatar === 0
         ? "الصورة الشخصية لعضو المراجعة موجودة من قبل، فلم يُضف شيء."
         : "أُضيفت صورة شخصية تجريبية لعضو المراجعة. افتح ملفه العام من صفحة أي إعلان له.",
+    );
+    const conversation = await seedReviewConversation(stack);
+    console.log(
+      conversation === null
+        ? "لم تُضف محادثة المراجعة: إعلانات المراجعة غير موجودة."
+        : `${conversation.added ? "أُضيفت" : "موجودة من قبل:"} محادثة بين عضوين تجريبيين، وحسابك طرف ثالث لها. افتح http://localhost:3000/messages/${conversation.id}`,
     );
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

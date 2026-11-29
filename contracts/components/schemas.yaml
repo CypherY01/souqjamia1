@@ -275,8 +275,8 @@ ListingSort:
 
 DisabledReason:
   type: string
-  enum: [sign_in_required, own_content, context_closed, blocked, account_restricted, free_item, not_negotiable, no_budget, pending_offer_exists, not_buyer, not_seller, deal_exists, meetup_limit_reached]
-  description: سبب تعطيل إجراء يُعرض للمستخدم (الفصل 02).
+  enum: [sign_in_required, own_content, context_closed, blocked, account_restricted, free_item, not_negotiable, no_budget, pending_offer_exists, not_buyer, not_seller, deal_exists, meetup_limit_reached, party_unavailable]
+  description: سبب تعطيل إجراء يُعرض للمستخدم (الفصل 02). party_unavailable للطرف الآخر المخفي في المحادثة (DEC89).
 
 NotificationContextType:
   type: string
@@ -1375,7 +1375,7 @@ ConversationCapabilities:
 
 ConversationSummary:
   type: object
-  required: [id, role, context, other_party, last_seq, unread_count, last_activity_at]
+  required: [id, role, context, other_party, other_party_available, last_seq, unread_count, last_activity_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1385,6 +1385,11 @@ ConversationSummary:
       $ref: '#/ConversationContext'
     other_party:
       $ref: '#/PublicProfileSummary'
+    other_party_available:
+      type: boolean
+      description: >-
+        false إذا كان ملف الطرف الآخر مخفياً (موقوف أو محظور أو بانتظار الحذف أو محذوف): يبقى اسمه
+        بلا صورة ولا كلية، ولا رابط لملفه (DEC89).
     last_message_preview:
       type: [string, 'null']
     last_seq:
@@ -1398,7 +1403,7 @@ ConversationSummary:
 
 ConversationDetail:
   type: object
-  required: [id, role, context, other_party, last_seq, my_last_read_seq, capabilities]
+  required: [id, role, context, other_party, other_party_available, last_seq, my_last_read_seq, capabilities]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1408,6 +1413,9 @@ ConversationDetail:
       $ref: '#/ConversationContext'
     other_party:
       $ref: '#/PublicProfileSummary'
+    other_party_available:
+      type: boolean
+      description: مثل ConversationSummary (DEC89).
     last_seq:
       $ref: '#/Seq'
     my_last_read_seq:

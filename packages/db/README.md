@@ -325,10 +325,33 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **الأداة للاختبار:** `readyAvatar` و`patchProfile` و`runAvatarPublish` في `tests/integration/_harness/profile.ts`.
 - **للمهمة 7.5:** إزالة المشرف للصورة (API118، `remove_avatar`) تفكها كما يفعل API016 وتضيف `avatar.publish`. **وللمهمة 8.1:** الحذف النهائي يزيل الصورة (RET06)، والمُشغّل يضيف المزامنة عند `deleted_at`.
 
+## المحادثات (المهمة 5.1، DEC89)
+
+`20261129090000_conversations.sql`، وتفاصيله في `plan/task-5.1.md`:
+
+| الكائن | العمل |
+| --- | --- |
+| `public.conversation` | محادثة على إعلان أو طلب بالضبط (`conversation_one_context`)، بطرفين مختلفين (`conversation_two_parties`)، وواحدة لكل سياق وزوج (`conversation_listing_pair` و`conversation_wanted_pair`، DEC10). `context_snapshot` العنوان والسعر أو الميزانية ومعرّف الصورة المصغرة لحظة الإنشاء (DEC11). السياق والطرفان واللقطة لا تتغير (المُشغّل `conversation_fixed_columns`، FR28). بلا تتالٍ (RET06) |
+| `public.conversation_member` | صف لكل طرف بمؤشر القراءة `last_read_seq`. مُشغّل مؤجل يفرض صفّين بالضبط: المشتري والبائع (BR29) |
+| `rls.is_conversation_participant(id)` | قاعدة الطرف الوحيدة: القراءات الآن، وسياسات Realtime في 5.4 |
+| `app.lock_pair(a, b)` | داخلية: قفل معاملة على الزوج المرتّب (الفصل 07). الحظر في 5.7 يأخذ نفس المفتاح |
+| `app.start_conversation(listing, wanted)` | لـ `souq_web` (API051): المحادثة الموجودة أولاً بلا عدّ، ثم السياق الظاهر (وإلا `NOT_FOUND`) وغير العضو نفسه (`SELF_ACTION`)، ثم الأقفال بالترتيب (صفوف `account_control` بالمعرّف، ثم الزوج، ثم السياق)، ثم إعادة الفحص (`CONTEXT_CLOSED`، والطرف المخفي `NOT_FOUND`)، ثم الإدراج وRL06 للجديدة فقط (`RL06:hour` 20، و`RL06:day` 50) |
+| `app.my_conversations(q, after_key, after_id, limit)` | لـ `souq_web` (API052): الأحدث نشاطاً ثم المعرّف. المحادثة بلا رسالة لمن بدأها فقط (DEC89). `q` في عنوان اللقطة واسم الطرف الآخر |
+| `app.my_conversation_counts()` | لـ `souq_web`: عدد محادثات الصندوق، وعدد الرسائل الواردة غير المقروءة منفصلاً (صفر حتى 5.2) |
+| `app.conversation_detail(id)` | لـ `souq_web` (API053): للطرفين في كل الأحوال، ولا صف لغيرهما |
+
+**الخصوصية (تحكم المجموعة 5 كلها):**
+
+- **يقرأ المحادثة طرفاها فقط.** كل قراءة تمر بـ `rls.is_conversation_participant`، والطرف الثالث والزائر يحصلان على نفس رد المعرّف غير الموجود.
+- **لا قراءة للمحادثات لأي دور إداري.** الطريق الوحيد لقطة أدلة البلاغ في 7.2 (DEC43، DEC60، SEC02، TC57). ومن يملك `postgres` على الخادم يقرأ الجداول تقنياً، وهذا يُضبط بإجراء تشغيل في 8.x.
+- **لا شيء من المحادثة في البريد ولا السجلات ولا التدقيق:** بدء المحادثة بلا إشعار ولا تدقيق. والسجل قالب المسار ورمز الخطأ ومعرّف التتبع فقط (NFR13، BR38).
+- **الطرف المخفي (DEC89):** يبقى اسمه، بلا كلية ولا صورة ولا رابط، والإجراءات معطّلة بالسبب `party_unavailable`.
+- **للمهمة 5.2:** الرسالة الأولى ترفع `last_seq`، فتظهر المحادثة في صندوق الطرف الآخر. و`unread_count` و`unread_incoming_total` يُحسبان من الرسائل الواردة بعد `last_read_seq`. **وللمهمة 5.4:** صلاحيات أعمدة مسماة وسياسات بالمساعد نفسه. **وللمهمة 5.7:** فحص الحظر مكانه معلَّم في `app.start_conversation` تحت قفل الزوج.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
-- تقرأ ما تسمح به RLS للمتصل فقط (شرط المالك 3 على 2.1). مثال: `rls.has_role('moderator')`.
+- تقرأ ما تسمح به RLS للمتصل فقط (شرط المالك 3 على 2.1). مثال: `rls.has_role('moderator')`، و`rls.is_conversation_participant(id)` (المهمة 5.1).
 
 ## القوائم الثابتة (enum)
 

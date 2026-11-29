@@ -6,8 +6,10 @@ conversations:
     operationId: api052ListConversations
     tags: [conversations]
     summary: صندوق المحادثات
-    description: عدد المحادثات منفصل عن عدد الرسائل الواردة غير المقروءة (FR30).
-    x-spec-ids: [API052, FR30, BR31, TC39]
+    description: >-
+      عدد المحادثات منفصل عن عدد الرسائل الواردة غير المقروءة (FR30). المحادثة قبل أول رسالة تظهر
+      لمن بدأها فقط، وفي عدده فقط (DEC89). q يبحث في عنوان السياق واسم الطرف الآخر، لا في نص الرسائل.
+    x-spec-ids: [API052, FR30, BR31, DEC89, TC39]
     x-access: member
     parameters:
       - $ref: '../components/parameters.yaml#/Query'
@@ -29,8 +31,10 @@ conversations:
     description: >-
       محادثة واحدة لكل سياق وزوج مشترٍ وبائع، ولو تكررت المحاولة (FR29، BR29). الأدوار يحددها الخادم.
       في الإعلان المشتري هو المتصل، وفي الطلب المشتري هو صاحب الطلب. لا يراسل العضو نفسه.
-      استرجاع محادثة موجودة لا يُحسب في RL06.
-    x-spec-ids: [API051, FR29, FR62, BR29, BR30, DEC10, TC12]
+      استرجاع محادثة موجودة لا يُحسب في RL06، ويُرجع 200 ولو أُغلق السياق بعدها. كل محادثة جديدة
+      تُحسب (DEC89). السياق الذي لا يراه العموم 404، وسياق العضو نفسه 422 SELF_ACTION، والسياق غير
+      النشط 422 CONTEXT_CLOSED. بلا Idempotency-Key: القيد الفريد يرجع نفس المحادثة لأي تكرار.
+    x-spec-ids: [API051, FR29, FR62, BR29, BR30, DEC10, DEC89, TC12]
     x-access: member
     x-rate-limit: [RL06]
     security:
