@@ -33,6 +33,8 @@ export const NOTIFICATION_EVENTS = {
   "account.deletion_recovered": { context: "account", email: "required" },
   // Task 4.6 (DEC87): a wanted request reached its end; in-app only.
   "wanted.expired": { context: "wanted", email: "none" },
+  // Task 5.2 (SEC11, DEC90): a new message, in-app only, one per conversation until read.
+  "message.new": { context: "conversation", email: "none" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

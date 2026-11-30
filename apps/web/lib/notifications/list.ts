@@ -83,7 +83,7 @@ export async function readNotificationPage(
   const last = shown.at(-1);
   return {
     items: shown.map((row) => {
-      const view = notificationView(row.event_type, row.context_type);
+      const view = notificationView(row.event_type, row.context_type, row.context_id);
       return {
         id: row.id,
         event_type: row.event_type,

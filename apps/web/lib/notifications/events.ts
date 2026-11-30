@@ -11,11 +11,20 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "account.deletion_requested": "notifications.events.account.deletion_requested",
   "account.deletion_recovered": "notifications.events.account.deletion_recovered",
   "wanted.expired": "notifications.events.wanted.expired",
+  "message.new": "notifications.events.message.new",
 };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** A fixed local path for a context this build can open, or null. */
-function destinationOf(contextType: enums.NotificationContextType): string | null {
+function destinationOf(
+  contextType: enums.NotificationContextType,
+  contextId: string | null,
+): string | null {
   switch (contextType) {
+    // Task 5.2 (DEC90): the conversation itself; its page checks the participant again.
+    case "conversation":
+      return contextId !== null && UUID.test(contextId) ? routes.conversation(contextId) : null;
     case "account":
       return routes.account.home;
     // Task 4.6 (DEC87): the closed tab of «طلباتي», where the reopening deadline is shown.
@@ -35,6 +44,7 @@ export interface NotificationView {
 export function notificationView(
   eventType: string,
   contextType: enums.NotificationContextType,
+  contextId: string | null = null,
 ): NotificationView {
   if (!isNotificationEventType(eventType)) {
     return { text: t("notifications.events.unknown"), destination: null };
@@ -42,6 +52,6 @@ export function notificationView(
   const known = NOTIFICATION_EVENTS[eventType].context === contextType;
   return {
     text: t(known ? TEXT[eventType] : "notifications.events.unknown"),
-    destination: known ? destinationOf(contextType) : null,
+    destination: known ? destinationOf(contextType, contextId) : null,
   };
 }

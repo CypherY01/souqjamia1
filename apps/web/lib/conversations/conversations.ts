@@ -64,7 +64,10 @@ export interface ConversationSummary {
   other_party: PartySummary;
   /** DEC89: false while the other party's profile is hidden (no link, avatar or college). */
   other_party_available: boolean;
+  /** DEC90: the last message's first 80 code points on one line, or null (none yet). */
   last_message_preview: string | null;
+  /** DEC90: the reader wrote the last message («أنت:» before the preview). */
+  last_message_mine: boolean;
   last_seq: number;
   unread_count: number;
   last_activity_at: string;
@@ -73,7 +76,7 @@ export interface ConversationSummary {
 /** contracts ConversationDetail. */
 export interface ConversationDetail extends Omit<
   ConversationSummary,
-  "last_message_preview" | "unread_count" | "last_activity_at"
+  "last_message_preview" | "last_message_mine" | "unread_count" | "last_activity_at"
 > {
   my_last_read_seq: number;
   capabilities: ConversationCapabilities;
@@ -131,6 +134,8 @@ interface InboxRow extends SummaryRow {
   unread_count: number;
   last_activity_at: Date;
   activity_key: string;
+  last_message_preview: string | null;
+  last_message_mine: boolean;
 }
 
 interface DetailRow extends SummaryRow {
@@ -148,7 +153,8 @@ const SUMMARY_COLUMNS = `conversation_id, role, context_type, context_id, title,
   pg_catalog.to_char(other_joined_at at time zone 'Asia/Riyadh', 'YYYY-MM') as other_joined_month,
   other_avatar_media_id, last_seq::text as last_seq`;
 
-const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activity_key`;
+const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activity_key,
+  last_message_preview, last_message_mine`;
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
   current_budget_minor, my_last_read_seq::text as my_last_read_seq`;
@@ -218,7 +224,7 @@ function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
 }
 
 /** One conversation of the session member, read in their transaction, or null. */
-async function readDetail(
+export async function readDetail(
   tx: Tx,
   id: string,
   supabaseUrl: string,
@@ -341,8 +347,8 @@ export async function readMyConversations(
       context: contextOf(row, ctx.supabaseUrl),
       other_party: partyOf(row, ctx.supabaseUrl),
       other_party_available: row.other_visible,
-      // Task 5.2 brings the messages and their previews.
-      last_message_preview: null,
+      last_message_preview: row.last_message_preview,
+      last_message_mine: row.last_message_mine,
       last_seq: Number(row.last_seq),
       unread_count: row.unread_count,
       last_activity_at: row.last_activity_at.toISOString(),

@@ -113,5 +113,8 @@ export const routes = {
     // API051, API052 and API053 (task 5.1).
     conversations: "/api/conversations",
     conversation: (id: string) => `/api/conversations/${encodeURIComponent(id)}`,
+    // Task 5.2: API054 and API055, and API056.
+    conversationMessages: (id: string) => `/api/conversations/${encodeURIComponent(id)}/messages`,
+    conversationRead: (id: string) => `/api/conversations/${encodeURIComponent(id)}/read`,
   },
 } as const;

@@ -1,4 +1,6 @@
 // Task 5.1: the reads of /messages and /messages/{id} for the server pages, with the page's
+// member session (task 5.2: the conversation's messages, and the inbox's first page beside it on
+// wide screens; a failed side list only hides it).
 // member session. Each outcome is a state of the page: a stale or forged link (back to the start),
 // the generic «غير متاحة» for a conversation the reader is not a party of, or a failure with a
 // retry; never the generic error page. Nothing of the conversation is logged (NFR13): the code of
@@ -10,13 +12,14 @@ import { appDb } from "../db/app-client.ts";
 import { serverEnv } from "../env.ts";
 import { ApiError } from "../http/errors.ts";
 import { traceIdOf } from "../http/trace.ts";
+import { MESSAGES_PAGE_MAX } from "@souq/domain";
 import {
   inboxRequest,
-  readConversation,
   readMyConversations,
   type ConversationDetail,
   type ConversationPage,
 } from "./conversations.ts";
+import { messagesRequest, readConversationWithMessages, type MessagePage } from "./messages.ts";
 
 export type InboxPageResult =
   | { kind: "ok"; page: ConversationPage; q: string | null }
@@ -24,7 +27,15 @@ export type InboxPageResult =
   | { kind: "failed" };
 
 export type ConversationPageResult =
-  { kind: "ok"; conversation: ConversationDetail } | { kind: "notFound" } | { kind: "failed" };
+  | {
+      kind: "ok";
+      conversation: ConversationDetail;
+      messages: MessagePage;
+      /** The inbox's first page, or null when it could not be read. */
+      inbox: ConversationPage | null;
+    }
+  | { kind: "notFound" }
+  | { kind: "failed" };
 
 function memberContext(auth: SessionAuth, traceId: string) {
   const env = serverEnv();
@@ -65,17 +76,33 @@ export async function loadInboxPage(
   }
 }
 
-/** API053 for /messages/{id}: the conversation, «غير متاحة», or a failure. */
+/**
+ * API053 and API054 for /messages/{id}: the conversation and its latest messages (or those before
+ * ?before=), with the inbox beside it; «غير متاحة», or a failure. A malformed ?before= reads the
+ * latest page.
+ */
 export async function loadConversationPage(
   auth: SessionAuth,
   id: string,
+  before: string | null = null,
 ): Promise<ConversationPageResult> {
   const traceId = traceIdOf(await headers());
+  const ctx = memberContext(auth, traceId);
   try {
-    return {
-      kind: "ok",
-      conversation: await readConversation(memberContext(auth, traceId), id),
-    };
+    const params = new URLSearchParams();
+    if (before !== null && /^[0-9]{1,15}$/.test(before)) params.set("before_seq", before);
+    const request = messagesRequest(params, MESSAGES_PAGE_MAX);
+    const { conversation, page } = await readConversationWithMessages(ctx, id, request);
+    let inbox: ConversationPage | null = null;
+    try {
+      inbox = await readMyConversations(ctx, inboxRequest(new URLSearchParams()));
+    } catch (error) {
+      log.error("conversations.inbox_read_failed", {
+        trace_id: traceId,
+        error: error instanceof ApiError ? error.code : "unexpected",
+      });
+    }
+    return { kind: "ok", conversation, messages: page, inbox };
   } catch (error) {
     if (error instanceof ApiError && error.code === "NOT_FOUND") return { kind: "notFound" };
     log.error("conversations.read_failed", {

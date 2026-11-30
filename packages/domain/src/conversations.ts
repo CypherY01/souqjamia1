@@ -1,6 +1,10 @@
 // Task 5.1 (plan/task-5.1.md): conversations. FR28, FR30, FR33, BR29, DEC11, DEC89, RL06. The
 // database has the same limits in 20261129090000_conversations.sql (app.start_conversation), and
 // tests/integration/conversations.test.ts reaches them.
+// Task 5.2 (plan/task-5.2.md): messages. FR31, FR64, DEC90, RL07. The same limits are in
+// 20261130090000_messages.sql (app.message_body, app.send_message), and
+// tests/integration/messages.test.ts reaches them.
+import { parseDescriptionText, type ListingTextResult } from "./listing.ts";
 import { countChars, normalizeText } from "./text.ts";
 
 /** RL06 (DEC89): new conversations a member may start per hour and per day. */
@@ -8,6 +12,26 @@ export const RL06_PER_HOUR = 20;
 export const RL06_PER_DAY = 50;
 /** API052's q (owner item e): the same raw guard as the market's (FR07). */
 export const INBOX_QUERY_RAW_MAX = 400;
+
+/** Chapter 08 Message: text is 1-2000 code points after NFC and trim (line breaks kept). */
+export const MESSAGE_BODY_MIN = 1;
+export const MESSAGE_BODY_MAX = 2000;
+/** RL07 (spec, DEC90): per member a minute and a day, per conversation a minute (both parties). */
+export const RL07_MEMBER_PER_MINUTE = 30;
+export const RL07_MEMBER_PER_DAY = 2000;
+export const RL07_CONVERSATION_PER_MINUTE = 10;
+/** API054's limit (spec: at most 50). */
+export const MESSAGES_PAGE_MAX = 50;
+/** DEC90: the inbox preview is the last message's first 80 code points, on one line. */
+export const MESSAGE_PREVIEW_CHARS = 80;
+
+/**
+ * API055's text: CR LF and CR as LF, NFC, outer trim, 1-2000 code points, no control or bidi
+ * embedding character (TAB and LF allowed). `value` is what the database stores.
+ */
+export function parseMessageBody(input: string): ListingTextResult {
+  return parseDescriptionText(input, MESSAGE_BODY_MIN, MESSAGE_BODY_MAX);
+}
 
 /** contracts ConversationRole. */
 export const CONVERSATION_ROLES = ["buyer", "seller"] as const;
@@ -70,8 +94,8 @@ function offerReason(input: ConversationCapabilityInput): ConversationDisabledRe
 /**
  * What the reader may do in a conversation now (owner item c: every rule known today; the
  * buttons come with their tasks 5.2, 5.5, 5.6 and 6.1). The first reason wins, in this order:
- *  - message: the other party hidden (DEC89 party_unavailable). A closed context keeps text open
- *    (DEC11). Blocks join in task 5.7.
+ *  - message: the other party hidden (DEC89 party_unavailable; API055 refuses with FORBIDDEN,
+ *    DEC90). A closed context keeps text open (DEC11). Blocks join in task 5.7.
  *  - offer (FR33): a hidden party, a closed context, then the contextual buyer only, with a
  *    positive negotiable price or a positive stated budget.
  *  - meetup: a hidden party, then an open context.
