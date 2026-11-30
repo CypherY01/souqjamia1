@@ -5,7 +5,9 @@ import { countChars } from "@souq/domain";
 import {
   REVIEW_BUYER_EMAIL,
   REVIEW_LISTINGS,
+  REVIEW_MESSAGES,
   seedReviewConversation,
+  seedReviewMessages,
   seedReviewListings,
   type ReviewDeps,
 } from "../../scripts/review-listings.ts";
@@ -100,6 +102,24 @@ describe("review:listings runs on the local Supabase only (owner condition on ta
     ).rejects.toThrow(NotLocalTargetError);
     expect(deps.calls).toEqual([]);
     expect(REVIEW_BUYER_EMAIL.endsWith("@souqjamia1.test")).toBe(true);
+  });
+
+  // Task 5.2: the review messages follow the same rule, and are clearly fake.
+  it("the review messages stop before any connection when the database is not local", async () => {
+    const deps = recordingDeps();
+    await expect(
+      seedReviewMessages(
+        {
+          apiUrl: LOCAL_API,
+          secretKey: "x",
+          dbUrl: "postgresql://postgres:x@db.abcdefghijklmnop.supabase.co:5432/postgres",
+        },
+        "00000000-0000-4000-8000-000000000001",
+        deps,
+      ),
+    ).rejects.toThrow(NotLocalTargetError);
+    expect(deps.calls).toEqual([]);
+    for (const body of REVIEW_MESSAGES) expect(body).toMatch(/تجريبية/);
   });
 
   it("has about twenty clearly fake listings within the listing rules", () => {

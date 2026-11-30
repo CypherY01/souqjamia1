@@ -89,7 +89,7 @@ test("FR30 /messages and /messages/{id} are right to left, without horizontal sc
 
   await page.goto(`/messages/${id}`);
   await expect(page.getByRole("heading", { level: 1, name: "المحادثة مع" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "بائع محادثة" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "بائع محادثة", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "محادثة جديدة" })).toBeVisible();
   await rtlAndAxe(page);
 });
@@ -115,8 +115,10 @@ test("FR29 «تواصل» on a listing opens the conversation, and again the sam
   await contact(page, title);
   await expect(page).toHaveURL(CONVERSATION_URL);
   const first = page.url();
-  await expect(page.getByText(title)).toBeVisible();
-  await expect(page.getByText("بائع التواصل")).toBeVisible();
+  // Task 5.2: the inbox beside the conversation repeats the title and the name (hidden at 360).
+  const article = page.getByRole("article");
+  await expect(article.getByText(title)).toBeVisible();
+  await expect(article.getByText("بائع التواصل")).toBeVisible();
   await expect(page.getByText(/الدفع والتسليم يتمان بينكما خارج الموقع/)).toBeVisible();
 
   await page.goto("/messages");
@@ -142,7 +144,7 @@ test("BR29 «تواصل» on a wanted request makes its requester the buyer", as
   await page.goto(`/wanted/${wanted}`);
   await contact(page, title);
   await expect(page).toHaveURL(CONVERSATION_URL);
-  await expect(page.getByText("صاحب طلب")).toBeVisible();
+  await expect(page.getByRole("article").getByText("صاحب طلب")).toBeVisible();
   await expect(page.getByRole("link", { name: "اعرض الطلب" })).toBeVisible();
 
   await page.goto("/messages");

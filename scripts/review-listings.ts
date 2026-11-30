@@ -701,6 +701,59 @@ export async function seedReviewConversation(
   }
 }
 
+/** Task 5.2: the fake messages of the review conversation, from both fake members. */
+export const REVIEW_MESSAGES = ["رسالة تجريبية 1", "رسالة تجريبية 2"] as const;
+
+/**
+ * Task 5.2: two fake messages in the review conversation (one from each fake member), so the
+ * owner, a third party, still sees nothing of it (TC12). Written as postgres with last_seq, as
+ * app.send_message would leave it. Returns how many were added: 0 when it has messages already.
+ */
+export async function seedReviewMessages(
+  stack: ReviewStack,
+  conversationId: string,
+  deps: ReviewDeps = realDeps,
+): Promise<number> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    await db.query("begin");
+    try {
+      const conversation = await db.query<{ buyer: string; seller: string; last: string }>(
+        `select buyer_id::text as buyer, seller_id::text as seller, last_seq::text as last
+           from public.conversation where id = $1 for update`,
+        [conversationId],
+      );
+      const row = conversation.rows[0];
+      if (row === undefined || row.last !== "0") {
+        await db.query("rollback");
+        return 0;
+      }
+      const senders = [row.buyer, row.seller];
+      for (const [index, body] of REVIEW_MESSAGES.entries()) {
+        await db.query(
+          `insert into public.message (conversation_id, message_seq, sender_id, type, body,
+                                      client_message_id)
+           values ($1, $2, $3, 'text', $4, gen_random_uuid())`,
+          [conversationId, index + 1, senders[index % 2], body],
+        );
+      }
+      await db.query(
+        "update public.conversation set last_seq = $2, last_activity_at = now() where id = $1",
+        [conversationId, REVIEW_MESSAGES.length],
+      );
+      await db.query("commit");
+      return REVIEW_MESSAGES.length;
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+  } finally {
+    await db.end();
+  }
+}
+
 if (import.meta.main) {
   try {
     const { readLocalStack } = await import("./local-supabase.ts");
@@ -729,6 +782,14 @@ if (import.meta.main) {
         ? "لم تُضف محادثة المراجعة: إعلانات المراجعة غير موجودة."
         : `${conversation.added ? "أُضيفت" : "موجودة من قبل:"} محادثة بين عضوين تجريبيين، وحسابك طرف ثالث لها. افتح http://localhost:3000/messages/${conversation.id}`,
     );
+    if (conversation !== null) {
+      const messages = await seedReviewMessages(stack, conversation.id);
+      console.log(
+        messages === 0
+          ? "رسائل محادثة المراجعة موجودة من قبل، فلم يُضف شيء."
+          : `أُضيفت ${String(messages)} رسالتان تجريبيتان إلى محادثة المراجعة، ولا تظهران لحسابك.`,
+      );
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

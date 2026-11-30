@@ -1,10 +1,13 @@
 // Task 5.1 (plan/task-5.1.md, owner item c): the capabilities of a conversation and API052's q.
-// FR33, DEC11, DEC89.
+// FR33, DEC11, DEC89. Task 5.2: the text of a message (DEC90).
 import { describe, expect, it } from "vitest";
 import {
   conversationCapabilities,
   INBOX_QUERY_RAW_MAX,
+  MESSAGE_BODY_MAX,
+  MESSAGES_PAGE_MAX,
   parseInboxQuery,
+  parseMessageBody,
   type ConversationCapabilityInput,
 } from "@souq/domain";
 
@@ -105,5 +108,31 @@ describe("parseInboxQuery (API052, owner item e)", () => {
       ok: false,
       error: { field: "q", code: "too_big" },
     });
+  });
+});
+
+// Task 5.2 (chapter 08 Message, DEC90): the text rule the server checks before the database.
+describe("parseMessageBody (task 5.2)", () => {
+  it("chapter 08 keeps line breaks, trims, applies NFC and counts code points to 2000", () => {
+    expect(parseMessageBody("  سطر\r\nآخر  ")).toEqual({ ok: true, value: "سطر\nآخر" });
+    expect(parseMessageBody("   ")).toEqual({ ok: false, error: "required" });
+    expect(parseMessageBody("😀".repeat(MESSAGE_BODY_MAX)).ok).toBe(true);
+    expect(parseMessageBody("😀".repeat(MESSAGE_BODY_MAX + 1))).toEqual({
+      ok: false,
+      error: "too_big",
+    });
+    expect(parseMessageBody(`نص${String.fromCodePoint(0x2066)}`)).toEqual({
+      ok: false,
+      error: "invalid_format",
+    });
+    // e + COMBINING ACUTE ACCENT becomes one code point (NFC).
+    expect(parseMessageBody(`e${String.fromCodePoint(0x0301)}`)).toEqual({
+      ok: true,
+      value: String.fromCodePoint(0x00e9),
+    });
+  });
+
+  it("RL07 and the page limits are the spec's", () => {
+    expect([MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX]).toEqual([2000, 50]);
   });
 });

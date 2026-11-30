@@ -8,6 +8,8 @@ import { EMAIL_CHANNELS, enums, NOTIFICATION_EVENTS } from "@souq/domain";
 import { t } from "@souq/i18n";
 import { notificationView } from "../../apps/web/lib/notifications/events.ts";
 
+const CONTEXT_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
 const MIGRATIONS = join(
   import.meta.dirname,
   "..",
@@ -36,11 +38,19 @@ describe("FR48 and SEC11: the events", () => {
 
   it("each event has its own in-app text and a destination", () => {
     for (const [type, definition] of Object.entries(NOTIFICATION_EVENTS)) {
-      const view = notificationView(type, definition.context);
+      const view = notificationView(type, definition.context, CONTEXT_ID);
       expect(view.text, type).not.toBe(t("notifications.events.unknown"));
       expect(view.destination, type).not.toBeNull();
       expect(view.destination?.startsWith("/"), type).toBe(true);
     }
+  });
+
+  it("DEC90 message.new opens its conversation, and a malformed context id is «غير متاح»", () => {
+    expect(notificationView("message.new", "conversation", CONTEXT_ID).destination).toBe(
+      `/messages/${CONTEXT_ID}`,
+    );
+    expect(notificationView("message.new", "conversation", "../account").destination).toBeNull();
+    expect(notificationView("message.new", "conversation").destination).toBeNull();
   });
 
   it("an unknown event, or a known one with another context, is «غير متاح»", () => {

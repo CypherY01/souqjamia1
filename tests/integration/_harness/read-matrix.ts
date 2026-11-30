@@ -227,4 +227,10 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
       "DEC77 app.conversation_detail(): a third party reads no row of another pair's conversation",
     guest: "DEC77 app.conversation_detail(): a guest is UNAUTHENTICATED",
   },
+  "app.conversation_messages(uuid, bigint, bigint, integer)": {
+    reads: "API054: a page of a conversation's messages for one of its parties (task 5.2)",
+    thirdParty:
+      "DEC77 app.conversation_messages(): a third party reads no message of another pair's conversation",
+    guest: "DEC77 app.conversation_messages(): a guest is UNAUTHENTICATED",
+  },
 };
