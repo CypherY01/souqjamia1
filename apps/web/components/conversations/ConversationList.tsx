@@ -1,8 +1,10 @@
 // Task 5.1 (FR30, DEC89): the inbox's rows, latest activity first. Each row is one link to the
 // conversation: the other party's avatar or initial and name (DEC89: no avatar while they are
 // hidden), the context's kind, title and status as text, the time of the last activity, the
-// member's role, and the unread count as a number with words (never color alone). No
-// "use client": the server renders it.
+// member's role, and the unread count as a number with words (never color alone). Task 5.2
+// (DEC90): the last message's preview, with «أنت:» when the reader wrote it, and the current
+// conversation marked (aria-current) when the list is beside it. No "use client": the server
+// renders it.
 import Link from "next/link";
 import { stripBidiControls } from "@souq/domain";
 import { formatNumber, t } from "@souq/i18n";
@@ -15,12 +17,24 @@ import { RelativeDate } from "../ui/Display";
 import { contextStatusText } from "./ContextCard";
 import styles from "./conversations.module.css";
 
-export function ConversationList({ items, now }: { items: ConversationSummary[]; now: Date }) {
+export function ConversationList({
+  items,
+  now,
+  currentId,
+}: {
+  items: ConversationSummary[];
+  now: Date;
+  /** The conversation open beside the list (task 5.2). */
+  currentId?: string;
+}) {
   const newTab = t("ui.newTab");
   return (
     <ul className={styles.list}>
       {items.map((item) => (
-        <li key={item.id} className={styles.row}>
+        <li
+          key={item.id}
+          className={item.id === currentId ? [styles.row, styles.current].join(" ") : styles.row}
+        >
           <Avatar
             name={item.other_party.display_name}
             image={item.other_party.avatar}
@@ -32,6 +46,7 @@ export function ConversationList({ items, now }: { items: ConversationSummary[];
               <Link
                 className={styles.rowLink}
                 href={routes.conversation(item.id)}
+                aria-current={item.id === currentId ? "page" : undefined}
                 aria-label={t("conversations.inbox.openName", {
                   name: stripBidiControls(item.other_party.display_name),
                   title: stripBidiControls(item.context.title),
@@ -56,6 +71,11 @@ export function ConversationList({ items, now }: { items: ConversationSummary[];
             <p className={styles.rowPreview}>
               {item.last_message_preview === null ? (
                 t("conversations.inbox.noMessages")
+              ) : item.last_message_mine ? (
+                <>
+                  {t("conversations.inbox.you")}{" "}
+                  <SafeText text={item.last_message_preview} newTabLabel={newTab} links={false} />
+                </>
               ) : (
                 <SafeText text={item.last_message_preview} newTabLabel={newTab} links={false} />
               )}

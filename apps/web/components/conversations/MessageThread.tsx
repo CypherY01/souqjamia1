@@ -1,0 +1,447 @@
+"use client";
+// Task 5.2 (FR31, FR41, FR64, BR31, DEC13, DEC14, DEC90, plan/screens.md): a conversation's messages
+// and its writing box.
+//  - The server renders the messages (the latest 50, or the page before ?before=), so they show
+//    without JavaScript, with «رسائل جديدة» before the first incoming message after the reader's
+//    cursor and a plain «رسائل أقدم» link. Ordered by message_seq, never by id (BR31).
+//  - The box is a form (method="post") that JavaScript sends: SubmitButton waits for React (task
+//    4.0). Each message gets its client_message_id before the first attempt and keeps it for every
+//    retry (FR41, DEC14): «جارٍ الإرسال», then «محفوظة», or «فشلت» with «أعد المحاولة» and the
+//    same id and text, so a retry never saves it twice (TC13). Pending and failed messages live in
+//    this component's memory only, never in browser storage (DEC90).
+//  - Enter sends and Shift+Enter is a new line on a desktop pointer; on touch screens Enter is a
+//    new line and the button sends (plan/screens.md).
+//  - DEC90, until Realtime (task 5.4): «تحديث» and every send fetch what came after the last
+//    number (API054 after_seq); there is no polling.
+//  - The read cursor (API056) moves to the last shown message while the page is visible, once per
+//    higher number; GET never moves it, so without JavaScript nothing is marked read (SEC05).
+//  - The other party hidden (DEC89 party_unavailable): the box is disabled with the reason.
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+  type SubmitEvent,
+} from "react";
+import { MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX, parseMessageBody } from "@souq/domain";
+import { formatDateTime, formatNumber, formatWait, t } from "@souq/i18n";
+import { api, type ApiFailure } from "../../lib/client/api";
+import type { Message } from "../../lib/conversations/messages";
+import { routes } from "../../lib/routes";
+import { SafeText } from "../text/SafeText";
+import { Button, LinkButton } from "../ui/Button";
+import { SubmitButton } from "../ui/SubmitButton";
+import { TextArea } from "../ui/TextArea";
+import styles from "./conversations.module.css";
+
+export interface MessageThreadProps {
+  conversationId: string;
+  /** The session member: their messages are «أنت». */
+  meId: string;
+  /** The other party's display name (member text). */
+  otherName: string;
+  initialMessages: Message[];
+  /** The committed last sequence when the page was read. */
+  lastSeq: number;
+  /** The reader's cursor when the page was read (the separator). */
+  myLastReadSeq: number;
+  /** Older messages exist before the first shown one. */
+  hasOlder: boolean;
+  canMessage: boolean;
+  /** contracts DisabledReason when canMessage is false. */
+  disabledReason: string | null;
+  /** The /dev/ui gallery only: local messages in each state, and no request. */
+  preview?: LocalMessage[];
+}
+
+export interface LocalMessage {
+  clientId: string;
+  body: string;
+  state: "sending" | "failed" | "saved";
+  seq?: number;
+  problem?: string;
+}
+
+const REFRESH_PAGES = 10;
+
+function problemOf(failure: ApiFailure): string {
+  switch (failure.code) {
+    case "NOT_FOUND":
+      return t("conversations.messages.error.unavailable");
+    case "FORBIDDEN":
+      return t("conversations.messages.error.party");
+    case "RATE_LIMITED":
+      return failure.retryAfter === null
+        ? t("conversations.messages.error.failed")
+        : t("conversations.messages.error.rateLimited", { wait: formatWait(failure.retryAfter) });
+    case "EMAIL_NOT_CONFIRMED":
+    case "TERMS_NOT_ACKNOWLEDGED":
+      return t("conversations.messages.error.account");
+    case "ACCOUNT_RESTRICTED":
+    case "DELETION_PENDING":
+      return t("conversations.messages.error.restricted");
+    case "VALIDATION_FAILED": {
+      const code = failure.fieldErrors.find((error) => error.field === "body")?.code;
+      if (code === "required" || code === "too_big" || code === "invalid_format") {
+        return bodyProblem(code);
+      }
+      return t("conversations.messages.error.failed");
+    }
+    default:
+      return t("conversations.messages.error.failed");
+  }
+}
+
+function bodyProblem(code: "required" | "too_big" | "invalid_format" | "too_small"): string {
+  switch (code) {
+    case "too_big":
+      return t("conversations.messages.error.too_big", { max: formatNumber(MESSAGE_BODY_MAX) });
+    case "invalid_format":
+      return t("conversations.messages.error.invalid_format");
+    default:
+      return t("conversations.messages.error.required");
+  }
+}
+
+function newClientId(): string {
+  return crypto.randomUUID();
+}
+
+function desktopPointer(): boolean {
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
+export function MessageThread({
+  conversationId,
+  meId,
+  otherName,
+  initialMessages,
+  lastSeq: initialLastSeq,
+  myLastReadSeq,
+  hasOlder,
+  canMessage,
+  disabledReason,
+  preview,
+}: MessageThreadProps) {
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [local, setLocal] = useState<LocalMessage[]>(preview ?? []);
+  const [text, setText] = useState("");
+  const [fieldError, setFieldError] = useState<string | undefined>(undefined);
+  const [refreshing, setRefreshing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const lastSeq = useRef(initialLastSeq);
+  const readSent = useRef(myLastReadSeq);
+  const separatorRef = useRef<HTMLLIElement | null>(null);
+  const endRef = useRef<HTMLLIElement | null>(null);
+
+  const shownLast = messages.at(-1)?.message_seq ?? 0;
+  const firstUnread = messages.find(
+    (message) => message.message_seq > myLastReadSeq && message.sender_id !== meId,
+  );
+
+  // On arrival: the first new message, else the latest one, in view. Not in the /dev/ui gallery
+  // (preview): the page would move under other controls there.
+  const scrollOnArrival = preview === undefined;
+  useEffect(() => {
+    if (!scrollOnArrival) return;
+    (separatorRef.current ?? endRef.current)?.scrollIntoView({ block: "center" });
+  }, [scrollOnArrival]);
+
+  // API056: the cursor follows the last shown message while the page is visible (FR64).
+  useEffect(() => {
+    if (preview !== undefined) return;
+    const mark = () => {
+      if (document.visibilityState !== "visible") return;
+      if (shownLast <= readSent.current) return;
+      const through = shownLast;
+      readSent.current = through;
+      void api
+        .request(routes.api.conversationRead(conversationId), {
+          method: "POST",
+          body: { through_seq: through },
+        })
+        .then((result) => {
+          if (!result.ok && readSent.current === through) readSent.current = myLastReadSeq;
+        });
+    };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => {
+      document.removeEventListener("visibilitychange", mark);
+    };
+  }, [conversationId, myLastReadSeq, preview, shownLast]);
+
+  /** API054 after the last known number, page by page; true when it reached the end. */
+  async function fetchNewer(): Promise<boolean> {
+    const fetched: Message[] = [];
+    let after = lastSeq.current;
+    for (let page = 0; page < REFRESH_PAGES; page += 1) {
+      const query = new URLSearchParams({
+        after_seq: String(after),
+        limit: String(MESSAGES_PAGE_MAX),
+      });
+      const result = await api.request<Message[]>(
+        `${routes.api.conversationMessages(conversationId)}?${query.toString()}`,
+        { method: "GET" },
+      );
+      if (!result.ok) return false;
+      fetched.push(...result.data);
+      const last = result.data.at(-1)?.message_seq;
+      if (last !== undefined) after = last;
+      const meta = result.meta as { has_more?: unknown } | undefined;
+      if (meta?.has_more !== true) break;
+    }
+    lastSeq.current = Math.max(lastSeq.current, after);
+    if (fetched.length > 0) {
+      const ids = new Set(fetched.map((message) => message.client_message_id).filter(Boolean));
+      setMessages((current) => {
+        const known = new Set(current.map((message) => message.message_seq));
+        return [...current, ...fetched.filter((message) => !known.has(message.message_seq))];
+      });
+      setLocal((current) => current.filter((entry) => !ids.has(entry.clientId)));
+    }
+    return true;
+  }
+
+  async function refresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    setNotice(null);
+    const before = lastSeq.current;
+    const done = await fetchNewer();
+    setRefreshing(false);
+    if (!done) setNotice(t("conversations.messages.refreshFailed"));
+    else if (lastSeq.current === before) setNotice(t("conversations.messages.upToDate"));
+  }
+
+  async function deliver(entry: LocalMessage) {
+    setLocal((current) =>
+      current.map((item) =>
+        item.clientId === entry.clientId ? { ...item, state: "sending", problem: undefined } : item,
+      ),
+    );
+    const result = await api.request<{ id: string; message_seq: number }>(
+      routes.api.conversationMessages(conversationId),
+      { method: "POST", body: { client_message_id: entry.clientId, body: entry.body } },
+    );
+    if (!result.ok) {
+      const problem = problemOf(result);
+      setLocal((current) =>
+        current.map((item) =>
+          item.clientId === entry.clientId ? { ...item, state: "failed", problem } : item,
+        ),
+      );
+      return;
+    }
+    setLocal((current) =>
+      current.map((item) =>
+        item.clientId === entry.clientId
+          ? { ...item, state: "saved", seq: result.data.message_seq }
+          : item,
+      ),
+    );
+    await fetchNewer();
+  }
+
+  function send() {
+    const parsed = parseMessageBody(text);
+    if (!parsed.ok) {
+      setFieldError(bodyProblem(parsed.error));
+      return;
+    }
+    setFieldError(undefined);
+    setNotice(null);
+    const entry: LocalMessage = { clientId: newClientId(), body: parsed.value, state: "sending" };
+    setLocal((current) => [...current, entry]);
+    setText("");
+    void deliver(entry);
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    send();
+  }
+
+  function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (!desktopPointer()) return;
+    event.preventDefault();
+    send();
+  }
+
+  const shownLocal = local.filter(
+    (entry) => !messages.some((message) => message.client_message_id === entry.clientId),
+  );
+
+  return (
+    <section className={styles.thread} aria-labelledby="thread-title">
+      <h2 id="thread-title" className="visually-hidden">
+        {t("conversations.messages.title")}
+      </h2>
+      {hasOlder && messages[0] !== undefined && (
+        <p className={styles.older}>
+          <LinkButton
+            href={`${routes.conversation(conversationId)}?before=${String(messages[0].message_seq)}`}
+            variant="ghost"
+          >
+            {t("conversations.messages.older")}
+          </LinkButton>
+        </p>
+      )}
+      {messages.length === 0 && shownLocal.length === 0 ? (
+        <p className={styles.muted}>{t("conversations.messages.empty")}</p>
+      ) : (
+        <ol className={styles.messages}>
+          {messages.map((message, index) => {
+            const mine = message.sender_id === meId;
+            const isFirstUnread = message === firstUnread;
+            return (
+              <MessageItem
+                key={message.message_seq}
+                mine={mine}
+                author={mine ? t("conversations.messages.mine") : otherName}
+                body={message.body ?? ""}
+                time={message.created_at}
+                status={mine ? "saved" : null}
+                separatorRef={isFirstUnread ? separatorRef : undefined}
+                endRef={
+                  index === messages.length - 1 && shownLocal.length === 0 ? endRef : undefined
+                }
+                separator={isFirstUnread}
+              />
+            );
+          })}
+          {shownLocal.map((entry) => (
+            <MessageItem
+              key={entry.clientId}
+              mine
+              author={t("conversations.messages.mine")}
+              body={entry.body}
+              time={null}
+              status={entry.state}
+              problem={entry.problem}
+              onRetry={entry.state === "failed" ? () => void deliver(entry) : undefined}
+            />
+          ))}
+        </ol>
+      )}
+
+      <div className={styles.threadTools}>
+        <Button
+          type="button"
+          variant="secondary"
+          loading={refreshing}
+          loadingLabel={t("conversations.messages.refreshing")}
+          onClick={() => void refresh()}
+          disabled={preview !== undefined}
+        >
+          {t("conversations.messages.refresh")}
+        </Button>
+        <p className={styles.muted} aria-live="polite">
+          {notice ?? t("conversations.messages.liveSoon")}
+        </p>
+      </div>
+
+      {canMessage ? (
+        <form method="post" className={styles.composer} onSubmit={submit}>
+          <TextArea
+            id="message-body"
+            name="body"
+            label={t("conversations.messages.composer.label")}
+            hint={t("conversations.messages.composer.hint")}
+            maxChars={MESSAGE_BODY_MAX}
+            rows={3}
+            value={text}
+            error={fieldError}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+            onKeyDown={keyDown}
+          />
+          <SubmitButton variant="primary">{t("conversations.messages.composer.send")}</SubmitButton>
+        </form>
+      ) : (
+        <div className={styles.composer}>
+          <Button
+            variant="primary"
+            disabledReason={
+              disabledReason === "party_unavailable"
+                ? t("conversations.messages.disabled.party_unavailable")
+                : t("conversations.messages.error.failed")
+            }
+          >
+            {t("conversations.messages.composer.send")}
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+interface MessageItemProps {
+  mine: boolean;
+  author: string;
+  body: string;
+  time: string | null;
+  status: LocalMessage["state"] | null;
+  problem?: string;
+  onRetry?: () => void;
+  separator?: boolean;
+  separatorRef?: RefObject<HTMLLIElement | null>;
+  endRef?: RefObject<HTMLLIElement | null>;
+}
+
+function MessageItem({
+  mine,
+  author,
+  body,
+  time,
+  status,
+  problem,
+  onRetry,
+  separator,
+  separatorRef,
+  endRef,
+}: MessageItemProps) {
+  const newTab = t("ui.newTab");
+  return (
+    <>
+      {separator === true && (
+        <li ref={separatorRef} className={styles.separator}>
+          <span>{t("conversations.messages.newSeparator")}</span>
+        </li>
+      )}
+      <li ref={endRef} className={mine ? styles.mine : styles.theirs}>
+        <p className={styles.author}>
+          <SafeText text={author} newTabLabel={newTab} links={false} />
+        </p>
+        <p className={styles.body}>
+          <SafeText text={body} newTabLabel={newTab} />
+        </p>
+        <p className={styles.messageMeta}>
+          {time !== null && (
+            <time dateTime={time}>
+              <bdi>{formatDateTime(time)}</bdi>
+            </time>
+          )}
+          {status !== null && (
+            <span className={status === "failed" ? styles.failed : undefined}>
+              {t(`conversations.messages.status.${status}`)}
+            </span>
+          )}
+        </p>
+        {problem !== undefined && (
+          <p className={styles.problem} role="alert">
+            {problem}
+          </p>
+        )}
+        {onRetry !== undefined && (
+          <Button type="button" variant="secondary" onClick={onRetry}>
+            {t("conversations.messages.retry")}
+          </Button>
+        )}
+      </li>
+    </>
+  );
+}

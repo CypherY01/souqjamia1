@@ -301,3 +301,147 @@
 .payment {
   font-weight: 600;
 }
+
+/* ---------- Task 5.2: messages and the writing box ---------- */
+
+/* The conversation and, on wide screens, the other conversations beside it. */
+.conversationLayout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.side {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .conversationLayout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .side h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+}
+
+.current {
+  border-width: 2px;
+  border-color: var(--color-primary);
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.older {
+  margin: 0;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The reader's messages on the inline end, the other party's on the start (logical sides). */
+.mine,
+.theirs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-inline-size: 85%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+}
+
+.mine {
+  align-self: flex-end;
+  background-color: var(--color-subtle-green);
+}
+
+.theirs {
+  align-self: flex-start;
+  background-color: var(--color-card);
+}
+
+.mine p,
+.theirs p {
+  margin: 0;
+}
+
+.author {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.messageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mine .messageMeta {
+  color: var(--color-text);
+}
+
+.failed {
+  font-weight: 700;
+}
+
+/* «رسائل جديدة»: a line with the words, never color alone. */
+.separator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.separator::before,
+.separator::after {
+  flex: 1;
+  border-block-start: 1px solid var(--color-control-border);
+  content: "";
+}
+
+.threadTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.threadTools p {
+  margin: 0;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-divider);
+}
