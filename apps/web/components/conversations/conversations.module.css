@@ -445,3 +445,89 @@
   padding-block-start: var(--space-3);
   border-block-start: 1px solid var(--color-divider);
 }
+
+/* Task 5.3 (FR69, DEC91): the writing box's images and a message's images. */
+.imagePicker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.imagePickerLabel {
+  font-weight: 600;
+}
+
+.fileInput {
+  max-inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-2);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.fileInput:disabled {
+  cursor: not-allowed;
+}
+
+.imageUploads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messageImages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imageButton {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.imageButton:disabled {
+  cursor: default;
+}
+
+.imageButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.messageImage {
+  display: block;
+  inline-size: 9rem;
+  block-size: auto;
+  max-inline-size: 100%;
+}
+
+.largeImage {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 75vh;
+  object-fit: contain;
+}
+
+.imageUnavailable {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-control-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+}

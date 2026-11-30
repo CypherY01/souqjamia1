@@ -1,15 +1,18 @@
 // Task 5.1 (plan/task-5.1.md, owner item c): the capabilities of a conversation and API052's q.
-// FR33, DEC11, DEC89. Task 5.2: the text of a message (DEC90).
+// FR33, DEC11, DEC89. Task 5.2: the text of a message (DEC90). Task 5.3: text or images (DEC91).
 import { describe, expect, it } from "vitest";
 import {
   conversationCapabilities,
   INBOX_QUERY_RAW_MAX,
   MESSAGE_BODY_MAX,
+  MESSAGE_MAX_IMAGES,
   MESSAGES_PAGE_MAX,
   parseInboxQuery,
   parseMessageBody,
+  parseMessageInput,
   type ConversationCapabilityInput,
 } from "@souq/domain";
+import { imageCountText } from "../../apps/web/components/conversations/imageCount.ts";
 
 const listingBuyer: ConversationCapabilityInput = {
   role: "buyer",
@@ -134,5 +137,54 @@ describe("parseMessageBody (task 5.2)", () => {
 
   it("RL07 and the page limits are the spec's", () => {
     expect([MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX]).toEqual([2000, 50]);
+  });
+});
+
+describe("parseMessageInput (task 5.3, DEC21, DEC91 a)", () => {
+  const a = "0b9f6a39-3c4e-4c51-9f7e-0d2b8a4d1e11";
+  const b = "0b9f6a39-3c4e-4c51-9f7e-0d2b8a4d1e12";
+  it("text alone, images alone, or both; a blank text with images is none", () => {
+    expect(parseMessageInput(" نص ", undefined)).toEqual({ ok: true, body: "نص", mediaIds: [] });
+    expect(parseMessageInput(undefined, [a])).toEqual({ ok: true, body: null, mediaIds: [a] });
+    expect(parseMessageInput("   ", [a, b])).toEqual({ ok: true, body: null, mediaIds: [a, b] });
+    expect(parseMessageInput("مع صورة", [a])).toEqual({
+      ok: true,
+      body: "مع صورة",
+      mediaIds: [a],
+    });
+  });
+  it("no text and no image is body required; more than three or a repeat is refused", () => {
+    expect(MESSAGE_MAX_IMAGES).toBe(3);
+    expect(parseMessageInput(undefined, [])).toEqual({
+      ok: false,
+      field: "body",
+      error: "required",
+    });
+    expect(parseMessageInput("  ", undefined)).toEqual({
+      ok: false,
+      field: "body",
+      error: "required",
+    });
+    expect(parseMessageInput("x", [a, b, a])).toEqual({
+      ok: false,
+      field: "media_ids",
+      error: "duplicate",
+    });
+    expect(parseMessageInput(undefined, ["1", "2", "3", "4"])).toEqual({
+      ok: false,
+      field: "media_ids",
+      error: "too_big",
+    });
+    expect(parseMessageInput("x".repeat(MESSAGE_BODY_MAX + 1), [a])).toEqual({
+      ok: false,
+      field: "body",
+      error: "too_big",
+    });
+  });
+});
+
+describe("DEC91 d: the inbox text of an image message without text", () => {
+  it("one, two or three images", () => {
+    expect([1, 2, 3].map(imageCountText)).toEqual(["صورة", "صورتان", "3 صور"]);
   });
 });

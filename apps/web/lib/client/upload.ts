@@ -8,6 +8,7 @@
 // Every outcome is a distinct state (FR80): rejected (the image), failed (the network, the
 // quota, the service), expired (the five minutes ran out), slow (no decision within a minute).
 // Retrying is a new upload: the screen removes the old one with removeUpload (API040).
+// Task 5.3: a chat image names its conversation (UploadTarget, API037's context_id).
 import { declaredImageProblem, enums } from "@souq/domain";
 import { routes } from "../routes.ts";
 import { api as defaultApi, type ApiClient, type ApiFailure } from "./api.ts";
@@ -41,6 +42,10 @@ interface Upload {
   preview: { url: string; expires_at: string } | null;
   expires_at: string | null;
 }
+
+/** A purpose, or a chat image with its conversation (task 5.3, DEC21). */
+export type UploadTarget =
+  Exclude<enums.MediaPurpose, "chat"> | { readonly purpose: "chat"; readonly contextId: string };
 
 export interface UploadDeps {
   readonly api: ApiClient;
@@ -109,7 +114,7 @@ function failureOf(failure: ApiFailure): Pick<UploadState, "failure" | "retryAft
 
 export async function uploadImage(
   file: File,
-  purpose: enums.MediaPurpose,
+  target: UploadTarget,
   onState: (state: UploadState) => void,
   deps: UploadDeps = browserUploadDeps,
 ): Promise<UploadState> {
@@ -132,7 +137,14 @@ export async function uploadImage(
 
   set({ phase: "uploading" });
   const authorized = await deps.api.request<UploadAuthorization>(routes.api.uploadsAuthorize, {
-    body: { purpose, bytes: file.size, mime: file.type, ...size },
+    body: {
+      ...(typeof target === "string"
+        ? { purpose: target }
+        : { purpose: target.purpose, context_id: target.contextId }),
+      bytes: file.size,
+      mime: file.type,
+      ...size,
+    },
   });
   if (!authorized.ok) {
     const reason = reasonOf(authorized);

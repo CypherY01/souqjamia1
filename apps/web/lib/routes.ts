@@ -90,6 +90,7 @@ export const routes = {
     // API037 to API040 (task 4.1).
     uploadsAuthorize: "/api/uploads/authorize",
     upload: (id: string) => `/api/uploads/${encodeURIComponent(id)}`,
+    mediaAccess: (id: string) => `/api/media/${encodeURIComponent(id)}/access`,
     uploadComplete: (id: string) => `/api/uploads/${encodeURIComponent(id)}/complete`,
     // API030 and API034 (task 4.2), API031 and API032 (task 4.3).
     catalog: "/api/catalog",

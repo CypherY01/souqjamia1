@@ -20,7 +20,7 @@ interface Item {
 }
 
 interface ImageUploaderProps {
-  readonly purpose: enums.MediaPurpose;
+  readonly purpose: Exclude<enums.MediaPurpose, "chat">;
   readonly idPrefix: string;
 }
 

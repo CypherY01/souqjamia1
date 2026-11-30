@@ -16,15 +16,19 @@
 //  - The read cursor (API056) moves to the last shown message while the page is visible, once per
 //    higher number; GET never moves it, so without JavaScript nothing is marked read (SEC05).
 //  - The other party hidden (DEC89 party_unavailable): the box is disabled with the reason.
+//  - Task 5.3 (FR69, DEC21, DEC91): up to three images with the text or without it
+//    (ChatImagePicker); «أرسل» waits until every image is ready. A message's images are the
+//    server's 60-second private links (MessageImages); a pending one says how many images it has.
 import {
   useEffect,
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
   type SubmitEvent,
 } from "react";
-import { MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX, parseMessageBody } from "@souq/domain";
+import { MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX, parseMessageInput } from "@souq/domain";
 import { formatDateTime, formatNumber, formatWait, t } from "@souq/i18n";
 import { api, type ApiFailure } from "../../lib/client/api";
 import type { Message } from "../../lib/conversations/messages";
@@ -33,6 +37,9 @@ import { SafeText } from "../text/SafeText";
 import { Button, LinkButton } from "../ui/Button";
 import { SubmitButton } from "../ui/SubmitButton";
 import { TextArea } from "../ui/TextArea";
+import { ChatImagePicker, MessageImages } from "./ChatImages";
+import { imageCountText } from "./imageCount";
+import { imagesBusy, readyIds, useChatImages, type PreviewImage } from "./useChatImages";
 import styles from "./conversations.module.css";
 
 export interface MessageThreadProps {
@@ -53,11 +60,15 @@ export interface MessageThreadProps {
   disabledReason: string | null;
   /** The /dev/ui gallery only: local messages in each state, and no request. */
   preview?: LocalMessage[];
+  /** The /dev/ui gallery only: the writing box's images in each state. */
+  previewImages?: PreviewImage[];
 }
 
 export interface LocalMessage {
   clientId: string;
   body: string;
+  /** Task 5.3: the images sent with it, in order (kept for a retry with the same key). */
+  mediaIds?: readonly string[];
   state: "sending" | "failed" | "saved";
   seq?: number;
   problem?: string;
@@ -81,6 +92,10 @@ function problemOf(failure: ApiFailure): string {
     case "ACCOUNT_RESTRICTED":
     case "DELETION_PENDING":
       return t("conversations.messages.error.restricted");
+    case "MEDIA_INVALID":
+      return t("conversations.messages.error.media_invalid");
+    case "MEDIA_NOT_READY":
+      return t("conversations.messages.error.media_not_ready");
     case "VALIDATION_FAILED": {
       const code = failure.fieldErrors.find((error) => error.field === "body")?.code;
       if (code === "required" || code === "too_big" || code === "invalid_format") {
@@ -93,7 +108,7 @@ function problemOf(failure: ApiFailure): string {
   }
 }
 
-function bodyProblem(code: "required" | "too_big" | "invalid_format" | "too_small"): string {
+function bodyProblem(code: string): string {
   switch (code) {
     case "too_big":
       return t("conversations.messages.error.too_big", { max: formatNumber(MESSAGE_BODY_MAX) });
@@ -123,7 +138,9 @@ export function MessageThread({
   canMessage,
   disabledReason,
   preview,
+  previewImages,
 }: MessageThreadProps) {
+  const images = useChatImages(conversationId, previewImages);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [local, setLocal] = useState<LocalMessage[]>(preview ?? []);
   const [text, setText] = useState("");
@@ -221,9 +238,17 @@ export function MessageThread({
         item.clientId === entry.clientId ? { ...item, state: "sending", problem: undefined } : item,
       ),
     );
+    const mediaIds = entry.mediaIds ?? [];
     const result = await api.request<{ id: string; message_seq: number }>(
       routes.api.conversationMessages(conversationId),
-      { method: "POST", body: { client_message_id: entry.clientId, body: entry.body } },
+      {
+        method: "POST",
+        body: {
+          client_message_id: entry.clientId,
+          ...(entry.body === "" ? {} : { body: entry.body }),
+          ...(mediaIds.length === 0 ? {} : { media_ids: mediaIds }),
+        },
+      },
     );
     if (!result.ok) {
       const problem = problemOf(result);
@@ -245,16 +270,36 @@ export function MessageThread({
   }
 
   function send() {
-    const parsed = parseMessageBody(text);
+    if (preview !== undefined) return;
+    const ids = readyIds(images.items);
+    if (ids === null) {
+      setFieldError(
+        imagesBusy(images.items)
+          ? t("conversations.messages.images.waiting")
+          : t("conversations.messages.images.failedOne"),
+      );
+      return;
+    }
+    const parsed = parseMessageInput(text, ids);
     if (!parsed.ok) {
-      setFieldError(bodyProblem(parsed.error));
+      setFieldError(
+        parsed.field === "body"
+          ? bodyProblem(parsed.error)
+          : t("conversations.messages.error.failed"),
+      );
       return;
     }
     setFieldError(undefined);
     setNotice(null);
-    const entry: LocalMessage = { clientId: newClientId(), body: parsed.value, state: "sending" };
+    const entry: LocalMessage = {
+      clientId: newClientId(),
+      body: parsed.body ?? "",
+      mediaIds: [...parsed.mediaIds],
+      state: "sending",
+    };
     setLocal((current) => [...current, entry]);
     setText("");
+    images.clear();
     void deliver(entry);
   }
 
@@ -302,6 +347,15 @@ export function MessageThread({
                 mine={mine}
                 author={mine ? t("conversations.messages.mine") : otherName}
                 body={message.body ?? ""}
+                images={
+                  message.attachments.length > 0 ? (
+                    <MessageImages
+                      conversationId={conversationId}
+                      attachments={message.attachments}
+                      preview={preview !== undefined}
+                    />
+                  ) : undefined
+                }
                 time={message.created_at}
                 status={mine ? "saved" : null}
                 separatorRef={isFirstUnread ? separatorRef : undefined}
@@ -318,6 +372,15 @@ export function MessageThread({
               mine
               author={t("conversations.messages.mine")}
               body={entry.body}
+              images={
+                (entry.mediaIds?.length ?? 0) > 0 ? (
+                  <p className={styles.muted}>
+                    {t("conversations.messages.images.pending", {
+                      images: imageCountText(entry.mediaIds?.length ?? 0),
+                    })}
+                  </p>
+                ) : undefined
+              }
               time={null}
               status={entry.state}
               problem={entry.problem}
@@ -359,6 +422,7 @@ export function MessageThread({
             }}
             onKeyDown={keyDown}
           />
+          <ChatImagePicker images={images} preview={preview !== undefined} />
           <SubmitButton variant="primary">{t("conversations.messages.composer.send")}</SubmitButton>
         </form>
       ) : (
@@ -383,6 +447,8 @@ interface MessageItemProps {
   mine: boolean;
   author: string;
   body: string;
+  /** Task 5.3: the message's images, or the pending message's image count. */
+  images?: ReactNode;
   time: string | null;
   status: LocalMessage["state"] | null;
   problem?: string;
@@ -396,6 +462,7 @@ function MessageItem({
   mine,
   author,
   body,
+  images,
   time,
   status,
   problem,
@@ -416,9 +483,12 @@ function MessageItem({
         <p className={styles.author}>
           <SafeText text={author} newTabLabel={newTab} links={false} />
         </p>
-        <p className={styles.body}>
-          <SafeText text={body} newTabLabel={newTab} />
-        </p>
+        {images}
+        {body !== "" && (
+          <p className={styles.body}>
+            <SafeText text={body} newTabLabel={newTab} />
+          </p>
+        )}
         <p className={styles.messageMeta}>
           {time !== null && (
             <time dateTime={time}>

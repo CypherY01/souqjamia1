@@ -193,3 +193,27 @@ describe("FR80: the upload states", () => {
     );
   });
 });
+
+describe("task 5.3 (DEC21): a chat image names its conversation", () => {
+  it("API037 gets purpose chat with context_id, a listing image no context_id", async () => {
+    const bodies: unknown[] = [];
+    const f = fake({ [AUTHORIZE]: [failure(422, "VALIDATION_FAILED")] });
+    const inner = f.deps.api;
+    const api: ApiClient = {
+      ...inner,
+      request: (path: string, init?: { body?: unknown }) => {
+        bodies.push(init?.body);
+        return inner.request(path, init);
+      },
+    };
+    const conversationId = "22222222-2222-4222-8222-222222222222";
+    await uploadImage(file(), { purpose: "chat", contextId: conversationId }, () => undefined, {
+      ...f.deps,
+      api,
+    });
+    await uploadImage(file(), "listing", () => undefined, { ...f.deps, api });
+    expect(bodies[0]).toMatchObject({ purpose: "chat", context_id: conversationId });
+    expect(bodies[1]).toMatchObject({ purpose: "listing" });
+    expect(bodies[1]).not.toHaveProperty("context_id");
+  });
+});

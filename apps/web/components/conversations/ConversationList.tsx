@@ -15,6 +15,7 @@ import { Avatar } from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
 import { RelativeDate } from "../ui/Display";
 import { contextStatusText } from "./ContextCard";
+import { imageCountText } from "./imageCount";
 import styles from "./conversations.module.css";
 
 export function ConversationList({
@@ -69,15 +70,17 @@ export function ConversationList({
               </span>
             </p>
             <p className={styles.rowPreview}>
-              {item.last_message_preview === null ? (
+              {item.last_message_preview === null && item.last_message_image_count === 0 ? (
                 t("conversations.inbox.noMessages")
-              ) : item.last_message_mine ? (
-                <>
-                  {t("conversations.inbox.you")}{" "}
-                  <SafeText text={item.last_message_preview} newTabLabel={newTab} links={false} />
-                </>
               ) : (
-                <SafeText text={item.last_message_preview} newTabLabel={newTab} links={false} />
+                <>
+                  {item.last_message_mine && <>{t("conversations.inbox.you")} </>}
+                  {item.last_message_preview === null ? (
+                    imageCountText(item.last_message_image_count)
+                  ) : (
+                    <SafeText text={item.last_message_preview} newTabLabel={newTab} links={false} />
+                  )}
+                </>
               )}
             </p>
           </div>

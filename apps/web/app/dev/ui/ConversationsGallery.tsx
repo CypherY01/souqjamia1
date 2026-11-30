@@ -159,6 +159,11 @@ export function ConversationsGallery({ now }: { now: Date }) {
             last_message_preview: t("dev.conversations.messageMine"),
             last_message_mine: true,
           }),
+          summary("00000000-0000-4000-8000-000000000025", {
+            last_seq: 5,
+            unread_count: 1,
+            last_message_image_count: 2,
+          }),
           summary("00000000-0000-4000-8000-000000000023", {
             other_party: { ...party, college: null },
             other_party_available: false,
@@ -197,6 +202,60 @@ export function ConversationsGallery({ now }: { now: Date }) {
             body: t("dev.conversations.messageFailed"),
             state: "failed",
             problem: t("conversations.messages.error.failed"),
+          },
+        ]}
+      />
+      <p>{t("dev.conversations.images")}</p>
+      <MessageThread
+        conversationId={CONVERSATION_ID}
+        meId={ME_ID}
+        otherName={party.display_name}
+        initialMessages={[
+          {
+            ...message(4, false, ""),
+            type: "image",
+            body: null,
+            attachments: [
+              { media_id: "00000000-0000-4000-8000-000000000071", position: 1, preview: null },
+              { media_id: "00000000-0000-4000-8000-000000000072", position: 2, preview: null },
+            ],
+          },
+        ]}
+        lastSeq={4}
+        myLastReadSeq={4}
+        hasOlder={false}
+        canMessage
+        disabledReason={null}
+        preview={[
+          {
+            clientId: "00000000-0000-4000-8000-000000000043",
+            body: "",
+            mediaIds: ["00000000-0000-4000-8000-000000000073"],
+            state: "sending",
+          },
+        ]}
+        previewImages={[
+          {
+            fileName: t("dev.conversations.imageFile"),
+            state: {
+              phase: "processing",
+              uploadId: "00000000-0000-4000-8000-000000000074",
+              reason: null,
+              failure: null,
+              retryAfter: null,
+              previewUrl: null,
+            },
+          },
+          {
+            fileName: t("dev.conversations.imageFile"),
+            state: {
+              phase: "rejected",
+              uploadId: null,
+              reason: "too_large",
+              failure: null,
+              retryAfter: null,
+              previewUrl: null,
+            },
           },
         ]}
       />
