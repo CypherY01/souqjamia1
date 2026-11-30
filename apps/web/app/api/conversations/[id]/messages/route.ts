@@ -1,6 +1,7 @@
 // API054 (task 5.2, FR31, FR64, BR31, TC12, TC39): a page of a conversation's messages, ordered by
 // message_seq, with the committed last_seq. API055 (FR31, FR41, DEC14, DEC90, RL07, TC13, TC40):
-// sends a text message, 201 for a new one and 200 for a retry with the same client_message_id. A
+// sends a text or image message (task 5.3, FR69, DEC91), 201 for a new one and 200 for a retry
+// with the same client_message_id. Each image carries a 60-second private link. A
 // third party, an unknown or a malformed id are the same 404. Logic in
 // lib/conversations/messages.ts.
 import { appDb } from "../../../../../lib/db/app-client";
@@ -12,6 +13,7 @@ import {
 import { serverEnv } from "../../../../../lib/env";
 import { apiHandler } from "../../../../../lib/http/handler";
 import { created, ok } from "../../../../../lib/http/respond";
+import { mediaSigner } from "../../../../../lib/media/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,7 @@ export const GET = apiHandler<Context>(
       {
         db: appDb(),
         supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+        signer: mediaSigner(env),
         traceId: api.traceId,
         identity: () => api.identity(),
       },

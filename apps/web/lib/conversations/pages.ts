@@ -12,6 +12,7 @@ import { appDb } from "../db/app-client.ts";
 import { serverEnv } from "../env.ts";
 import { ApiError } from "../http/errors.ts";
 import { traceIdOf } from "../http/trace.ts";
+import { mediaSigner } from "../media/storage.ts";
 import { MESSAGES_PAGE_MAX } from "@souq/domain";
 import {
   inboxRequest,
@@ -44,6 +45,7 @@ function memberContext(auth: SessionAuth, traceId: string) {
     traceId,
     appSecret: env.APP_SECRET,
     supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+    signer: mediaSigner(env),
     identity: () => Promise.resolve(auth.identity),
   };
 }

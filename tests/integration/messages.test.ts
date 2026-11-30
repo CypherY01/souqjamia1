@@ -25,12 +25,13 @@ import {
   sendMessage,
   type MessagePage,
   type MessageSaved,
+  type MessagesContext,
 } from "../../apps/web/lib/conversations/messages.ts";
 import { jsonRequest, outcome, type Outcome } from "./_harness/auth-flow.ts";
 import { closeDb, dbPool, scalar } from "./_harness/db.ts";
 import { TEST_APP_SECRET, fixtureListing } from "./_harness/market.ts";
 import { memberIdentity } from "./_harness/sessions.ts";
-import { trace } from "./_harness/storage.ts";
+import { signer, trace } from "./_harness/storage.ts";
 import { signUpMember } from "./_harness/users.ts";
 import {
   acknowledgeCurrentPolicies,
@@ -95,10 +96,11 @@ const REQUEST_DELETION =
 const CANCEL_DELETION =
   "update public.account_control set deletion_requested_at = null where user_id = $1";
 
-function ctx(identity: Identity | null): InboxContext {
+function ctx(identity: Identity | null): InboxContext & MessagesContext {
   return {
     db,
     supabaseUrl: inject("stack").apiUrl,
+    signer: signer(),
     appSecret: TEST_APP_SECRET,
     traceId: trace(),
     identity: () => Promise.resolve(identity),
@@ -300,7 +302,7 @@ describe("API055 sending a message (FR31, DEC14, DEC90)", () => {
     expect(await insert("سطر\r\nآخر")).toBe("23514");
   });
 
-  it("DEC90 media_ids are refused until task 5.3", async () => {
+  it("DEC91 an unknown image in media_ids is MEDIA_INVALID, an empty list is a text message", async () => {
     const id = await conversation();
     expect(
       await send(buyer.identity, id, {
@@ -310,8 +312,8 @@ describe("API055 sending a message (FR31, DEC14, DEC90)", () => {
       }),
     ).toMatchObject({
       status: 422,
-      code: "VALIDATION_FAILED",
-      fieldErrors: [{ field: "media_ids", code: "not_available" }],
+      code: "MEDIA_INVALID",
+      fieldErrors: [{ field: "media_ids.0", code: "invalid" }],
     });
     expect(
       (
@@ -549,7 +551,7 @@ describe("TC40 concurrent messages and a failed transaction", () => {
     await say(buyer, id, "1");
     const failed = await db
       .withActor(buyer.identity.claims, trace(), async (tx) => {
-        await tx.query("select message_seq from app.send_message($1, $2, $3)", [
+        await tx.query("select message_seq from app.send_message($1, $2, $3, null)", [
           id,
           randomUUID(),
           "لن تُحفظ",

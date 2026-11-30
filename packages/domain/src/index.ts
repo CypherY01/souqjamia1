@@ -6,10 +6,12 @@ export {
   INBOX_QUERY_RAW_MAX,
   MESSAGE_BODY_MAX,
   MESSAGE_BODY_MIN,
+  MESSAGE_MAX_IMAGES,
   MESSAGE_PREVIEW_CHARS,
   MESSAGES_PAGE_MAX,
   parseInboxQuery,
   parseMessageBody,
+  parseMessageInput,
   RL06_PER_DAY,
   RL06_PER_HOUR,
   RL07_CONVERSATION_PER_MINUTE,
@@ -21,6 +23,7 @@ export {
   type ConversationDisabledReason,
   type ConversationRole,
   type InboxQueryResult,
+  type MessageInputResult,
 } from "./conversations.ts";
 export { normalizeDigits } from "./digits.ts";
 export {

@@ -4,25 +4,32 @@
 //  - The guard is member (x-access participant: a member, then the database's participant check;
 //    a third party, an unknown or a malformed id are the same 404).
 //  - API055 (DEC90): no Idempotency-Key; client_message_id is the key. The same text again returns
-//    the saved message (200), another text under the same id is 409 IDEMPOTENCY_CONFLICT. Images
-//    come with task 5.3: a non-empty media_ids is VALIDATION_FAILED now. The sender, the type and
-//    the sequence come from the database; any other field is 400 BAD_REQUEST.
-//  - The text of a message is never logged, notified, emailed or audited (plan/task-5.2.md).
+//    the saved message (200), another text or other images under the same id is 409
+//    IDEMPOTENCY_CONFLICT. The sender, the type and the sequence come from the database; any other
+//    field is 400 BAD_REQUEST.
+//  - Task 5.3 (plan/task-5.3.md, FR69, DEC21, DEC91): up to three of the sender's ready chat
+//    images of this conversation (media_ids, MEDIA_INVALID or MEDIA_NOT_READY on
+//    media_ids.<index>); with images the text is optional. A read carries each image's private
+//    w600 link, signed for 60 seconds after the transaction (DEC72, DEC91 b), or null when the
+//    image is gone. The large image is API041 (lib/media/access.ts).
+//  - The text of a message, its image ids, keys and links are never logged, notified, emailed or
+//    audited (plan/task-5.2.md, plan/task-5.3.md).
 // Framework-free, so integration tests run it as is.
-import { MESSAGES_PAGE_MAX, parseMessageBody } from "@souq/domain";
+import { MESSAGE_MAX_IMAGES, MESSAGES_PAGE_MAX, parseMessageInput } from "@souq/domain";
 import { z } from "zod";
 import { requireMember } from "../auth/guards.ts";
 import type { Tx } from "../db/app-client.ts";
 import { readJson } from "../http/body.ts";
 import { parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
+import { StorageUnavailableError, type MediaSigner } from "../media/storage.ts";
 import { readDetail, type ConversationDetail, type ConversationsContext } from "./conversations.ts";
 
 /** API055's body (contracts MessageInput). */
 export const MessageSendBody = z.strictObject({
   client_message_id: z.uuid(),
   body: z.string().optional(),
-  media_ids: z.array(z.uuid()).max(3).optional(),
+  media_ids: z.array(z.uuid()).max(MESSAGE_MAX_IMAGES).optional(),
 });
 
 /** API056's body (contracts ReadInput). */
@@ -33,14 +40,21 @@ export const ReadBody = z.strictObject({
 
 export type MessageType = "text" | "image" | "offer" | "meetup" | "system";
 
-/** contracts Message (task 5.2: text only; attachments, offer and meetup come with 5.3 to 5.6). */
+/** contracts Attachment (task 5.3): the private w600 link, or null when the image is gone. */
+export interface Attachment {
+  media_id: string;
+  position: number;
+  preview: { url: string; expires_at: string } | null;
+}
+
+/** contracts Message (offer and meetup come with tasks 5.5 and 5.6). */
 export interface Message {
   id: string;
   message_seq: number;
   sender_id: string | null;
   type: MessageType;
   body: string | null;
-  attachments: never[];
+  attachments: Attachment[];
   offer: null;
   meetup: null;
   /** The reader's own messages only. */
@@ -56,6 +70,11 @@ export interface MessagePage {
   hasMore: boolean;
   /** The reader's read cursor at the time of the read (the «رسائل جديدة» separator). */
   myLastReadSeq: number;
+}
+
+/** The reads of messages sign the images' links, so they take the Storage signer. */
+export interface MessagesContext extends ConversationsContext {
+  signer: MediaSigner;
 }
 
 export interface MessagesRequest {
@@ -102,6 +121,19 @@ export function messagesRequest(params: URLSearchParams, defaultLimit?: number):
   return { afterSeq, beforeSeq, limit };
 }
 
+interface AttachmentRow {
+  message_id: string;
+  attachment_position: number;
+  media_id: string;
+  preview_key: string | null;
+}
+
+/** A page read in the transaction, with the images' keys to sign after it. */
+export interface UnsignedPage {
+  page: MessagePage;
+  keys: Map<Attachment, string>;
+}
+
 interface MessageRow {
   message_id: string;
   message_seq: string;
@@ -117,7 +149,7 @@ export async function readMessagesIn(
   tx: Tx,
   id: string,
   request: MessagesRequest,
-): Promise<MessagePage | null> {
+): Promise<UnsignedPage | null> {
   const head = await tx.query<{ last_seq: string; my_last_read_seq: string }>(
     `select last_seq::text as last_seq, my_last_read_seq::text as my_last_read_seq
        from app.conversation_detail($1)`,
@@ -147,17 +179,60 @@ export async function readMessagesIn(
       created_at: row.created_at.toISOString(),
     }))
     .sort((a, b) => a.message_seq - b.message_seq);
+  const keys = new Map<Attachment, string>();
+  const imageMessages = items.filter((item) => item.type === "image");
+  if (imageMessages.length > 0) {
+    const attachments = await tx.query<AttachmentRow>(
+      `select message_id, attachment_position, media_id, preview_key
+         from app.conversation_attachments($1::uuid, $2::uuid[])`,
+      [id, imageMessages.map((item) => item.id)],
+    );
+    const byId = new Map(imageMessages.map((item) => [item.id, item]));
+    for (const row of attachments.rows) {
+      const attachment: Attachment = {
+        media_id: row.media_id,
+        position: row.attachment_position,
+        preview: null,
+      };
+      byId.get(row.message_id)?.attachments.push(attachment);
+      if (row.preview_key !== null) keys.set(attachment, row.preview_key);
+    }
+  }
   return {
-    items,
-    lastSeq: Number(conversation.last_seq),
-    hasMore,
-    myLastReadSeq: Number(conversation.my_last_read_seq),
+    page: {
+      items,
+      lastSeq: Number(conversation.last_seq),
+      hasMore,
+      myLastReadSeq: Number(conversation.my_last_read_seq),
+    },
+    keys,
   };
+}
+
+/**
+ * After the transaction (DEC72): one 60-second link per image (DEC91 b). An image Storage does
+ * not sign keeps preview null («الصورة غير متاحة»); Storage down is SERVICE_UNAVAILABLE.
+ */
+export async function signPage(unsigned: UnsignedPage, signer: MediaSigner): Promise<MessagePage> {
+  if (unsigned.keys.size === 0) return unsigned.page;
+  let links;
+  try {
+    links = await signer.signPrivateMany([...unsigned.keys.values()]);
+  } catch (error) {
+    if (error instanceof StorageUnavailableError) throw new ApiError("SERVICE_UNAVAILABLE");
+    throw error;
+  }
+  for (const [attachment, key] of unsigned.keys) {
+    const link = links.get(key);
+    attachment.preview =
+      link === undefined ? null : { url: link.url, expires_at: link.expiresAt.toISOString() };
+  }
+  return unsigned.page;
 }
 
 /** API054: a page of the conversation's messages, ordered by message_seq (BR31). */
 export async function readMessages(
-  ctx: ConversationsContext,
+  ctx: MessagesContext,
   id: string,
   request: MessagesRequest,
 ): Promise<MessagePage> {
@@ -167,7 +242,7 @@ export async function readMessages(
     readMessagesIn(tx, id, request),
   );
   if (page === null) throw new ApiError("NOT_FOUND");
-  return page;
+  return signPage(page, ctx.signer);
 }
 
 export interface ConversationWithMessages {
@@ -180,7 +255,7 @@ export interface ConversationWithMessages {
  * before ?before=), so the page shows one consistent state. NOT_FOUND for anyone else.
  */
 export async function readConversationWithMessages(
-  ctx: ConversationsContext,
+  ctx: MessagesContext,
   id: string,
   request: MessagesRequest,
 ): Promise<ConversationWithMessages> {
@@ -193,10 +268,10 @@ export async function readConversationWithMessages(
     return page === null ? null : { conversation, page };
   });
   if (result === null) throw new ApiError("NOT_FOUND");
-  return result;
+  return { conversation: result.conversation, page: await signPage(result.page, ctx.signer) };
 }
 
-/** API055: saves one text message, or returns the saved one for the same client_message_id. */
+/** API055: saves one text or image message, or returns the saved one (same client_message_id). */
 export async function sendMessage(
   request: Request,
   ctx: ConversationsContext,
@@ -205,26 +280,19 @@ export async function sendMessage(
   const { identity } = await requireMember(ctx, { db: ctx.db });
   if (!UUID.test(id)) throw new ApiError("NOT_FOUND");
   const input = await readJson(request, MessageSendBody);
-  // DEC90: images come with task 5.3.
-  if (input.media_ids !== undefined && input.media_ids.length > 0) {
+  const parsed = parseMessageInput(input.body, input.media_ids);
+  if (!parsed.ok) {
     throw new ApiError("VALIDATION_FAILED", {
-      fieldErrors: [{ field: "media_ids", code: "not_available" }],
+      fieldErrors: [{ field: parsed.field, code: parsed.error }],
     });
-  }
-  if (input.body === undefined) {
-    throw new ApiError("VALIDATION_FAILED", { fieldErrors: [{ field: "body", code: "required" }] });
-  }
-  const body = parseMessageBody(input.body);
-  if (!body.ok) {
-    throw new ApiError("VALIDATION_FAILED", { fieldErrors: [{ field: "body", code: body.error }] });
   }
 
   // DEC72: the whole body may run again, with the same input; the retry finds the saved row.
   return ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
     const result = await tx.query<{ message_id: string; message_seq: string; created: boolean }>(
       `select message_id, message_seq::text as message_seq, created
-         from app.send_message($1::uuid, $2::uuid, $3)`,
-      [id, input.client_message_id, body.value],
+         from app.send_message($1::uuid, $2::uuid, $3, $4::uuid[])`,
+      [id, input.client_message_id, parsed.body, [...parsed.mediaIds]],
     );
     const row = result.rows[0];
     if (row === undefined) throw new Error("app.send_message returned no row");

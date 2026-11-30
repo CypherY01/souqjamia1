@@ -91,6 +91,7 @@ function summary(id: string, overrides: Partial<ConversationSummary>): Conversat
     other_party_available: true,
     last_message_preview: null,
     last_message_mine: false,
+    last_message_image_count: 0,
     last_seq: 0,
     unread_count: 0,
     last_activity_at: "2026-11-29T09:00:00.000Z",

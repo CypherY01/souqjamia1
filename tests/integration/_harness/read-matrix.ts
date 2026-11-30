@@ -233,4 +233,16 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
       "DEC77 app.conversation_messages(): a third party reads no message of another pair's conversation",
     guest: "DEC77 app.conversation_messages(): a guest is UNAUTHENTICATED",
   },
+  "app.conversation_attachments(uuid, uuid[])": {
+    reads: "API054: the images of a conversation's messages for one of its parties (task 5.3)",
+    thirdParty:
+      "DEC77 app.conversation_attachments(): a third party reads no attachment of another pair's conversation",
+    guest: "DEC77 app.conversation_attachments(): a guest is UNAUTHENTICATED",
+  },
+  "app.chat_media_access(uuid, uuid)": {
+    reads:
+      "API041: the private w1200 key of a chat image for a party of its conversation (task 5.3)",
+    thirdParty: "DEC77 app.chat_media_access(): a third party reads no key of another pair's image",
+    guest: "DEC77 app.chat_media_access(): a guest is UNAUTHENTICATED",
+  },
 };

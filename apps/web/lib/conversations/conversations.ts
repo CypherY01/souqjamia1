@@ -68,6 +68,8 @@ export interface ConversationSummary {
   last_message_preview: string | null;
   /** DEC90: the reader wrote the last message («أنت:» before the preview). */
   last_message_mine: boolean;
+  /** DEC91 d: the last message's images (0 to 3): «صورة», «صورتان», «3 صور» without text. */
+  last_message_image_count: number;
   last_seq: number;
   unread_count: number;
   last_activity_at: string;
@@ -76,7 +78,11 @@ export interface ConversationSummary {
 /** contracts ConversationDetail. */
 export interface ConversationDetail extends Omit<
   ConversationSummary,
-  "last_message_preview" | "last_message_mine" | "unread_count" | "last_activity_at"
+  | "last_message_preview"
+  | "last_message_mine"
+  | "last_message_image_count"
+  | "unread_count"
+  | "last_activity_at"
 > {
   my_last_read_seq: number;
   capabilities: ConversationCapabilities;
@@ -136,6 +142,7 @@ interface InboxRow extends SummaryRow {
   activity_key: string;
   last_message_preview: string | null;
   last_message_mine: boolean;
+  last_message_image_count: number;
 }
 
 interface DetailRow extends SummaryRow {
@@ -154,7 +161,7 @@ const SUMMARY_COLUMNS = `conversation_id, role, context_type, context_id, title,
   other_avatar_media_id, last_seq::text as last_seq`;
 
 const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activity_key,
-  last_message_preview, last_message_mine`;
+  last_message_preview, last_message_mine, last_message_image_count`;
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
   current_budget_minor, my_last_read_seq::text as my_last_read_seq`;
@@ -349,6 +356,7 @@ export async function readMyConversations(
       other_party_available: row.other_visible,
       last_message_preview: row.last_message_preview,
       last_message_mine: row.last_message_mine,
+      last_message_image_count: row.last_message_image_count,
       last_seq: Number(row.last_seq),
       unread_count: row.unread_count,
       last_activity_at: row.last_activity_at.toISOString(),

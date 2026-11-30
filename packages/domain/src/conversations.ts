@@ -24,6 +24,11 @@ export const RL07_CONVERSATION_PER_MINUTE = 10;
 export const MESSAGES_PAGE_MAX = 50;
 /** DEC90: the inbox preview is the last message's first 80 code points, on one line. */
 export const MESSAGE_PREVIEW_CHARS = 80;
+/**
+ * DEC21, DEC91 (task 5.3): at most three images in a message; with images the text is optional.
+ * The same limit is in 20261130150000_chat_images.sql (app.send_message, message_attachment).
+ */
+export const MESSAGE_MAX_IMAGES = 3;
 
 /**
  * API055's text: CR LF and CR as LF, NFC, outer trim, 1-2000 code points, no control or bidi
@@ -31,6 +36,37 @@ export const MESSAGE_PREVIEW_CHARS = 80;
  */
 export function parseMessageBody(input: string): ListingTextResult {
   return parseDescriptionText(input, MESSAGE_BODY_MIN, MESSAGE_BODY_MAX);
+}
+
+export type MessageInputResult =
+  | { readonly ok: true; readonly body: string | null; readonly mediaIds: readonly string[] }
+  | { readonly ok: false; readonly field: "body" | "media_ids"; readonly error: string };
+
+/**
+ * API055's input (FR31, DEC21, DEC91 a): at most three distinct images; with images the text is
+ * optional (an empty or blank text is none), without them it is required (parseMessageBody).
+ * app.send_message checks the same again.
+ */
+export function parseMessageInput(
+  body: string | undefined,
+  mediaIds: readonly string[] | undefined,
+): MessageInputResult {
+  const media = mediaIds ?? [];
+  if (media.length > MESSAGE_MAX_IMAGES) return { ok: false, field: "media_ids", error: "too_big" };
+  if (new Set(media).size !== media.length) {
+    return { ok: false, field: "media_ids", error: "duplicate" };
+  }
+  if (body === undefined) {
+    return media.length > 0
+      ? { ok: true, body: null, mediaIds: media }
+      : { ok: false, field: "body", error: "required" };
+  }
+  const text = parseMessageBody(body);
+  if (text.ok) return { ok: true, body: text.value, mediaIds: media };
+  if (text.error === "required" && media.length > 0) {
+    return { ok: true, body: null, mediaIds: media };
+  }
+  return { ok: false, field: "body", error: text.error };
 }
 
 /** contracts ConversationRole. */

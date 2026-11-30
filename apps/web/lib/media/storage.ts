@@ -4,7 +4,8 @@
 // signs, after that decision.
 //  - An upload link: create-only (no upsert) to one quarantine path. Storage's token lives two
 //    hours whatever we ask (DEC83); our five minutes are enforced by API038.
-//  - A preview link: 60 seconds at most (BR26).
+//  - A preview link: 60 seconds at most (BR26). Task 5.3 (DEC91 b): the private w600 links of a
+//    conversation page are signed in one call (signPrivateMany), 60 seconds too.
 // A call that does not answer within 10 seconds fails (SERVICE_UNAVAILABLE for the route).
 import { createClient } from "@supabase/supabase-js";
 import { MEDIA_BUCKETS, PRIVATE_LINK_SECONDS } from "@souq/domain";
@@ -24,6 +25,8 @@ export interface SignedLink {
 export interface MediaSigner {
   signUpload(objectName: string): Promise<SignedUpload>;
   signPrivate(objectKey: string, nowMs?: number): Promise<SignedLink>;
+  /** One link per distinct key, 60 seconds each; a key Storage does not sign is left out. */
+  signPrivateMany(objectKeys: readonly string[], nowMs?: number): Promise<Map<string, SignedLink>>;
 }
 
 export interface StorageConfig {
@@ -64,6 +67,22 @@ export function createMediaSigner(config: StorageConfig): MediaSigner {
         .createSignedUrl(objectKey, PRIVATE_LINK_SECONDS);
       if (error !== null) throw new StorageUnavailableError("private link failed");
       return { url: data.signedUrl, expiresAt };
+    },
+    async signPrivateMany(objectKeys, nowMs = Date.now()) {
+      const links = new Map<string, SignedLink>();
+      const keys = [...new Set(objectKeys)];
+      if (keys.length === 0) return links;
+      const expiresAt = new Date(nowMs + PRIVATE_LINK_SECONDS * 1000);
+      const { data, error } = await client.storage
+        .from(MEDIA_BUCKETS.private)
+        .createSignedUrls(keys, PRIVATE_LINK_SECONDS);
+      if (error !== null) throw new StorageUnavailableError("private links failed");
+      for (const item of data) {
+        if (item.error === null && item.path !== null && item.signedUrl) {
+          links.set(item.path, { url: item.signedUrl, expiresAt });
+        }
+      }
+      return links;
     },
   };
 }
