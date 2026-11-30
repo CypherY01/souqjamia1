@@ -415,6 +415,8 @@ export function MessageThread({
             hint={t("conversations.messages.composer.hint")}
             maxChars={MESSAGE_BODY_MAX}
             rows={3}
+            // DEC91 a: with images the text is optional (else the browser refuses the empty box).
+            optional={images.items.length > 0}
             value={text}
             error={fieldError}
             onChange={(event) => {
