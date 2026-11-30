@@ -89,6 +89,8 @@ messages:
     summary: الرسائل مرتبة بالتسلسل
     description: >-
       after_seq أو before_seq وليس الاثنان. هذا أيضاً مسار استرجاع الفجوات بعد انقطاع Realtime (FR40).
+      مع after_seq الرسائل التالية، ومع before_seq أو بدونهما الصفحة السابقة أو الأحدث، مرتبة دائماً
+      بالتسلسل تصاعدياً. has_more يعني وجود ما بعد الصفحة مع after_seq، وما قبلها في غيره.
     x-spec-ids: [API054, FR31, FR40, FR64, TC12, TC39, TC42]
     x-access: participant
     parameters:
@@ -118,9 +120,12 @@ messages:
     tags: [conversations]
     summary: إرسال رسالة نصية أو بصور
     description: >-
-      تُحفظ الرسالة والتسلسل والحدث في معاملة واحدة. نفس client_message_id يرجع نفس الرسالة
-      بلا تكرار (TC13، TC40). الحظر في أي اتجاه يمنع الرسائل الجديدة (BR30).
-    x-spec-ids: [API055, FR31, FR41, FR69, BR30, DEC14, DEC21, TC12, TC13, TC40]
+      تُحفظ الرسالة والتسلسل والإشعار في معاملة واحدة. client_message_id هو مفتاح منع التكرار، بلا
+      Idempotency-Key (DEC90): نفس المعرّف بنفس النص يرجع نفس الرسالة 200 بلا عدّ في RL07، وبنص
+      مختلف 409 IDEMPOTENCY_CONFLICT (TC13، TC40، BR32). الطرف الآخر المخفي 403 FORBIDDEN (DEC90).
+      الصور في المهمة 5.3: media_ids غير الفارغة 422 الآن. الحظر في أي اتجاه يمنع الرسائل الجديدة
+      (BR30، المهمة 5.7).
+    x-spec-ids: [API055, FR31, FR41, FR69, BR30, BR32, DEC14, DEC21, DEC90, TC12, TC13, TC40]
     x-access: participant
     x-rate-limit: [RL07]
     security:
@@ -128,7 +133,6 @@ messages:
         csrfToken: []
     parameters:
       - $ref: '../components/parameters.yaml#/Id'
-      - $ref: '../components/parameters.yaml#/IdempotencyKey'
     requestBody:
       required: true
       content:
@@ -161,7 +165,9 @@ read:
     tags: [conversations]
     summary: تحديث مؤشر القراءة
     description: >-
-      يُحفظ الأكبر بين المؤشر السابق والجديد، ولا يتجاوز آخر رسالة ملتزمة (FR64، BR31).
+      يُحفظ الأكبر بين المؤشر السابق والجديد، ولا يتجاوز آخر رسالة ملتزمة (FR64، BR31):
+      through_seq بعد last_seq 422 في الحقل through_seq. وبلوغ last_seq يجعل إشعارات message.new
+      لهذه المحادثة مقروءة (DEC90).
     x-spec-ids: [API056, FR64, BR31, DEC13, TC39]
     x-access: participant
     security:

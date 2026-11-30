@@ -1375,7 +1375,7 @@ ConversationCapabilities:
 
 ConversationSummary:
   type: object
-  required: [id, role, context, other_party, other_party_available, last_seq, unread_count, last_activity_at]
+  required: [id, role, context, other_party, other_party_available, last_message_preview, last_message_mine, last_seq, unread_count, last_activity_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1392,6 +1392,10 @@ ConversationSummary:
         بلا صورة ولا كلية، ولا رابط لملفه (DEC89).
     last_message_preview:
       type: [string, 'null']
+      description: أول 80 محرفاً من آخر رسالة في سطر واحد، أو null بلا رسائل (DEC90).
+    last_message_mine:
+      type: boolean
+      description: آخر رسالة من القارئ نفسه، فتُعرض «أنت:» قبل المعاينة (DEC90).
     last_seq:
       $ref: '#/Seq'
     unread_count:
@@ -1571,7 +1575,10 @@ MessageInput:
   type: object
   additionalProperties: false
   required: [client_message_id]
-  description: نص أو صورة واحدة على الأقل (FR31). صور بغرض chat مربوطة بهذه المحادثة (DEC21).
+  description: >-
+    نص أو صورة واحدة على الأقل (FR31). صور بغرض chat مربوطة بهذه المحادثة (DEC21). النص من 1 إلى
+    2000 محرف بعد NFC وحذف المسافات من الطرفين. client_message_id مفتاح منع التكرار (DEC90). الصور
+    في المهمة 5.3: media_ids غير الفارغة 422 VALIDATION_FAILED الآن.
   anyOf:
     - required: [body]
     - required: [media_ids]

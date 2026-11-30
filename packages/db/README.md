@@ -348,6 +348,23 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **الطرف المخفي (DEC89):** يبقى اسمه، بلا كلية ولا صورة ولا رابط، والإجراءات معطّلة بالسبب `party_unavailable`.
 - **للمهمة 5.2:** الرسالة الأولى ترفع `last_seq`، فتظهر المحادثة في صندوق الطرف الآخر. و`unread_count` و`unread_incoming_total` يُحسبان من الرسائل الواردة بعد `last_read_seq`. **وللمهمة 5.4:** صلاحيات أعمدة مسماة وسياسات بالمساعد نفسه. **وللمهمة 5.7:** فحص الحظر مكانه معلَّم في `app.start_conversation` تحت قفل الزوج.
 
+## الرسائل ومؤشر القراءة (المهمة 5.2، DEC90)
+
+`20261130090000_messages.sql`، وتفاصيله في `plan/task-5.2.md`:
+
+| الكائن | العمل |
+| --- | --- |
+| `public.message` | رسالة أو بطاقة (5.5 و5.6). الترتيب `message_seq` لكل محادثة (`message_conversation_seq`، DEC13)، ورسالة منطقية واحدة لكل مرسل و`client_message_id` (`message_client_message`، DEC14). النص مخزّن مطبّعاً (NFC وحذف المسافات، وCR LF يصير LF) و1-2000 محرف بلا محارف تحكم (`message_body_rules`). `sender_id` فارغ لرسائل النظام فقط، وكل رسالة عضو لها `client_message_id`. لا تتغير بعد الحفظ (المُشغّل `message_immutable`). RLS بلا صلاحية ولا سياسة حتى 5.4 |
+| `app.send_message(conversation, client_message_id, body)` | لـ `souq_web` (API055): العضو النشط، ثم النص (`VALIDATION_FAILED` على `body`)، ثم الطرف (وإلا `NOT_FOUND`). الإعادة بنفس المعرّف ترجع الرسالة بلا عدّ، وبنص مختلف `IDEMPOTENCY_CONFLICT`. ثم الأقفال (صفوف `account_control` بالمعرّف، ثم الزوج، ثم المحادثة `FOR UPDATE`)، والطرف الآخر المخفي `FORBIDDEN`، ومكان فحص الحظر لـ 5.7، وRL07 (`RL07:member_minute` 30، و`RL07:member_day` 2000، و`RL07:conversation_minute` 10)، ثم `last_seq + 1` والرسالة وإشعار `message.new` |
+| `app.mark_conversation_read(conversation, through_seq, mark_all)` | لـ `souq_web` (API056): الأكبر بين المؤشر و`through_seq` (أو `last_seq`)، و`through_seq` بعد `last_seq` `VALIDATION_FAILED`. وبلوغ `last_seq` يجعل إشعارات `message.new` للمحادثة مقروءة |
+| `app.conversation_messages(conversation, after_seq, before_seq, limit)` | لـ `souq_web` (API054): للطرفين فقط، ولا صف لغيرهما. مع `after_seq` التالية تصاعدياً، وإلا السابقة أو الأحدث تنازلياً (الخادم يعرضها تصاعدياً). `client_message_id` لرسائل القارئ فقط |
+| `app.conversation_rows` و`app.my_conversations` و`app.my_conversation_counts` | نسخ جديدة: `unread_count` و`unread_incoming_total` من الرسائل بعد `last_read_seq` بلا رسائل القارئ ولا النظام (BR31)، و`last_message_preview` (أول 80 محرفاً في سطر واحد) و`last_message_mine` (DEC90) |
+| `message.new` | حدث داخل الموقع فقط (القناة `none`، SEC11). واحد لكل محادثة حتى تُقرأ: المفتاح `message.new:<محادثة>:<مؤشر المستلم>` |
+
+- **الخصوصية:** نص الرسالة لا يصل إلى البريد ولا الإشعار (نصه ثابت) ولا السجلات ولا التدقيق. لا `app.audit` للرسائل، ولا خطأ يحمل النص.
+- **للمهمة 5.3:** الصور بنوع `image`، و`media_ids` مرفوضة الآن في الخادم. **وللمهمة 5.4:** صلاحيات أعمدة مسماة وسياسة بـ `rls.is_conversation_participant`، والبث بالرقم والتسلسل فقط. **وللمهمة 5.7:** فحص الحظر مكانه معلَّم في `app.send_message` تحت قفل الزوج.
+- **أداة الاختبار:** `say` و`send` و`mark` في `tests/integration/messages.test.ts`، و`sendThroughApi` في `tests/e2e/messages.spec.ts`. كل اختبار يفرغ عدادات RL06 وRL07 قبله (حد المحادثة 10 في الدقيقة).
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
