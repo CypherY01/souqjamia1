@@ -1375,7 +1375,7 @@ ConversationCapabilities:
 
 ConversationSummary:
   type: object
-  required: [id, role, context, other_party, other_party_available, last_message_preview, last_message_mine, last_seq, unread_count, last_activity_at]
+  required: [id, role, context, other_party, other_party_available, last_message_preview, last_message_mine, last_message_image_count, last_seq, unread_count, last_activity_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1396,6 +1396,12 @@ ConversationSummary:
     last_message_mine:
       type: boolean
       description: آخر رسالة من القارئ نفسه، فتُعرض «أنت:» قبل المعاينة (DEC90).
+    last_message_image_count:
+      type: integer
+      minimum: 0
+      maximum: 3
+      description: >-
+        عدد صور آخر رسالة. رسالة صور بلا نص تُعرض «صورة» أو «صورتان» أو «3 صور» (DEC91).
     last_seq:
       $ref: '#/Seq'
     unread_count:
@@ -1429,8 +1435,9 @@ ConversationDetail:
 
 Attachment:
   type: object
-  required: [media_id, position]
-  description: الوصول للصورة عبر API041 فقط.
+  required: [media_id, position, preview]
+  description: >-
+    صورة خاصة في رسالة (DEC21). المقاس الكبير عبر API041 فقط (DEC91).
   properties:
     media_id:
       $ref: '#/Uuid'
@@ -1438,6 +1445,13 @@ Attachment:
       type: integer
       minimum: 1
       maximum: 3
+    preview:
+      anyOf:
+        - $ref: '#/MediaAccess'
+        - type: 'null'
+      description: >-
+        رابط خاص للمقاس w600 صالح 60 ثانية، يوقّعه الخادم مع القراءة (DEC91)، أو null إن لم تعد
+        الصورة متاحة.
 
 Offer:
   type: object
@@ -1576,9 +1590,9 @@ MessageInput:
   additionalProperties: false
   required: [client_message_id]
   description: >-
-    نص أو صورة واحدة على الأقل (FR31). صور بغرض chat مربوطة بهذه المحادثة (DEC21). النص من 1 إلى
-    2000 محرف بعد NFC وحذف المسافات من الطرفين. client_message_id مفتاح منع التكرار (DEC90). الصور
-    في المهمة 5.3: media_ids غير الفارغة 422 VALIDATION_FAILED الآن.
+    نص أو صورة واحدة على الأقل (FR31). صور بغرض chat مربوطة بهذه المحادثة (DEC21)، والنص معها
+    اختياري (DEC91). النص من 1 إلى 2000 محرف بعد NFC وحذف المسافات من الطرفين. client_message_id
+    مفتاح منع التكرار (DEC90).
   anyOf:
     - required: [body]
     - required: [media_ids]

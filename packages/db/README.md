@@ -362,8 +362,25 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | `message.new` | حدث داخل الموقع فقط (القناة `none`، SEC11). واحد لكل محادثة حتى تُقرأ: المفتاح `message.new:<محادثة>:<مؤشر المستلم>` |
 
 - **الخصوصية:** نص الرسالة لا يصل إلى البريد ولا الإشعار (نصه ثابت) ولا السجلات ولا التدقيق. لا `app.audit` للرسائل، ولا خطأ يحمل النص.
-- **للمهمة 5.3:** الصور بنوع `image`، و`media_ids` مرفوضة الآن في الخادم. **وللمهمة 5.4:** صلاحيات أعمدة مسماة وسياسة بـ `rls.is_conversation_participant`، والبث بالرقم والتسلسل فقط. **وللمهمة 5.7:** فحص الحظر مكانه معلَّم في `app.send_message` تحت قفل الزوج.
+- **الصور في 5.3** (القسم التالي). **وللمهمة 5.4:** صلاحيات أعمدة مسماة وسياسة بـ `rls.is_conversation_participant`، والبث بالرقم والتسلسل فقط. **وللمهمة 5.7:** فحص الحظر مكانه معلَّم في `app.send_message` تحت قفل الزوج.
 - **أداة الاختبار:** `say` و`send` و`mark` في `tests/integration/messages.test.ts`، و`sendThroughApi` في `tests/e2e/messages.spec.ts`. كل اختبار يفرغ عدادات RL06 وRL07 قبله (حد المحادثة 10 في الدقيقة).
+
+## صور المحادثة (المهمة 5.3، DEC91)
+
+`20261130150000_chat_images.sql`، وتفاصيله في `plan/task-5.3.md`:
+
+| الكائن | العمل |
+| --- | --- |
+| `public.message_attachment` | صور رسالة `image` بترتيبها (1 إلى 3، المفتاح `(message_id, position)`)، والصورة في رسالة واحدة فقط (`message_attachment_media_once`). المُشغّل `message_attachment_binding` يرفض صورة ليست صورة محادثة للمرسل نفسه في نفس المحادثة (TC41، TC75)، و`message_images_required` المؤجَّل يرفض رسالة `image` بلا صور عند الالتزام. لا تتغير بعد الحفظ. RLS بلا صلاحية ولا سياسة حتى 5.4 |
+| `app.authorize_upload` | نسخة جديدة: الغرض `chat` يلزمه `context_id` لمحادثة يشارك فيها العضو (وإلا `context_id`/`not_found`)، والطرف الآخر المخفي `FORBIDDEN`. ومكان فحص الحظر لـ 5.7 معلَّم |
+| `app.send_message(conversation, client_message_id, body, media_ids)` | نسخة بمعامل رابع: حتى 3 صور بلا تكرار، والنص معها اختياري. الصور مقفلة بترتيب المعرّف بعد المحادثة، ثم `MEDIA_INVALID` أو `MEDIA_NOT_READY` على `media_ids.<الترتيب>`، ثم الرسالة `image` وصورها و`expires_at = null` على كل صورة. الإعادة تقارن النص والصور بترتيبها |
+| `app.conversation_attachments(conversation, message_ids)` | لـ `souq_web` (API054 والصفحة): صور الرسائل ومفتاح w600 الخاص (null إن حُذفت)، للطرفين فقط. الخادم يوقّع الروابط 60 ثانية بعد المعاملة |
+| `app.chat_media_access(media, conversation)` | لـ `souq_web` (API041): مفتاح w1200 الخاص لصورة مرسلة في رسالة من نفس المحادثة، للطرفين فقط، ولا صف لغيرهما |
+| `app.conversation_rows` و`app.my_conversations` | نسخ جديدة بعمود `last_message_image_count` (DEC91) |
+
+- **خاصة دائماً:** لا مهمة تنسخ صورة محادثة إلى `media-public`، ولا رابط عام لها. الطرف الثالث والمشرف نفس 404. أدلة البلاغ في 7.2 (DEC43، DEC60).
+- **الحفظ:** الصورة المرسلة `expires_at` فيها null، فلا يحذفها `media.cleanup`. تبقى مع المحادثة حتى RET04 (المهمة 8.1)، ولو حُذف حساب المرسل (DEC91). وغير المرسلة تُحذف بعد 24 ساعة (RET01).
+- **أداة الاختبار:** `chatImage` في `tests/integration/chat-images.test.ts` (رفع حقيقي ومعالجة العامل)، و`addImages` في `tests/e2e/chat-images.spec.ts`. كل اختبار يفرغ عدادات RL06 وRL07 وRL09.
 
 ## schema `rls`
 

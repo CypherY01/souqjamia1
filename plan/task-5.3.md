@@ -157,3 +157,22 @@
 
 - **البنود أ إلى و معتمدة كما اقتُرحت،** ومعها **DEC91** في آخر `docs/addendum-v3.1.md`.
 - **الطريق:** التنفيذ على `phase1/task-5.3-chat-images`، ثم الرفع، ثم CI أخضر بالمهام الخمس، ثم التقرير وخمس خطوات مراجعة محلية. لا دمج قبل اعتماد صريح.
+
+## التنفيذ
+
+### ما بُني
+
+- **الهجرة** `20261130150000_chat_images.sql`: جدول `message_attachment` بقيوده ومُشغّلاته، ونسخ جديدة من `app.authorize_upload` و`app.send_message` (معامل رابع) و`app.conversation_rows` و`app.my_conversations`، والقراءتان الجديدتان `app.conversation_attachments` و`app.chat_media_access` (مسجّلتان في `read-matrix.ts`).
+- **المجال:** `MESSAGE_MAX_IMAGES` و`parseMessageInput`.
+- **الخادم:** `signPrivateMany` في `lib/media/storage.ts`، وصور الرسائل وتوقيعها بعد المعاملة في `lib/conversations/messages.ts` (`MessagesContext`، `signPage`)، وAPI041 في `lib/media/access.ts` ومساره `app/api/media/[id]/access/route.ts`، و`UploadTarget` في `lib/client/upload.ts`.
+- **الواجهة:** `useChatImages` و`ChatImagePicker` و`MessageImages` و`imageCountText`، وتعديل `MessageThread` و`ConversationList`، وحالات المعرض.
+- **الاختبارات:** `tests/integration/chat-images.test.ts` (16)، وتحديث `messages.test.ts`، و`tests/e2e/chat-images.spec.ts` (5)، ووحدة `conversations.test.ts` و`upload-client.test.ts`.
+- **الوثائق:** العقد 0.5.15 (البنود 72 إلى 76 في `contracts/README.md`)، و`packages/db/README.md`، و`plan/screens.md`، و`CLAUDE.md`، و`ops/runbooks/local-dev.md`.
+
+### اختلافات عن الخطة
+
+1. **`message_attachment` بلا سياسة قراءة للمتصفح** الآن، مثل `message`: لا صلاحية ولا سياسة حتى 5.4 (Realtime)، لأن كل القراءات عبر دوال الخادم.
+2. **حد الصور الثلاث** يُختبر في التكامل (أربع صور مرفوضة) وفي الوحدة، لا بمقارنة نص الهجرة.
+3. **`Attachment.preview` حقل جديد في العقد:** رابط w600 الموقّع يخرج في رد API054 أيضاً، لا في الصفحة فقط، حتى تعرض الرسائل التي يجلبها «تحديث» صورها (تطبيق البند ب).
+4. **حقل النص اختياري عند وجود صورة** (`optional`، فيظهر «(اختياري)» بجانبه): الحقل الإلزامي كان يمنع المتصفح من إرسال رسالة صور بلا نص. كشفه أول تشغيل لـ E2E في CI.
+5. **إغلاق نافذة الصورة الكبيرة بزر عادي** لا بنموذج `method="dialog"`: النافذة لا تُفتح إلا بـ JavaScript، واختبار النماذج يسمح بنموذج `dialog` في `Dialog.tsx` وحده.
