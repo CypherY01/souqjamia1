@@ -51,7 +51,8 @@ export type Rule =
   | "read_function_whole_row"
   | "read_function_unregistered"
   | "read_function_untested"
-  | "read_matrix_stale";
+  | "read_matrix_stale"
+  | "realtime_role";
 
 export interface Violation {
   rule: Rule;
@@ -633,6 +634,87 @@ async function readFunctionRules(client: pg.ClientBase, out: Violation[]): Promi
 }
 
 /** Every SEC02 / DEC36 violation in the current database, in a stable order. */
+/**
+ * Task 5.4 (DEC92): souq_realtime, the role of the Realtime token (API120). Realtime switches to
+ * it to check a join; nothing logs in as it. It may run app.realtime_topic_allowed(text) and read
+ * realtime.messages through its policy, and nothing else in our schemas.
+ */
+export const REALTIME_ROLE = "souq_realtime";
+const REALTIME_FUNCTIONS: readonly string[] = ["app.realtime_topic_allowed(text)"];
+
+async function realtimeRoleRules(client: pg.ClientBase, out: Violation[]): Promise<void> {
+  const role = (
+    await rows<{
+      login: boolean;
+      super: boolean;
+      bypassrls: boolean;
+      createrole: boolean;
+      createdb: boolean;
+      replication: boolean;
+    }>(
+      client,
+      `select rolcanlogin as login, rolsuper as super, rolbypassrls as bypassrls,
+              rolcreaterole as createrole, rolcreatedb as createdb, rolreplication as replication
+         from pg_catalog.pg_roles where rolname = $1`,
+      [REALTIME_ROLE],
+    )
+  )[0];
+  if (role === undefined) {
+    out.push({ rule: "realtime_role", object: REALTIME_ROLE, detail: "role does not exist" });
+    return;
+  }
+  for (const [name, on] of Object.entries(role)) {
+    if (on) out.push({ rule: "realtime_role", object: REALTIME_ROLE, detail: name.toUpperCase() });
+  }
+  const findings = await rows<{ object: string; detail: string }>(
+    client,
+    `select r.rolname as object, 'member of ' || r.rolname as detail
+       from pg_catalog.pg_auth_members am
+       join pg_catalog.pg_roles r on r.oid = am.roleid
+       join pg_catalog.pg_roles m on m.oid = am.member
+      where m.rolname = $1
+     union all
+     select n.nspname || '.' || c.relname, 'table privilege'
+       from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = any($2) and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+        and (pg_catalog.has_any_column_privilege($1, c.oid, 'SELECT')
+             or pg_catalog.has_any_column_privilege($1, c.oid, 'INSERT')
+             or pg_catalog.has_any_column_privilege($1, c.oid, 'UPDATE')
+             or pg_catalog.has_table_privilege($1, c.oid, 'DELETE'))
+     union all
+     select n.nspname || '.' || p.proname || '(' || pg_catalog.oidvectortypes(p.proargtypes) || ')',
+            'execute'
+       from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = any($2)
+        and not exists (select 1 from pg_catalog.pg_depend d
+                         where d.classid = 'pg_catalog.pg_proc'::regclass
+                           and d.objid = p.oid and d.deptype = 'e')
+        and pg_catalog.has_function_privilege($1, p.oid, 'EXECUTE')
+     union all
+     select n.nspname, 'CREATE'
+       from pg_catalog.pg_namespace n
+      where n.nspname = any($2) and pg_catalog.has_schema_privilege($1, n.oid, 'CREATE')
+     union all
+     select n.nspname, 'USAGE'
+       from pg_catalog.pg_namespace n
+      where n.nspname = 'rls' and pg_catalog.has_schema_privilege($1, n.oid, 'USAGE')`,
+    [REALTIME_ROLE, schemas],
+  );
+  for (const f of findings) {
+    if (f.detail === "execute" && REALTIME_FUNCTIONS.includes(f.object)) continue;
+    out.push({ rule: "realtime_role", object: f.object, detail: f.detail });
+  }
+  const owned = await rows<{ n: string }>(
+    client,
+    `select count(*)::text as n from pg_catalog.pg_class where relowner = $1::regrole
+      union all select count(*)::text from pg_catalog.pg_proc where proowner = $1::regrole`,
+    [REALTIME_ROLE],
+  );
+  if (owned.some((o) => o.n !== "0")) {
+    out.push({ rule: "realtime_role", object: REALTIME_ROLE, detail: "owns objects" });
+  }
+}
+
 export async function securityViolations(client: pg.ClientBase): Promise<Violation[]> {
   const out: Violation[] = [];
   // Only roles that exist: a missing server role is reported by serverRoleRules.
@@ -650,5 +732,6 @@ export async function securityViolations(client: pg.ClientBase): Promise<Violati
   await ownerRules(client, out);
   await defaultPrivilegeRules(client, callers, out);
   await readFunctionRules(client, out);
+  await realtimeRoleRules(client, out);
   return out;
 }

@@ -108,6 +108,11 @@ describe("SEC02 and DEC36: comprehensive security check", () => {
       );
       await plant("grant execute on function app.planted_read_row() to souq_web");
       await plant("drop function app.active_colleges()");
+      // Task 5.4 (DEC92): souq_realtime runs the join check only.
+      await plant(
+        "grant execute on function app.realtime_notify(text, text, jsonb) to souq_realtime",
+      );
+      await plant("grant select on public.category to souq_realtime");
       return securityViolations(client);
     });
 
@@ -138,6 +143,10 @@ describe("SEC02 and DEC36: comprehensive security check", () => {
     expect(has(violations, "server_function_outside_app", "public.planted_server()")).toBe(true);
     expect(has(violations, "rls_function_definer", "rls.planted_definer()")).toBe(true);
     expect(has(violations, "rls_function_volatile", "rls.planted_volatile()")).toBe(true);
+    expect(
+      has(violations, "realtime_role", "app.realtime_notify(text, text, jsonb)", "execute"),
+    ).toBe(true);
+    expect(has(violations, "realtime_role", "public.category", "table privilege")).toBe(true);
     expect(has(violations, "schema_privilege", "rls", "souq_web USAGE")).toBe(true);
     expect(has(violations, "time_source", "app.planted_clock()")).toBe(true);
     expect(has(violations, "time_source", "app.planted_default.at")).toBe(true);
@@ -197,6 +206,7 @@ describe("SEC02 and DEC36: comprehensive security check", () => {
       "read_function_whole_row",
       "read_function_unregistered",
       "read_matrix_stale",
+      "realtime_role",
     ];
     expect([...fired].sort()).toEqual([...expected].sort());
   });
