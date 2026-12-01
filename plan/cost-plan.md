@@ -58,6 +58,9 @@
     1. الموقع والعامل يبدآن (سجلا التشغيل بلا `env.captcha_unverified` ولا `worker.captcha_unverified`).
     2. دخول وتسجيل حقيقيان من المتصفح بالأداة الحقيقية ينجحان.
     3. طلب دخول إلى Supabase Auth بلا رمز، ثم برمز غير صالح، يُرفضان كلاهما بـ `captcha_failed`. الرفض الثاني لا يُرى محلياً لأن المفتاح السري التجريبي يقبل أي رمز (`plan/task-4.0.md`).
+- **إعدادات المهمة 5.4 للبيئة المستضافة (DEC92، شرط المالك عند اعتمادها):**
+  - **القنوات العامة لـ Realtime مطفأة** من لوحة Supabase (إعدادات Realtime: السماح بالوصول العام مطفأ)، كما يفعل `pnpm db:realtime-private` محلياً. **ويُفحص على المشروع المستضاف:** اشتراك بالمفتاح العام في قناة غير خاصة (مثل `public-test`) يُرفض بـ `PrivateOnly`، كما في اختبار «DEC92 item f: public channels are refused» في `tests/integration/realtime.test.ts`.
+  - **`SUPABASE_JWT_SECRET`** للموقع وحده: السر أو مفتاح التوقيع الذي يقبله Realtime في المشروع المستضاف. ويُفحص أن رمز API120 ينضم لقناة العضو، وأن `/auth/v1/user` و`/rest/v1/` يرفضانه (`ops/runbooks/secrets.md`).
 
 ## المرحلة 2 — الإطلاق العام
 
