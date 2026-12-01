@@ -135,11 +135,15 @@ jobs:
       # The test servers run with APP_ENV=test, and tests/e2e/global-setup.ts refuses a stack that
       # still verifies. The integration job keeps the check and tests DEC52 against it.
       # Task 4.1: Storage runs too, for the uploads of /dev/upload (imgproxy is never started: image
-      # transformation is off, and the worker makes the variants).
+      # transformation is off, and the worker makes the variants). Task 5.4: Realtime runs too
+      # (DEC92), with private channels only.
       - name: Start local Supabase (without the Turnstile check)
-        run: pnpm --filter @souq/db exec supabase start -x studio,postgres-meta,realtime,imgproxy
+        run: pnpm --filter @souq/db exec supabase start -x studio,postgres-meta,imgproxy
         env:
           SUPABASE_AUTH_CAPTCHA_ENABLED: "false"
+
+      - name: Realtime private channels only
+        run: pnpm db:realtime-private
 
       - name: Local environment for the test servers
         run: pnpm env:local
@@ -202,10 +206,14 @@ jobs:
 
       # The Supabase CLI pinned in packages/db applies the migrations on start. Only the
       # services the tests use run: Postgres, Auth, PostgREST, Kong, Mailpit and, from task 4.1,
-      # Storage (the media buckets and uploads). Realtime joins with task 5.4. imgproxy is never
-      # started: image transformation is off, and the worker makes the variants.
+      # Storage (the media buckets and uploads) and, from task 5.4, Realtime (DEC92, private
+      # channels only). imgproxy is never started: image transformation is off, and the worker
+      # makes the variants.
       - name: Start local Supabase
-        run: pnpm --filter @souq/db exec supabase start -x studio,postgres-meta,realtime,imgproxy
+        run: pnpm --filter @souq/db exec supabase start -x studio,postgres-meta,imgproxy
+
+      - name: Realtime private channels only
+        run: pnpm db:realtime-private
 
       # The CLI pulls by tag; the digests are pinned in packages/db/supabase/images.lock.json.
       - name: Supabase images match their pinned digests

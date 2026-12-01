@@ -8,6 +8,7 @@
 // config.toml is never edited: the Supabase CLI reads SUPABASE_AUTH_CAPTCHA_ENABLED at start.
 import { spawnSync } from "node:child_process";
 import { DB_DIR, localCaptchaCheck, readLocalStack, supabaseCli } from "./local-supabase.ts";
+import { privateOnly } from "./realtime-private.ts";
 
 const e2e = process.argv.includes("--e2e");
 
@@ -26,6 +27,8 @@ else delete env.SUPABASE_AUTH_CAPTCHA_ENABLED;
 
 run(["stop"], process.env);
 run(["start"], env);
+// Task 5.4 (DEC92): Realtime writes its tenant row again at start; private channels only.
+privateOnly();
 
 const check = await localCaptchaCheck(readLocalStack());
 const expected = e2e ? "off" : "on";
