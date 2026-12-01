@@ -322,7 +322,8 @@ test("FR31 without the app's scripts the messages show, with «رسائل أقد
   await expect(bubble(page, "رسالة قديمة 3", true)).toBeVisible();
   await expect(page.getByText("رسائل جديدة", { exact: true })).toBeVisible();
   // SubmitButton before hydration: «أرسل» with «جارٍ التحميل» for screen readers (task 4.0).
-  await expect(page.getByRole("button", { name: /^أرسل/ })).toBeDisabled();
+  // Task 5.5: «أرسل عرض سعر» also waits; this is the message box's button.
+  await expect(page.getByRole("button", { name: /^أرسل(?! عرض سعر)/ })).toBeDisabled();
   await page.getByRole("link", { name: "رسائل أقدم" }).click();
   await expect(page).toHaveURL(new RegExp(`/messages/${id}\\?before=3$`));
   await expect(bubble(page, "رسالة قديمة 1", true)).toBeVisible();
