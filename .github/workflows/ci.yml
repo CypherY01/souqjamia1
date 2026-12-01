@@ -137,8 +137,10 @@ jobs:
       # Task 4.1: Storage runs too, for the uploads of /dev/upload (imgproxy is never started: image
       # transformation is off, and the worker makes the variants). Task 5.4: Realtime runs too
       # (DEC92), with private channels only.
+      # Task 5.5 (item 0): one retry after supabase stop, and a diagnosis without secrets in the
+      # run summary when an attempt fails (scripts/ci-start-supabase.sh).
       - name: Start local Supabase (without the Turnstile check)
-        run: pnpm --filter @souq/db exec supabase start -x studio,postgres-meta,imgproxy
+        run: bash scripts/ci-start-supabase.sh
         env:
           SUPABASE_AUTH_CAPTCHA_ENABLED: "false"
 
@@ -209,8 +211,10 @@ jobs:
       # Storage (the media buckets and uploads) and, from task 5.4, Realtime (DEC92, private
       # channels only). imgproxy is never started: image transformation is off, and the worker
       # makes the variants.
+      # Task 5.5 (item 0): one retry after supabase stop, and a diagnosis without secrets in the
+      # run summary when an attempt fails (scripts/ci-start-supabase.sh).
       - name: Start local Supabase
-        run: pnpm --filter @souq/db exec supabase start -x studio,postgres-meta,imgproxy
+        run: bash scripts/ci-start-supabase.sh
 
       - name: Realtime private channels only
         run: pnpm db:realtime-private
