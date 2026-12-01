@@ -221,7 +221,33 @@
 ## متابعة
 
 - **5.6:** اللقاءات تشارك RL08، وتستعمل نفس ترتيب الأقفال ونفس نمط الانتهاء.
-- **5.7:** الحظر يلغي العروض المعلّقة `blocked` بـ `app.cancel_pending_offers`، ويفحص الحظر في مواضع BR30 المعلّمة في `app.send_offer` و`app.decide_offer`.
+- **5.7:** الحظر يلغي العروض المعلّقة `blocked` بـ `app.cancel_offer_rows`، ويفحص الحظر في مواضع BR30 المعلّمة في `app.send_offer` و`app.decide_offer`.
 - **6.1:** الصفقة مستقلة عن العرض المقبول (FR36). هل تُقترح قيمة الصفقة من آخر عرض مقبول؟ يُقرر في 6.1.
-- **7.4 و7.5:** الإيقاف يستدعي `app.cancel_pending_for_account`، والإخفاء يستدعي `app.cancel_pending_offers` بـ `context_closed`.
+- **7.4 و7.5:** الإيقاف يستدعي `app.cancel_pending_for_account`. والإخفاء (`moderation_hidden_at`) يلغي العروض بـ `context_closed` تلقائياً من المُشغّل (الاختلاف 1).
 - **8.1 (RET04):** العروض تتبع رسائلها في الاحتفاظ.
+
+## التنفيذ (1 ديسمبر 2026)
+
+الفرع `phase1/task-5.5-offers`. أول commit مستقل هو البند 0 (CI)، ثم DEC93 في الملحق، ثم التنفيذ.
+
+### ما بُني
+
+- **البند 0:** `scripts/ci-start-supabase.sh` في وظيفة التكامل وجزأي E2E: محاولة ثانية واحدة بعد `supabase stop --no-backup`، وتشخيص في `$GITHUB_STEP_SUMMARY` عند أي فشل حتى لو نجحت الإعادة، مع `::warning::`. جُرّب محلياً بنسخة تحاكي فشل المحاولة الأولى: الملخص بلا أي مفتاح.
+- **القاعدة:** `20261201120000_offers.sql` (تفاصيله في `packages/db/README.md`، قسم عروض السعر).
+- **المجال:** `packages/domain/src/offers.ts` (`parseOfferAmount` و`offerAmountError` و`offerStatusAt` و`allowedOfferActions`)، و`pending_offer_exists` في `conversationCapabilities`، والأحداث الستة في `NOTIFICATION_EVENTS`.
+- **الخادم:** `lib/offers/offers.ts` والمسارات الثلاثة، وبطاقات العروض في API054، و`has_pending_offer` في API053، و`last_message_offer_amount` في API052.
+- **الواجهة:** `OfferDialog` و`OfferCard` في المحادثة، و`/account/offers` ورابطها في `/account`، وتنبيه BR41 في تعديل الإعلان وDEC46 في تعديل الطلب، ومعاينة «عرض سعر: 350 ريال»، وكل الحالات في `/dev/ui`.
+- **العامل:** `offer.expire` كل 15 دقيقة.
+- **العقد:** حُذف `Idempotency-Key` من API057 (DEC93 د)، وأُضيف `last_message_offer_amount` إلى `ConversationSummary` (DEC93 ح)، وحُدّث «ما بُني ومتى» في `contracts/realtime.md`.
+- **الاختبارات:** `tests/integration/offers.test.ts` (30 اختباراً: TC14 وTC15 وTC43 وTC44 وTC45 وTC73 وBR41 وDEC46 وDEC39 وRL08 والإشعارات، والقراءات الثلاث مسجّلة في `read-matrix.ts`)، و`tests/unit/offers.test.ts`، و`tests/e2e/offers.spec.ts`.
+
+### اختلافات عن الخطة (للمالك)
+
+1. **الإلغاء من مُشغّلات لا من نسخ جديدة للدوال الأربع.** مُشغّلان بعد التحديث على `listing` و`wanted_request` (السعر، والتفاوض، والميزانية، والحالة، والإخفاء) يلغيان العروض المعلّقة تحت قفل صف السياق نفسه. نفس السلوك ونفس ترتيب الأقفال، لكنه يغطي كل طريق يغيّر هذه الأعمدة: API035 وAPI036 وAPI046 وAPI047 ومهمة `wanted.expire` وإخفاء 7.5 لاحقاً، بلا نسخ مئات الأسطر من دوال مدموجة. والدالة الداخلية اسمها `app.cancel_offer_rows` لا `app.cancel_pending_offers`.
+2. **التشخيص في البند 0 قائمة سماح لا حذف أسطر:** من `supabase status -o json` تُكتب حقول `*_URL` فقط بلا `DB_URL`، بدل حذف الأسطر التي فيها key أو secret أو jwt. أضمن، لأن أي حقل جديد لا يظهر إلا إن كان عنواناً.
+3. **نص `offer.cancelled` واحد ثابت:** «أُلغي عرض سعر في إحدى محادثاتك. افتح المحادثة لترى السبب.»، لأن الإشعار لا يحمل السبب. السبب يظهر بكلمات ثابتة على البطاقة.
+4. **إشعارات العروض سياقها المحادثة** (`context_type = conversation`)، فوجهتها المحادثة نفسها كما في `message.new`.
+5. **إعادة API058 بنفس المفتاح** ترجع العرض كما هو الآن، لا نسخة محفوظة من وقت القرار.
+6. **التصفية في «عروضي» روابط لا نموذج،** فتعمل بلا JavaScript ولا تضيف نموذج GET جديداً.
+7. **تحديث بطاقة السياق والقدرات** عند `offer.changed` و`context.changed` بـ `router.refresh()` لجزء الصفحة من الخادم، وتحديث بطاقات العروض بقراءة آخر صفحة رسائل.
+8. **`CONTEXT_CLOSED` يرجع 422** حسب جدول الأخطاء الموجود، و`STATE_CONFLICT` يرجع 409.
