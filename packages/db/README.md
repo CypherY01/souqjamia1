@@ -382,6 +382,23 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **الحفظ:** الصورة المرسلة `expires_at` فيها null، فلا يحذفها `media.cleanup`. تبقى مع المحادثة حتى RET04 (المهمة 8.1)، ولو حُذف حساب المرسل (DEC91). وغير المرسلة تُحذف بعد 24 ساعة (RET01).
 - **أداة الاختبار:** `chatImage` في `tests/integration/chat-images.test.ts` (رفع حقيقي ومعالجة العامل)، و`addImages` في `tests/e2e/chat-images.spec.ts`. كل اختبار يفرغ عدادات RL06 وRL07 وRL09.
 
+## التحديث الفوري (المهمة 5.4، DEC92)
+
+`20261201090000_realtime.sql`، وتفاصيله في `plan/task-5.4.md` و`contracts/realtime.md`:
+
+| الكائن | العمل |
+| --- | --- |
+| الدور `souq_realtime` | دور رمز Realtime (API120). NOLOGIN، ولا يملك شيئاً، ولا صلاحية له في `public` و`app` و`rls` إلا تنفيذ `app.realtime_topic_allowed`. يقرأ `realtime.messages` عبر سياستها فقط. PostgREST لا يستطيع التحول إليه. يفحصه `realtimeRoleRules` في `tests/integration/_harness/security.ts` |
+| `app.realtime_topic_allowed(topic)` | شرط الانضمام: `conversation:{id}` لطرف والطرف الآخر غير مخفي، و`user:{id}` لصاحبه، وفي الحالتين شروط `app.assert_active_member()` بلا `amr` (جلسة الرمز في `auth.sessions`، ولا حذف ولا إيقاف ولا حظر، والبريد مؤكد، والشروط مقرّة). مكان فحص الحظر لـ 5.7 معلَّم. `sub` في الرمز `realtime:{id}` لا المعرّف وحده |
+| السياسة `realtime_private_read` | SELECT على `realtime.messages` لـ `souq_realtime` بتلك الدالة. لا سياسة كتابة: لا بث ولا Presence من المتصفح |
+| `app.realtime_notify(topic, type, fields)` | بث خاص بلا محتوى بـ `realtime.send` في نفس المعاملة، فالمعاملة الملغاة لا تبث (TC40)، وفشل البث لا يُفشل الكتابة. بلا صلاحية: تستدعيها المُشغّلات فقط |
+| المُشغّلات | `message_realtime` (رسالة جديدة: `message.created` و`inbox.changed`)، و`conversation_member_read_realtime` (تقدم المؤشر: `read.changed`)، و`notification_realtime` و`notification_read_realtime` (`notifications.changed`) |
+| `app.realtime_token_grant()` | لـ `souq_web` (API120): `app.assert_active_member()` ثم 120 رمزاً في الساعة لكل جلسة (`DEC92:session_hour`، حد نجاح) |
+
+- **مهمة جديدة تبث حدثاً** (5.5، 5.6، 6.1): مُشغّل أو استدعاء لـ `app.realtime_notify` في نفس المعاملة، بأسماء حقول العقد فقط، ولا نص ولا اسم ولا مبلغ ولا رابط.
+- **القنوات العامة مطفأة:** `pnpm db:realtime-private` بعد كل تشغيل (Realtime يعيد كتابة إعداده عند البدء)، و`pnpm db:start` و`db:restart` و`db:e2e` يشغّلونه.
+- **أداة الاختبار:** `listen` في `tests/integration/realtime.test.ts` (اشتراك حقيقي بـ realtime، ورمز يُجدَّد من دالة `accessToken` كالمتصفح). رمزان بنفس الثانية والمطالبات متطابقان، فلا ترسل المكتبة الثاني.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
