@@ -59,3 +59,30 @@ unreadCount:
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':
         $ref: '../components/responses.yaml#/Forbidden'
+
+realtimeToken:
+  post:
+    operationId: api120IssueRealtimeToken
+    tags: [notifications]
+    summary: رمز التحديث الفوري لقنوات Realtime الخاصة
+    description: >-
+      رمز صالح دقيقتين لعضو نشط، بدور Postgres اسمه souq_realtime لا يصلح إلا للانضمام لقنواتنا
+      الخاصة في Supabase Realtime (DEC92، contracts/realtime.md): PostgREST وStorage وAuth
+      وواجهتنا ترفضه. فيه sub وsession_id فقط، وسياسة القناة تفحص الجلسة والحساب عند كل انضمام
+      وتجديد. المتصفح يحفظه في الذاكرة فقط ويجدده قبل انتهائه بـ 30 ثانية، ولا يُسجَّل أبداً. 120
+      رمزاً في الساعة لكل جلسة.
+    x-spec-ids: [API120, FR40, FR41, DEC92]
+    x-access: member
+    x-rate-limit: [DEC92]
+    security:
+      - sessionCookie: []
+        csrfToken: []
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/RealtimeTokenOk'
+      '401':
+        $ref: '../components/responses.yaml#/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/TooManyRequests'

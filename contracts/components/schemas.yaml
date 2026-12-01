@@ -2383,3 +2383,19 @@ Readiness:
       type: object
       additionalProperties:
         type: boolean
+
+RealtimeToken:
+  type: object
+  additionalProperties: false
+  required: [token, expires_at, user_id]
+  properties:
+    token:
+      type: string
+      description: JWT بدور souq_realtime، صالح دقيقتين، لقنوات Realtime الخاصة فقط (DEC92).
+    expires_at:
+      type: string
+      format: date-time
+    user_id:
+      type: string
+      format: uuid
+      description: عضو الرمز، لاسم قناته user:{user_id}.

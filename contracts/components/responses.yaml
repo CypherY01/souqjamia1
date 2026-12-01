@@ -840,3 +840,14 @@ NotReady:
     application/json:
       schema:
         $ref: 'schemas.yaml#/Readiness'
+
+RealtimeTokenOk:
+  description: رمز Realtime ووقت انتهائه (DEC92). لا يُخزَّن خارج ذاكرة الصفحة.
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [data]
+        properties:
+          data:
+            $ref: 'schemas.yaml#/RealtimeToken'
