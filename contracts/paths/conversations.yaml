@@ -202,8 +202,10 @@ offersCreate:
     summary: إرسال عرض سعر
     description: >-
       للمشتري في سياق نشط بسعر موجب قابل للتفاوض أو ميزانية طلب موجبة (FR33). عرض معلّق واحد
-      لكل محادثة كقيد في القاعدة (BR33)، وينتهي بعد 72 ساعة.
-    x-spec-ids: [API057, FR33, FR34, FR42, BR09, BR30, BR33, DEC15, TC14, TC43, TC73]
+      لكل محادثة كقيد في القاعدة (BR33)، وينتهي بعد 72 ساعة. client_message_id هو مفتاح منع التكرار، بلا
+      Idempotency-Key (DEC93): نفس المعرّف بنفس المبلغ يرجع نفس العرض 200 بلا عدّ في RL08، وبمبلغ مختلف
+      409 IDEMPOTENCY_CONFLICT. الموقع لا يستقبل أي دفع: العرض اتفاق على السعر فقط (DEC93).
+    x-spec-ids: [API057, FR33, FR34, FR42, BR09, BR30, BR33, DEC15, DEC93, TC14, TC43, TC73]
     x-access: participant
     x-rate-limit: [RL08]
     security:
@@ -211,7 +213,6 @@ offersCreate:
         csrfToken: []
     parameters:
       - $ref: '../components/parameters.yaml#/Id'
-      - $ref: '../components/parameters.yaml#/IdempotencyKey'
     requestBody:
       required: true
       content:
@@ -246,7 +247,7 @@ offer:
     description: >-
       البائع المستلم وحده يقبل أو يرفض، والمرسل يسحب قبل القرار. القبول اتفاق مبدئي ولا يحجز الغرض
       (FR36). التعارض أو الانتهاء يرجع 409 (TC15، TC44).
-    x-spec-ids: [API058, FR35, FR36, FR65, BR12, BR13, TC15, TC44, TC45]
+    x-spec-ids: [API058, FR35, FR36, FR65, BR12, BR13, DEC93, TC15, TC44, TC45]
     x-access: participant
     security:
       - sessionCookie: []

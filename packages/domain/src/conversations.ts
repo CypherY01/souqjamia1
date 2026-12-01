@@ -85,7 +85,8 @@ export type ConversationDisabledReason =
   | "not_seller"
   | "free_item"
   | "not_negotiable"
-  | "no_budget";
+  | "no_budget"
+  | "pending_offer_exists";
 
 export interface ConversationCapabilityInput {
   role: ConversationRole;
@@ -99,6 +100,8 @@ export interface ConversationCapabilityInput {
   isNegotiable: boolean | null;
   /** The request's current budget, or null (no stated budget, or a listing). */
   budgetMinor: number | null;
+  /** BR33 (task 5.5): a pending offer, not past its end, is in the conversation. */
+  pendingOffer?: boolean;
 }
 
 /** contracts ConversationCapabilities. */
@@ -127,13 +130,17 @@ function offerReason(input: ConversationCapabilityInput): ConversationDisabledRe
   return null;
 }
 
+function pendingReason(input: ConversationCapabilityInput): ConversationDisabledReason | null {
+  return input.pendingOffer === true ? "pending_offer_exists" : null;
+}
+
 /**
  * What the reader may do in a conversation now (owner item c: every rule known today; the
  * buttons come with their tasks 5.2, 5.5, 5.6 and 6.1). The first reason wins, in this order:
  *  - message: the other party hidden (DEC89 party_unavailable; API055 refuses with FORBIDDEN,
  *    DEC90). A closed context keeps text open (DEC11). Blocks join in task 5.7.
  *  - offer (FR33): a hidden party, a closed context, then the contextual buyer only, with a
- *    positive negotiable price or a positive stated budget.
+ *    positive negotiable price or a positive stated budget, and no pending offer (BR33, 5.5).
  *  - meetup: a hidden party, then an open context.
  *  - deal: a hidden party, the seller only, then an open context (task 6.1 adds its rules).
  */
@@ -145,7 +152,7 @@ export function conversationCapabilities(
   const closed = input.contextOpen ? null : "context_closed";
 
   const message = party;
-  const offer = party ?? closed ?? offerReason(input);
+  const offer = party ?? closed ?? offerReason(input) ?? pendingReason(input);
   const meetup = party ?? closed;
   const deal = party ?? (input.role === "seller" ? null : "not_seller") ?? closed;
 

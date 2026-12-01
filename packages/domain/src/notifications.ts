@@ -35,6 +35,13 @@ export const NOTIFICATION_EVENTS = {
   "wanted.expired": { context: "wanted", email: "none" },
   // Task 5.2 (SEC11, DEC90): a new message, in-app only, one per conversation until read.
   "message.new": { context: "conversation", email: "none" },
+  // Task 5.5 (DEC93 b): offers, with the conversation as destination; fixed text, no amount.
+  "offer.received": { context: "conversation", email: "offers" },
+  "offer.accepted": { context: "conversation", email: "offers" },
+  "offer.rejected": { context: "conversation", email: "offers" },
+  "offer.cancelled": { context: "conversation", email: "offers" },
+  "offer.withdrawn": { context: "conversation", email: "none" },
+  "offer.expired": { context: "conversation", email: "none" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

@@ -23,6 +23,8 @@ import media from "./ar/media.json" with { type: "json" };
 import myListings from "./ar/my-listings.json" with { type: "json" };
 // Task 3.8: the notifications page, the in-app text of each event, and the email preferences.
 import notifications from "./ar/notifications.json" with { type: "json" };
+// Task 5.5: price offers (the dialog, the card, the payment notices of DEC93 g, /account/offers).
+import offers from "./ar/offers.json" with { type: "json" };
 // Task 4.7: the public profile, the member summary and the avatar section of /account/profile.
 import profile from "./ar/profile.json" with { type: "json" };
 // Task 4.2: the publication wizard (/sell).
@@ -47,6 +49,7 @@ export const messages = {
   media,
   myListings,
   notifications,
+  offers,
   profile,
   sell,
   ui,

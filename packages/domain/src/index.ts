@@ -27,6 +27,20 @@ export {
 } from "./conversations.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
+  allowedOfferActions,
+  OFFER_LIFETIME_HOURS,
+  OFFER_MAX_MINOR,
+  OFFER_MIN_MINOR,
+  OFFER_RATE_CONVERSATION_HOUR,
+  OFFER_RATE_MEMBER_HOUR,
+  offerAmountError,
+  offerStatusAt,
+  parseOfferAmount,
+  type OfferAction,
+  type OfferAmountError,
+  type OfferAmountResult,
+} from "./offers.ts";
+export {
   FAVORITE_SAVES_PER_HOUR,
   FAVORITES_MAX,
   favoriteView,

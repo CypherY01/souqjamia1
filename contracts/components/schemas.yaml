@@ -1375,7 +1375,7 @@ ConversationCapabilities:
 
 ConversationSummary:
   type: object
-  required: [id, role, context, other_party, other_party_available, last_message_preview, last_message_mine, last_message_image_count, last_seq, unread_count, last_activity_at]
+  required: [id, role, context, other_party, other_party_available, last_message_preview, last_message_mine, last_message_image_count, last_message_offer_amount, last_seq, unread_count, last_activity_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1402,6 +1402,13 @@ ConversationSummary:
       maximum: 3
       description: >-
         عدد صور آخر رسالة. رسالة صور بلا نص تُعرض «صورة» أو «صورتان» أو «3 صور» (DEC91).
+    last_message_offer_amount:
+      anyOf:
+        - $ref: '#/OfferHalalas'
+        - type: 'null'
+      description: >-
+        مبلغ بطاقة العرض إن كانت آخر رسالة عرض سعر، فتُعرض «عرض سعر: 350 ريال» (DEC93). خاص بالطرفين،
+        ولا يصل إلى إشعار ولا بريد ولا حدث.
     last_seq:
       $ref: '#/Seq'
     unread_count:
