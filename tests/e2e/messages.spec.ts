@@ -184,6 +184,11 @@ test("TC13 a lost answer and a retry save one message only", async ({
   const listing = await insertListing(seller.id, { title: `مصباح ${uniqueWord()}` });
   await logIn(page, buyer.email);
   const id = await startThroughApi(page, listing);
+  // Task 5.4: without Realtime here. Its message.created would fetch the saved message and replace
+  // the failed one before the retry (correct, and tested in realtime.spec.ts); TC13 is the retry.
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => {
+    void socket.close();
+  });
   await page.goto(`/messages/${id}`);
 
   // The server saves the first attempt, but its answer never reaches the page.

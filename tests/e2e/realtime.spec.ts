@@ -1,0 +1,260 @@
+// Task 5.4 (plan/task-5.4.md, DEC92): realtime updates in the browser. FR40, FR41, FR49, TC42,
+// TC56. The status line's layout and axe at the three widths; the flows at 360. The channel rules
+// (third party, guest, logout, suspension) are tested in integration
+// (tests/integration/realtime.test.ts).
+import { readFileSync } from "node:fs";
+import { expect, test, type Browser, type Page, type WebSocketRoute } from "@playwright/test";
+import { logIn, newEmail, openAccountMenu, signUpThroughApi } from "./auth-helpers.ts";
+import { serverLogFile } from "./local-env.ts";
+import { insertListing, rtlAndAxe, uniqueWord } from "./market-helpers.ts";
+import { PORT } from "./ports.ts";
+
+/** The app's own script files (Next.js chunks); inline scripts still run. */
+const APP_SCRIPTS = /\/_next\/static\/chunks\/.+\.js(\?.*)?$/;
+
+const LIVE = "التحديث الفوري يعمل: تظهر الرسائل الجديدة وحدها.";
+const OFF = "التحديث الفوري متوقف. اضغط «تحديث» لترى ما وصل.";
+
+function onlyAt(project: string): void {
+  test.skip(test.info().project.name !== project, "the flow is the same at every width");
+}
+
+type Playwright = Parameters<typeof signUpThroughApi>[0];
+
+interface Party {
+  id: string;
+  email: string;
+}
+
+async function party(
+  playwright: Playwright,
+  baseURL: string | undefined,
+  name: string,
+): Promise<Party> {
+  const email = newEmail("rt");
+  return { id: await signUpThroughApi(playwright, baseURL, email, name), email };
+}
+
+async function otherBrowser(browser: Browser, baseURL: string | undefined, email: string) {
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  await logIn(page, email);
+  return { context, page };
+}
+
+async function csrfFetch(page: Page, path: string, body: unknown): Promise<number> {
+  return page.evaluate(
+    async ({ url, payload }) => {
+      const csrf = await fetch("/api/csrf");
+      const token = ((await csrf.json()) as { data: { token: string } }).data.token;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-csrf-token": token },
+        body: JSON.stringify(payload),
+      });
+      return response.status;
+    },
+    { url: path, payload: body },
+  );
+}
+
+async function startThroughApi(page: Page, listingId: string): Promise<string> {
+  const id = await page.evaluate(async (listing) => {
+    const csrf = await fetch("/api/csrf");
+    const token = ((await csrf.json()) as { data: { token: string } }).data.token;
+    const response = await fetch("/api/conversations", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-csrf-token": token },
+      body: JSON.stringify({ listing_id: listing }),
+    });
+    return ((await response.json()) as { data: { id: string } }).data.id;
+  }, listingId);
+  return id;
+}
+
+async function say(page: Page, conversationId: string, text: string): Promise<void> {
+  const status = await csrfFetch(page, `/api/conversations/${conversationId}/messages`, {
+    client_message_id: crypto.randomUUID(),
+    body: text,
+  });
+  expect(status).toBe(201);
+}
+
+function bubble(page: Page, text: string) {
+  return page
+    .getByRole("listitem")
+    .filter({ has: page.getByText(text, { exact: true }) })
+    .filter({ hasNot: page.getByRole("link") });
+}
+
+/** A conversation the buyer started, with the seller's page open on it. */
+async function setup(
+  page: Page,
+  browser: Browser,
+  playwright: Playwright,
+  baseURL: string | undefined,
+) {
+  const seller = await party(playwright, baseURL, "بائع فوري");
+  const buyer = await party(playwright, baseURL, "مشتري فوري");
+  const listing = await insertListing(seller.id, {
+    title: `مسطرة فورية ${uniqueWord()}`,
+    priceMinor: 1500,
+  });
+  const other = await otherBrowser(browser, baseURL, buyer.email);
+  const id = await startThroughApi(other.page, listing);
+  await say(other.page, id, "أول رسالة قبل فتح الصفحة");
+  await logIn(page, seller.email);
+  return { seller, buyer, other, id };
+}
+
+test("TC42 the status line is right to left, without horizontal scrolling or WCAG 2.2 AA violations", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  const { other, id } = await setup(page, browser, playwright, baseURL);
+  await page.goto(`/messages/${id}`);
+  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  await rtlAndAxe(page);
+  await other.context.close();
+});
+
+test("TC42 FR40 a new message appears without «تحديث», and the token stays out of storage and logs", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const { other, id } = await setup(page, browser, playwright, baseURL);
+  const tokenResponse = page.waitForResponse(
+    (response) => response.url().endsWith("/api/realtime/token") && response.status() === 200,
+  );
+  await page.goto(`/messages/${id}`);
+  const token = ((await (await tokenResponse).json()) as { data: { token: string } }).data.token;
+  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+
+  await say(other.page, id, "رسالة فورية من المشتري");
+  await expect(bubble(page, "رسالة فورية من المشتري")).toBeVisible({ timeout: 10_000 });
+
+  // DEC92: memory only, never browser storage or a readable cookie, and never a log line.
+  const stored = await page.evaluate(() =>
+    [
+      ...Object.keys(localStorage).map((key) => localStorage.getItem(key) ?? ""),
+      ...Object.keys(sessionStorage).map((key) => sessionStorage.getItem(key) ?? ""),
+      document.cookie,
+    ].join("\n"),
+  );
+  expect(stored).not.toContain(token);
+  expect(stored).not.toContain(token.split(".")[1] ?? "token");
+  expect(readFileSync(serverLogFile(PORT), "utf8")).not.toContain(token.split(".")[2] ?? "x");
+  await other.context.close();
+});
+
+test("TC42 FR41 offline then back: the line says it stopped, «تحديث» works, and the gap arrives", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  test.setTimeout(90_000);
+  const { other, id } = await setup(page, browser, playwright, baseURL);
+  // The connection goes through a route we can cut: offline mode does not close an open
+  // WebSocket in Chromium. While cut, every new connection closes at once.
+  const routes: WebSocketRoute[] = [];
+  const network = { up: true };
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => {
+    if (!network.up) {
+      void socket.close();
+      return;
+    }
+    socket.connectToServer();
+    routes.push(socket);
+  });
+  await page.goto(`/messages/${id}`);
+  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+
+  network.up = false;
+  for (const socket of routes.splice(0)) await socket.close();
+  await expect(page.getByText(OFF)).toBeVisible({ timeout: 30_000 });
+  await say(other.page, id, "رسالة أثناء الانقطاع");
+  network.up = true;
+  // Back online: the channel joins again and fetches what came after the last number (FR41).
+  await expect(bubble(page, "رسالة أثناء الانقطاع")).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  // «تحديث» stays and still works.
+  await page.getByRole("button", { name: "تحديث", exact: true }).click();
+  await expect(page.getByText("لا رسائل جديدة.")).toBeVisible();
+  await other.context.close();
+});
+
+test("FR40 the header count changes on another page without a reload", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  // At 1440 the header links are in view (at 360 they are in the menu).
+  onlyAt("desktop-1440");
+  const { other, id } = await setup(page, browser, playwright, baseURL);
+  // The seller reads the first message, so the count starts from what the server shows.
+  await page.goto(`/messages/${id}`);
+  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  await page.goto("/");
+  const header = page.locator("header").first();
+  await expect(header.getByRole("link", { name: /الإشعارات/ })).toBeVisible();
+  const before = await header.getByRole("link", { name: /الإشعارات/ }).innerText();
+  await page.waitForTimeout(2000);
+  await say(other.page, id, "رسالة تغيّر العدد");
+  await expect
+    .poll(async () => header.getByRole("link", { name: /الإشعارات/ }).innerText(), {
+      timeout: 15_000,
+    })
+    .not.toBe(before);
+  await other.context.close();
+});
+
+test("FR49 TC56 logout closes the Realtime connection", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const { other, id } = await setup(page, browser, playwright, baseURL);
+  const sockets: { url: string; closed: boolean }[] = [];
+  page.on("websocket", (socket) => {
+    if (!socket.url().includes("/realtime/")) return;
+    const entry = { url: socket.url(), closed: false };
+    sockets.push(entry);
+    socket.on("close", () => {
+      entry.closed = true;
+    });
+  });
+  await page.goto(`/messages/${id}`);
+  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  expect(sockets.length).toBeGreaterThan(0);
+  await openAccountMenu(page);
+  await page.locator("header").first().getByRole("button", { name: "خروج" }).click();
+  await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/$/);
+  await expect.poll(() => sockets.every((socket) => socket.closed), { timeout: 10_000 }).toBe(true);
+  await other.context.close();
+});
+
+test("without JavaScript the messages show, with «تحديث» and the stopped line", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const { other, id } = await setup(page, browser, playwright, baseURL);
+  await page.route(APP_SCRIPTS, (route) => route.abort());
+  await page.goto(`/messages/${id}`);
+  await expect(bubble(page, "أول رسالة قبل فتح الصفحة")).toBeVisible();
+  await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
+  await expect(page.getByText(OFF)).toBeVisible();
+  await other.context.close();
+});
