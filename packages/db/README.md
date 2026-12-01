@@ -399,6 +399,26 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **القنوات العامة مطفأة:** `pnpm db:realtime-private` بعد كل تشغيل (Realtime يعيد كتابة إعداده عند البدء)، و`pnpm db:start` و`db:restart` و`db:e2e` يشغّلونه.
 - **أداة الاختبار:** `listen` في `tests/integration/realtime.test.ts` (اشتراك حقيقي بـ realtime، ورمز يُجدَّد من دالة `accessToken` كالمتصفح). رمزان بنفس الثانية والمطالبات متطابقان، فلا ترسل المكتبة الثاني.
 
+## عروض السعر (المهمة 5.5، DEC93)
+
+`20261201120000_offers.sql`، وتفاصيله في `plan/task-5.5.md`. **الموقع لا يستقبل أي دفع:** العرض المقبول اتفاق مبدئي على السعر فقط، لا يحجز شيئاً ولا يغيّر حالة الإعلان أو الطلب (FR36، BR12).
+
+| الكائن | العمل |
+| --- | --- |
+| `public.offer` | بطاقة عرض لرسالة من نوع `offer` (بلا نص) في محادثتها. RLS بلا صلاحية للمتصفح (DEC77). القيود: المبلغ 100 إلى 5,000,000، والمرجع موجب، و`expires_at = created_at + 72 ساعة`، و`cancel_reason` مع `cancelled` فقط، و`responded_at` لكل حالة غير `pending`، و**فهرس فريد جزئي: عرض معلّق واحد لكل محادثة** (BR33، TC43). المُشغّل `offer_binding` يربطه برسالة المشتري في محادثته بالأدوار، و`offer_transition_guard` يسمح بتغيير واحد من `pending` إلى حالة نهائية مع `version + 1` ولا يغيّر بيانات البطاقة |
+| `app.offer_status_at(status, expires_at, now)` | DEC93 أ: العرض المعلّق بعد `expires_at` منتهٍ في كل قراءة وكتابة (كـ DEC87) |
+| `app.send_offer(conversation, client_message_id, amount)` | API057 لـ `souq_web`: ترتيب الفصل 07 (الحسابان FOR SHARE، ثم `app.lock_pair`، ثم السياق FOR SHARE، ثم المحادثة FOR UPDATE)، والمشتري وحده، والطرف الآخر ظاهر، والسياق نشط وظاهر (`CONTEXT_CLOSED`)، وسعر موجب قابل للتفاوض أو ميزانية موجبة (`NOT_ALLOWED_FOR_CONTEXT`)، ثم RL08 (`RL08:conversation_hour` 10 و`RL08:member_hour` 60، حد نجاح، مشترك مع 5.6). `client_message_id` مفتاح التكرار (DEC93 د). مكان فحص الحظر لـ 5.7 معلَّم |
+| `app.decide_offer(offer, action, expected_version, key)` | API058 لـ `souq_web`: `Idempotency-Key`، والبائع يقبل أو يرفض والمشتري يسحب (`FORBIDDEN`)، ونفس الأقفال ثم العرض FOR UPDATE، وتحديث شرطي واحد (معلّق، والنسخة، وقبل `expires_at`) وإلا `STATE_CONFLICT`. القبول وحده يشترط سياقاً مفتوحاً وطرفاً ظاهراً. مكان فحص الحظر معلَّم |
+| `app.cancel_offer_rows(ids, reason, cause)` | داخلية: تلغي المعلّق منها بالسبب (والمنتهي يُكتب منتهياً)، وتُشعر الطرف الذي لم يتسبب |
+| `listing_offer_effects` و`wanted_offer_effects` | مُشغّلان بعد تحديث السعر أو التفاوض أو الميزانية أو الحالة أو الإخفاء: `price_changed` و`made_free_or_fixed` و`context_closed` (BR41، DEC46)، و`context.changed` لكل محادثات السياق. يعملان تحت قفل صف السياق، فكل طريق يغيّره (API035، API036، API046، API047، `wanted.expire`، وإخفاء 7.5) يلغي العروض في نفس المعاملة |
+| `app.cancel_pending_for_account()` | DEC39: تلغي عروض الحساب المعلّقة بائعاً ومشترياً بالسبب `account_restricted`. 5.6 و6.1 تضيفان اللقاءات والصفقات إليها |
+| `app.expire_offers(limit)` | `offer.expire` لـ `souq_worker` كل 15 دقيقة: تكتب `expired` وتُشعر الطرفين داخل الموقع (`offer.expired`، بلا بريد) |
+| القراءات | `app.conversation_offers()` (بطاقات API054)، و`app.offer_detail()` (رد API058)، و`app.my_offers()` (API113)، لطرفي المحادثة فقط. و`app.conversation_rows()` تضيف `has_pending_offer` (القدرة) و`last_message_offer_amount` (معاينة الصندوق، DEC93 ح) |
+| الأحداث | `offer.received` و`offer.accepted` و`offer.rejected` و`offer.cancelled` (بريد مجموعة «العروض» الاختيارية)، و`offer.withdrawn` و`offer.expired` (داخل الموقع فقط). النص ثابت بلا اسم ولا مبلغ (BR38). و`offer.changed` على قناة المحادثة بحقول العقد فقط |
+
+- **5.7 (الحظر):** `app.cancel_offer_rows(ids, 'blocked', blocker)` لعروض محادثات الزوج المعلّقة، والفحص في مواضع BR30 المعلّمة في `app.send_offer` و`app.decide_offer`.
+- **أدوات الاختبار:** `pastOffer` في `tests/integration/offers.test.ts` يكتب عرضاً مضت ساعاته الـ 72 مع رسالته. وأي اختبار يغيّر سعر إعلان له عروض معلّقة يلغيها (المُشغّل).
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
