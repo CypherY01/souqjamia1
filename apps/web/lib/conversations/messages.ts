@@ -23,7 +23,12 @@ import { readJson } from "../http/body.ts";
 import { parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { StorageUnavailableError, type MediaSigner } from "../media/storage.ts";
-import { readDetail, type ConversationDetail, type ConversationsContext } from "./conversations.ts";
+import { readOffersIn, type Offer } from "../offers/offers.ts";
+import {
+  readDetailWithReference,
+  type ConversationDetail,
+  type ConversationsContext,
+} from "./conversations.ts";
 
 /** API055's body (contracts MessageInput). */
 export const MessageSendBody = z.strictObject({
@@ -47,7 +52,7 @@ export interface Attachment {
   preview: { url: string; expires_at: string } | null;
 }
 
-/** contracts Message (offer and meetup come with tasks 5.5 and 5.6). */
+/** contracts Message (task 5.5: an offer message carries its card; meetup comes with 5.6). */
 export interface Message {
   id: string;
   message_seq: number;
@@ -55,7 +60,8 @@ export interface Message {
   type: MessageType;
   body: string | null;
   attachments: Attachment[];
-  offer: null;
+  /** Task 5.5: the card of an offer message, in the state of now (DEC93 a); null otherwise. */
+  offer: Offer | null;
   meetup: null;
   /** The reader's own messages only. */
   client_message_id: string | null;
@@ -198,6 +204,16 @@ export async function readMessagesIn(
       if (row.preview_key !== null) keys.set(attachment, row.preview_key);
     }
   }
+  // Task 5.5: the offer cards, in the same transaction.
+  const offerMessages = items.filter((item) => item.type === "offer");
+  if (offerMessages.length > 0) {
+    const offers = await readOffersIn(
+      tx,
+      id,
+      offerMessages.map((item) => item.id),
+    );
+    for (const item of offerMessages) item.offer = offers.get(item.id) ?? null;
+  }
   return {
     page: {
       items,
@@ -248,6 +264,8 @@ export async function readMessages(
 export interface ConversationWithMessages {
   conversation: ConversationDetail;
   page: MessagePage;
+  /** Task 5.5: today's price or budget, for the offer dialog. */
+  referenceMinor: number | null;
 }
 
 /**
@@ -262,13 +280,17 @@ export async function readConversationWithMessages(
   const { identity } = await requireMember(ctx, { db: ctx.db });
   if (!UUID.test(id)) throw new ApiError("NOT_FOUND");
   const result = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
-    const conversation = await readDetail(tx, id, ctx.supabaseUrl);
-    if (conversation === null) return null;
+    const detail = await readDetailWithReference(tx, id, ctx.supabaseUrl);
+    if (detail === null) return null;
     const page = await readMessagesIn(tx, id, request);
-    return page === null ? null : { conversation, page };
+    return page === null ? null : { ...detail, page };
   });
   if (result === null) throw new ApiError("NOT_FOUND");
-  return { conversation: result.conversation, page: await signPage(result.page, ctx.signer) };
+  return {
+    conversation: result.conversation,
+    referenceMinor: result.referenceMinor,
+    page: await signPage(result.page, ctx.signer),
+  };
 }
 
 /** API055: saves one text or image message, or returns the saved one (same client_message_id). */

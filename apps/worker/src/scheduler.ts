@@ -16,13 +16,15 @@ export interface ScheduleEntry {
   readonly every: string;
 }
 
-/** Add the recurring jobs of later tasks here (8.1 retention, 5.5 offer expiry...). */
+/** Add the recurring jobs of later tasks here (8.1 retention...). */
 export const SCHEDULE: readonly ScheduleEntry[] = [
   { kind: "audit.purge", every: "1 day" },
   // Task 4.1 (RET01, item 12): expired uploads, raw objects and the files of deleted images.
   { kind: "media.cleanup", every: "1 hour" },
   // Task 4.6 (BR37, DEC87): wanted requests whose end has come.
   { kind: "wanted.expire", every: "15 minutes" },
+  // Task 5.5 (DEC93 a): pending offers whose 72 hours have passed.
+  { kind: "offer.expire", every: "15 minutes" },
 ];
 
 export const SCHEDULER_INTERVAL_MS = 15_000;

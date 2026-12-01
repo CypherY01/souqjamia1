@@ -52,6 +52,8 @@ export const routes = {
     listingEdit: (id: string) => `/account/listings/${encodeURIComponent(id)}/edit`,
     wanted: "/account/wanted",
     favorites: "/account/favorites",
+    // Task 5.5: «عروضي» (API113).
+    offers: "/account/offers",
     // Task 3.4: the new password, for the recovery session only (API008, DEC38).
     reset: "/account/reset",
     // Task 3.6: reauthentication, email and password change (API009, API020, API022).
@@ -119,5 +121,9 @@ export const routes = {
     // Task 5.2: API054 and API055, and API056.
     conversationMessages: (id: string) => `/api/conversations/${encodeURIComponent(id)}/messages`,
     conversationRead: (id: string) => `/api/conversations/${encodeURIComponent(id)}/read`,
+    // Task 5.5: API057, API058 and API113.
+    conversationOffers: (id: string) => `/api/conversations/${encodeURIComponent(id)}/offers`,
+    offer: (id: string) => `/api/offers/${encodeURIComponent(id)}`,
+    myOffers: "/api/me/offers",
   },
 } as const;

@@ -12,6 +12,13 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "account.deletion_recovered": "notifications.events.account.deletion_recovered",
   "wanted.expired": "notifications.events.wanted.expired",
   "message.new": "notifications.events.message.new",
+  // Task 5.5 (DEC93 b): fixed text, no name and no amount; the destination is the conversation.
+  "offer.received": "notifications.events.offer.received",
+  "offer.accepted": "notifications.events.offer.accepted",
+  "offer.rejected": "notifications.events.offer.rejected",
+  "offer.cancelled": "notifications.events.offer.cancelled",
+  "offer.withdrawn": "notifications.events.offer.withdrawn",
+  "offer.expired": "notifications.events.offer.expired",
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

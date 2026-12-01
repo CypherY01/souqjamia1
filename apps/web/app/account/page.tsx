@@ -120,6 +120,10 @@ export default async function AccountPage() {
             <p className={styles.note}>{t("account.home.sections.favoritesHint")}</p>
           </li>
           <li>
+            <a href={routes.account.offers}>{t("account.home.sections.offers")}</a>
+            <p className={styles.note}>{t("account.home.sections.offersHint")}</p>
+          </li>
+          <li>
             <a href={routes.account.security}>{t("account.home.sections.security")}</a>
             <p className={styles.note}>{t("account.home.sections.securityHint")}</p>
           </li>

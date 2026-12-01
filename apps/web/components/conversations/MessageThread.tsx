@@ -21,6 +21,11 @@
 //  - Task 5.3 (FR69, DEC21, DEC91): up to three images with the text or without it
 //    (ChatImagePicker); «أرسل» waits until every image is ready. A message's images are the
 //    server's 60-second private links (MessageImages); a pending one says how many images it has.
+//  - Task 5.5 (FR33 to FR35, DEC93): an offer message shows its card (OfferCard); the buyer has
+//    «أرسل عرض سعر» (OfferDialog), disabled with the reason when an offer cannot be sent. On
+//    offer.changed the thread reads the latest page again to update the cards, and the page's
+//    server part is refreshed (capabilities, context card, today's reference); context.changed
+//    refreshes it too. «تحديث» does both as well.
 import {
   useEffect,
   useRef,
@@ -32,9 +37,11 @@ import {
 } from "react";
 import { MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX, parseMessageInput } from "@souq/domain";
 import { formatDateTime, formatNumber, formatWait, t } from "@souq/i18n";
+import { useRouter } from "next/navigation";
 import { api, type ApiFailure } from "../../lib/client/api";
 import type { RealtimeStatus } from "../../lib/client/realtime";
 import type { Message } from "../../lib/conversations/messages";
+import type { Offer } from "../../lib/offers/offers";
 import { routes } from "../../lib/routes";
 import { useRealtime } from "../realtime/RealtimeProvider";
 import { SafeText } from "../text/SafeText";
@@ -43,8 +50,11 @@ import { SubmitButton } from "../ui/SubmitButton";
 import { TextArea } from "../ui/TextArea";
 import { ChatImagePicker, MessageImages } from "./ChatImages";
 import { imageCountText } from "./imageCount";
+import { OfferCard } from "./OfferCard";
+import { OfferDialog } from "./OfferDialog";
 import { imagesBusy, readyIds, useChatImages, type PreviewImage } from "./useChatImages";
 import styles from "./conversations.module.css";
+import offerStyles from "./offers.module.css";
 
 export interface MessageThreadProps {
   conversationId: string;
@@ -62,6 +72,13 @@ export interface MessageThreadProps {
   canMessage: boolean;
   /** contracts DisabledReason when canMessage is false. */
   disabledReason: string | null;
+  /** Task 5.5: the reader's role; the buyer sends offers, the seller decides them. */
+  role?: "buyer" | "seller";
+  contextType?: "listing" | "wanted";
+  /** Today's price or budget (the offer dialog's reference). */
+  referenceMinor?: number | null;
+  /** contracts DisabledReason of an offer now, or null when one can be sent. */
+  offerReason?: string | null;
   /** The /dev/ui gallery only: local messages in each state, and no request. */
   preview?: LocalMessage[];
   /** The /dev/ui gallery only: the writing box's images in each state. */
@@ -79,6 +96,24 @@ export interface LocalMessage {
 }
 
 const REFRESH_PAGES = 10;
+
+const OFFER_REASONS = new Set([
+  "party_unavailable",
+  "context_closed",
+  "not_buyer",
+  "free_item",
+  "not_negotiable",
+  "no_budget",
+  "pending_offer_exists",
+  "account_restricted",
+]);
+
+/** The text of an offer's disabled reason (FR33: explain why). */
+function offerReasonText(reason: string): string {
+  return OFFER_REASONS.has(reason)
+    ? t(`offers.disabled.${reason as "context_closed"}`)
+    : t("offers.error.failed");
+}
 
 function problemOf(failure: ApiFailure): string {
   switch (failure.code) {
@@ -141,9 +176,14 @@ export function MessageThread({
   hasOlder,
   canMessage,
   disabledReason,
+  role = "buyer",
+  contextType = "listing",
+  referenceMinor = null,
+  offerReason = null,
   preview,
   previewImages,
 }: MessageThreadProps) {
+  const router = useRouter();
   const images = useChatImages(conversationId, previewImages);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [local, setLocal] = useState<LocalMessage[]>(preview ?? []);
@@ -252,11 +292,46 @@ export function MessageThread({
     return run;
   }
 
+  /** Task 5.5: one offer card's new state (after a decision here). */
+  function updateOffer(offer: Offer) {
+    setMessages((current) =>
+      current.map((message) => (message.id === offer.message_id ? { ...message, offer } : message)),
+    );
+  }
+
+  /**
+   * Task 5.5: the cards of the latest page in their state of now (offer.changed, «تحديث»), and
+   * the server part of the page (capabilities, context card, today's reference).
+   */
+  async function refreshOffers(): Promise<void> {
+    if (preview !== undefined) return;
+    router.refresh();
+    const query = new URLSearchParams({ limit: String(MESSAGES_PAGE_MAX) });
+    const result = await api.request<Message[]>(
+      `${routes.api.conversationMessages(conversationId)}?${query.toString()}`,
+      { method: "GET" },
+    );
+    if (!result.ok) return;
+    const offers = new Map(
+      result.data
+        .filter((message) => message.offer !== null)
+        .map((message) => [message.id, message.offer]),
+    );
+    if (offers.size === 0) return;
+    setMessages((current) =>
+      current.map((message) =>
+        offers.has(message.id) ? { ...message, offer: offers.get(message.id) ?? null } : message,
+      ),
+    );
+  }
+
   // Task 5.4: the private channel of this conversation. A message number beyond the last one
   // fetches the gap; a join (first or after a reconnection) fetches too (FR41).
   const fetchRef = useRef(fetchNewer);
+  const offersRef = useRef(refreshOffers);
   useEffect(() => {
     fetchRef.current = fetchNewer;
+    offersRef.current = refreshOffers;
   });
   const subscribeChannel = realtime.subscribe;
   useEffect(() => {
@@ -270,6 +345,10 @@ export function MessageThread({
           event.message_seq > lastSeq.current
         ) {
           void fetchRef.current();
+        }
+        // Task 5.5: an offer changed state, or the context did (contracts/realtime.md).
+        if (event.type === "offer.changed" || event.type === "context.changed") {
+          void offersRef.current();
         }
       },
       (status) => {
@@ -285,6 +364,7 @@ export function MessageThread({
     setNotice(null);
     const before = lastSeq.current;
     const done = await fetchNewer();
+    await refreshOffers();
     setRefreshing(false);
     if (!done) setNotice(t("conversations.messages.refreshFailed"));
     else if (lastSeq.current === before) setNotice(t("conversations.messages.upToDate"));
@@ -406,7 +486,24 @@ export function MessageThread({
                 author={mine ? t("conversations.messages.mine") : otherName}
                 body={message.body ?? ""}
                 images={
-                  message.attachments.length > 0 ? (
+                  message.offer !== null ? (
+                    <OfferCard
+                      offer={message.offer}
+                      meId={meId}
+                      otherName={otherName}
+                      acceptBlocked={
+                        offerReason === "context_closed" || offerReason === "party_unavailable"
+                          ? offerReasonText(offerReason)
+                          : null
+                      }
+                      onChanged={(offer) => {
+                        updateOffer(offer);
+                        router.refresh();
+                      }}
+                      onStale={() => void refreshOffers()}
+                      preview={preview !== undefined}
+                    />
+                  ) : message.attachments.length > 0 ? (
                     <MessageImages
                       conversationId={conversationId}
                       attachments={message.attachments}
@@ -472,6 +569,22 @@ export function MessageThread({
           </p>
         )}
       </div>
+
+      {role === "buyer" && (
+        <div className={offerStyles.bar}>
+          <OfferDialog
+            conversationId={conversationId}
+            contextType={contextType}
+            referenceMinor={referenceMinor}
+            disabledReason={offerReason === null ? null : offerReasonText(offerReason)}
+            onSent={() => {
+              router.refresh();
+              void fetchNewer();
+            }}
+            preview={preview !== undefined}
+          />
+        </div>
+      )}
 
       {canMessage ? (
         <form method="post" className={styles.composer} onSubmit={submit}>

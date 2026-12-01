@@ -34,6 +34,8 @@ export type ConversationPageResult =
       messages: MessagePage;
       /** The inbox's first page, or null when it could not be read. */
       inbox: ConversationPage | null;
+      /** Task 5.5: today's price or budget, for the offer dialog. */
+      referenceMinor: number | null;
     }
   | { kind: "notFound" }
   | { kind: "failed" };
@@ -94,7 +96,11 @@ export async function loadConversationPage(
     const params = new URLSearchParams();
     if (before !== null && /^[0-9]{1,15}$/.test(before)) params.set("before_seq", before);
     const request = messagesRequest(params, MESSAGES_PAGE_MAX);
-    const { conversation, page } = await readConversationWithMessages(ctx, id, request);
+    const { conversation, page, referenceMinor } = await readConversationWithMessages(
+      ctx,
+      id,
+      request,
+    );
     let inbox: ConversationPage | null = null;
     try {
       inbox = await readMyConversations(ctx, inboxRequest(new URLSearchParams()));
@@ -104,7 +110,7 @@ export async function loadConversationPage(
         error: error instanceof ApiError ? error.code : "unexpected",
       });
     }
-    return { kind: "ok", conversation, messages: page, inbox };
+    return { kind: "ok", conversation, messages: page, inbox, referenceMinor };
   } catch (error) {
     if (error instanceof ApiError && error.code === "NOT_FOUND") return { kind: "notFound" };
     log.error("conversations.read_failed", {

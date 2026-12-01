@@ -4,13 +4,17 @@
 // listing in the database, so its outcome is shown as a failure only; E2E covers the flow
 // (tests/e2e/conversations.spec.ts). Task 5.2: the message thread (the «رسائل جديدة» separator,
 // a sending, a saved and a failed message with its retry), an empty one, and the disabled box of a
-// hidden party; the buttons send nothing here (tests/e2e/messages.spec.ts covers them).
+// hidden party; the buttons send nothing here (tests/e2e/messages.spec.ts covers them). Task 5.5:
+// the offer card in each state and the offer button, enabled and disabled (tests/e2e/offers.spec.ts
+// covers the requests).
 import { t } from "@souq/i18n";
 import { ContactButton } from "../../../components/conversations/ContactButton";
 import { ContextCard } from "../../../components/conversations/ContextCard";
 import { MessageThread } from "../../../components/conversations/MessageThread";
 import { ConversationList } from "../../../components/conversations/ConversationList";
 import { NewConversation } from "../../../components/conversations/NewConversation";
+import { OfferCard } from "../../../components/conversations/OfferCard";
+import { OfferDialog } from "../../../components/conversations/OfferDialog";
 import { MemberSummary } from "../../../components/profile/MemberSummary";
 import type {
   ConversationContext,
@@ -18,6 +22,7 @@ import type {
   PartySummary,
 } from "../../../lib/conversations/conversations";
 import type { Message } from "../../../lib/conversations/messages";
+import type { Offer } from "../../../lib/offers/offers";
 import styles from "./page.module.css";
 
 const CONTEXT_ID = "00000000-0000-4000-8000-000000000011";
@@ -76,6 +81,31 @@ function message(seq: number, mine: boolean, body: string): Message {
   };
 }
 
+const galleryOffer: Offer = {
+  id: "00000000-0000-4000-8000-000000000081",
+  conversation_id: CONVERSATION_ID,
+  message_id: "00000000-0000-4000-8000-000000000082",
+  buyer_id: party.id,
+  seller_id: ME_ID,
+  amount_minor: 30000,
+  reference_minor: 35000,
+  reference_kind: "listing_price",
+  status: "pending",
+  cancel_reason: null,
+  expires_at: "2026-12-04T09:00:00.000Z",
+  responded_at: null,
+  created_at: "2026-12-01T09:00:00.000Z",
+  version: 1,
+};
+
+const decided = (status: Offer["status"]): Offer => ({
+  ...galleryOffer,
+  status,
+  version: 2,
+  responded_at: "2026-12-01T10:00:00.000Z",
+  cancel_reason: status === "cancelled" ? "price_changed" : null,
+});
+
 const threadMessages: Message[] = [
   message(1, true, t("dev.conversations.messageMine")),
   message(2, false, t("dev.conversations.messageTheirs")),
@@ -92,6 +122,7 @@ function summary(id: string, overrides: Partial<ConversationSummary>): Conversat
     last_message_preview: null,
     last_message_mine: false,
     last_message_image_count: 0,
+    last_message_offer_amount: null,
     last_seq: 0,
     unread_count: 0,
     last_activity_at: "2026-11-29T09:00:00.000Z",
@@ -257,6 +288,66 @@ export function ConversationsGallery({ now }: { now: Date }) {
               previewUrl: null,
             },
           },
+        ]}
+      />
+      <p>{t("dev.conversations.offers")}</p>
+      <div className={styles.stack}>
+        <OfferCard
+          offer={galleryOffer}
+          meId={ME_ID}
+          otherName={party.display_name}
+          acceptBlocked={null}
+          preview
+        />
+        <OfferCard
+          offer={{ ...galleryOffer, buyer_id: ME_ID, seller_id: party.id }}
+          meId={ME_ID}
+          otherName={party.display_name}
+          acceptBlocked={null}
+          preview
+        />
+        {(["accepted", "rejected", "withdrawn", "expired", "cancelled"] as const).map((status) => (
+          <OfferCard
+            key={status}
+            offer={decided(status)}
+            meId={ME_ID}
+            otherName={party.display_name}
+            acceptBlocked={null}
+            preview
+          />
+        ))}
+        <OfferCard
+          offer={galleryOffer}
+          meId={ME_ID}
+          otherName={party.display_name}
+          acceptBlocked={t("offers.disabled.context_closed")}
+          preview
+        />
+        <OfferDialog
+          conversationId={CONVERSATION_ID}
+          contextType="listing"
+          referenceMinor={35000}
+          disabledReason={null}
+          preview
+        />
+        <OfferDialog
+          conversationId={CONVERSATION_ID}
+          contextType="listing"
+          referenceMinor={35000}
+          disabledReason={t("offers.disabled.pending_offer_exists")}
+          preview
+        />
+      </div>
+      <p>{t("dev.conversations.offerList")}</p>
+      <ConversationList
+        now={now}
+        items={[
+          summary("00000000-0000-4000-8000-000000000026", {
+            role: "seller",
+            last_seq: 1,
+            unread_count: 1,
+            last_message_offer_amount: 30000,
+          }),
         ]}
       />
       <p>{t("dev.conversations.threadEmpty")}</p>

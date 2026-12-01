@@ -70,6 +70,8 @@ export interface ConversationSummary {
   last_message_mine: boolean;
   /** DEC91 d: the last message's images (0 to 3): «صورة», «صورتان», «3 صور» without text. */
   last_message_image_count: number;
+  /** DEC93 h: the amount of the last message's offer card («عرض سعر: 350 ريال»), or null. */
+  last_message_offer_amount: number | null;
   last_seq: number;
   unread_count: number;
   last_activity_at: string;
@@ -81,6 +83,7 @@ export interface ConversationDetail extends Omit<
   | "last_message_preview"
   | "last_message_mine"
   | "last_message_image_count"
+  | "last_message_offer_amount"
   | "unread_count"
   | "last_activity_at"
 > {
@@ -143,6 +146,7 @@ interface InboxRow extends SummaryRow {
   last_message_preview: string | null;
   last_message_mine: boolean;
   last_message_image_count: number;
+  last_message_offer_amount: number | null;
 }
 
 interface DetailRow extends SummaryRow {
@@ -150,6 +154,7 @@ interface DetailRow extends SummaryRow {
   current_is_negotiable: boolean | null;
   current_budget_minor: number | null;
   my_last_read_seq: string;
+  has_pending_offer: boolean;
 }
 
 // joined_month in Riyadh time, as the other pages show it (BR14). last_seq is a bigint: text.
@@ -161,10 +166,10 @@ const SUMMARY_COLUMNS = `conversation_id, role, context_type, context_id, title,
   other_avatar_media_id, last_seq::text as last_seq`;
 
 const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activity_key,
-  last_message_preview, last_message_mine, last_message_image_count`;
+  last_message_preview, last_message_mine, last_message_image_count, last_message_offer_amount`;
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
-  current_budget_minor, my_last_read_seq::text as my_last_read_seq`;
+  current_budget_minor, my_last_read_seq::text as my_last_read_seq, has_pending_offer`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -226,7 +231,36 @@ function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
       priceMinor: row.current_price_minor,
       isNegotiable: row.current_is_negotiable,
       budgetMinor: row.current_budget_minor,
+      pendingOffer: row.has_pending_offer,
     }),
+  };
+}
+
+export interface DetailWithReference {
+  conversation: ConversationDetail;
+  /**
+   * Task 5.5: today's price or budget (the offer dialog's reference; the context card keeps the
+   * snapshot, DEC11). For the page only: API053's answer stays the contract's ConversationDetail.
+   */
+  referenceMinor: number | null;
+}
+
+/** One conversation of the session member with today's reference, or null. */
+export async function readDetailWithReference(
+  tx: Tx,
+  id: string,
+  supabaseUrl: string,
+): Promise<DetailWithReference | null> {
+  const result = await tx.query<DetailRow>(
+    `select ${DETAIL_COLUMNS} from app.conversation_detail($1)`,
+    [id],
+  );
+  const row = result.rows[0];
+  if (row === undefined) return null;
+  return {
+    conversation: detailOf(row, supabaseUrl),
+    referenceMinor:
+      row.context_type === "listing" ? row.current_price_minor : row.current_budget_minor,
   };
 }
 
@@ -236,12 +270,7 @@ export async function readDetail(
   id: string,
   supabaseUrl: string,
 ): Promise<ConversationDetail | null> {
-  const result = await tx.query<DetailRow>(
-    `select ${DETAIL_COLUMNS} from app.conversation_detail($1)`,
-    [id],
-  );
-  const row = result.rows[0];
-  return row === undefined ? null : detailOf(row, supabaseUrl);
+  return (await readDetailWithReference(tx, id, supabaseUrl))?.conversation ?? null;
 }
 
 export interface StartedConversation {
@@ -357,6 +386,7 @@ export async function readMyConversations(
       last_message_preview: row.last_message_preview,
       last_message_mine: row.last_message_mine,
       last_message_image_count: row.last_message_image_count,
+      last_message_offer_amount: row.last_message_offer_amount,
       last_seq: Number(row.last_seq),
       unread_count: row.unread_count,
       last_activity_at: row.last_activity_at.toISOString(),

@@ -11,7 +11,8 @@
 //    mark the image.
 //  - STATE_CONFLICT (the listing changed, or is no longer active), FORBIDDEN (hidden by
 //    moderation), NOT_FOUND and RATE_LIMITED (DEC85) each have their message.
-//  - BR41's notice (a price change cancels pending offers) comes with task 5.5 (item 2).
+//  - BR41's notice (task 5.5): a price change, a free price or no negotiation cancels the
+//    pending offers; accepted ones stay.
 // One form with method="post" and a SubmitButton (task 4.0): nothing is sent before hydration.
 import { enums } from "@souq/domain";
 import { formatNumber, formatWait, t } from "@souq/i18n";
@@ -214,6 +215,7 @@ export function EditListingForm({
       </section>
       <section className={styles.part} aria-labelledby="edit-price">
         <h2 id="edit-price">{t("myListings.edit.price")}</h2>
+        <p className={styles.note}>{t("myListings.edit.priceOffersNotice")}</p>
         <PriceStep fields={fields} errors={errors} onChange={change} />
       </section>
       <section className={styles.part} aria-labelledby="edit-place">

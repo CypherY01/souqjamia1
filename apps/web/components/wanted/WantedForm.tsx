@@ -356,6 +356,10 @@ export function WantedForm({
         <p id="wanted-budget-hint" className={fieldStyles.hint}>
           {t("wanted.form.budgetHint")}
         </p>
+        {editing && (
+          // DEC46, BR41 (task 5.5): changing or removing the budget cancels pending offers.
+          <p className={fieldStyles.hint}>{t("wanted.form.budgetOffersNotice")}</p>
+        )}
         {BUDGET_KINDS.map((kind) => (
           <div key={kind} className={fieldStyles.choice}>
             <input

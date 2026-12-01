@@ -99,7 +99,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
     );
   }
 
-  const { conversation, messages, inbox } = result;
+  const { conversation, messages, inbox, referenceMinor } = result;
   return (
     <div className={page.page}>
       {back}
@@ -136,6 +136,14 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             hasOlder={messages.hasMore}
             canMessage={conversation.capabilities.can_message}
             disabledReason={conversation.capabilities.disabled_reasons.message ?? null}
+            role={conversation.role}
+            contextType={conversation.context.type}
+            referenceMinor={referenceMinor}
+            offerReason={
+              conversation.capabilities.can_offer
+                ? null
+                : (conversation.capabilities.disabled_reasons.offer ?? null)
+            }
           />
         </article>
       </div>

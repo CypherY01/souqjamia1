@@ -7,7 +7,7 @@
 // renders it.
 import Link from "next/link";
 import { stripBidiControls } from "@souq/domain";
-import { formatNumber, t } from "@souq/i18n";
+import { formatMoney, formatNumber, t } from "@souq/i18n";
 import type { ConversationSummary } from "../../lib/conversations/conversations";
 import { routes } from "../../lib/routes";
 import { SafeText } from "../text/SafeText";
@@ -70,12 +70,21 @@ export function ConversationList({
               </span>
             </p>
             <p className={styles.rowPreview}>
-              {item.last_message_preview === null && item.last_message_image_count === 0 ? (
+              {item.last_message_preview === null &&
+              item.last_message_image_count === 0 &&
+              item.last_message_offer_amount === null ? (
                 t("conversations.inbox.noMessages")
               ) : (
                 <>
                   {item.last_message_mine && <>{t("conversations.inbox.you")} </>}
-                  {item.last_message_preview === null ? (
+                  {item.last_message_offer_amount !== null ? (
+                    // DEC93 h: «عرض سعر: 350 ريال» (the inbox is private to the two parties).
+                    <bdi>
+                      {t("offers.inbox.preview", {
+                        amount: formatMoney(item.last_message_offer_amount),
+                      })}
+                    </bdi>
+                  ) : item.last_message_preview === null ? (
                     imageCountText(item.last_message_image_count)
                   ) : (
                     <SafeText text={item.last_message_preview} newTabLabel={newTab} links={false} />
