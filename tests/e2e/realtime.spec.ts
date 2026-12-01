@@ -128,12 +128,24 @@ test("TC42 FR40 a new message appears without «تحديث», and the token stay
 }) => {
   onlyAt("mobile-360");
   const { other, id } = await setup(page, browser, playwright, baseURL);
-  const tokenResponse = page.waitForResponse(
-    (response) => response.url().endsWith("/api/realtime/token") && response.status() === 200,
-  );
+  // The body is read as each answer arrives: a token answer of the page before the navigation
+  // (the header joins the member's channel too) is discarded by the browser once the page
+  // changes, so reading it after page.goto failed at random (task 5.5, CI on b1dc179).
+  const seen: { token: string | null } = { token: null };
+  page.on("response", (response) => {
+    if (!response.url().endsWith("/api/realtime/token") || response.status() !== 200) return;
+    response
+      .json()
+      .then((body: unknown) => {
+        seen.token = (body as { data: { token: string } }).data.token;
+      })
+      .catch(() => undefined);
+  });
   await page.goto(`/messages/${id}`);
-  const token = ((await (await tokenResponse).json()) as { data: { token: string } }).data.token;
   await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => seen.token).not.toBeNull();
+  const token = seen.token;
+  if (token === null) throw new Error("no Realtime token answer was read");
 
   await say(other.page, id, "رسالة فورية من المشتري");
   await expect(bubble(page, "رسالة فورية من المشتري")).toBeVisible({ timeout: 10_000 });
