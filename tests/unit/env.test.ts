@@ -20,6 +20,7 @@ const validWeb = {
   CONTACT_EMAIL: "contact@souqjamia1.test",
   // Task 4.1. Built at run time: no committed secret-like string.
   SUPABASE_SECRET_KEY: ["sb", "secret", randomBytes(16).toString("hex")].join("_"),
+  SUPABASE_JWT_SECRET: randomBytes(32).toString("hex"),
 };
 
 function errorOf(fn: () => unknown): EnvError {

@@ -86,6 +86,8 @@ export const routes = {
     // API078, API079, API115 and API029 (task 3.8).
     notifications: "/api/notifications",
     unreadCount: "/api/notifications/unread-count",
+    // API120 (task 5.4, DEC92).
+    realtimeToken: "/api/realtime/token",
     preferences: "/api/me/preferences",
     // API037 to API040 (task 4.1).
     uploadsAuthorize: "/api/uploads/authorize",

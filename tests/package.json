@@ -16,6 +16,7 @@
     "@souq/email": "workspace:*",
     "@souq/i18n": "workspace:*",
     "@souq/log": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/react": "catalog:",

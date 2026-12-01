@@ -2,11 +2,12 @@
 // search and the main links. No contribution link and no language switch (DEC30, DEC31).
 // The layout shows the member variant for an ordinary session (task 3.1), the visitor otherwise.
 import Link from "next/link";
-import { formatNumber, t } from "@souq/i18n";
+import { t } from "@souq/i18n";
 import { routes } from "../../lib/routes";
 import { SignOutButton } from "../auth/SignOutButton";
 import { Button, LinkButton } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { NotificationCount } from "../realtime/NotificationCount";
 import { Disclosure } from "./Disclosure";
 import styles from "./SiteHeader.module.css";
 
@@ -16,6 +17,8 @@ export interface HeaderMember {
   name: string;
   college?: string;
   unreadNotifications: number;
+  /** Task 5.4: member access (no denial), so Realtime connects. */
+  active?: boolean;
 }
 
 interface SiteHeaderProps {
@@ -118,15 +121,8 @@ function MemberActions({ member, preview }: { member: HeaderMember; preview: boo
         <li>
           <Link href={routes.notifications}>
             {t("layout.header.member.notifications")}
-            {unread > 0 && (
-              <span className={styles.count}>
-                {/* The number is visible; the full phrase is for screen readers. */}
-                <span aria-hidden="true">{formatNumber(unread)}</span>
-                <span className="visually-hidden">
-                  {t("layout.header.member.unread", { count: formatNumber(unread) })}
-                </span>
-              </span>
-            )}
+            {/* Task 5.4: notifications.changed updates the number without a reload. */}
+            <NotificationCount initial={unread} />
           </Link>
         </li>
         <li>

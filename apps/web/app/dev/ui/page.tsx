@@ -93,6 +93,7 @@ const sampleMember = {
   name: "عضو تجريبي",
   college: "كلية تجريبية 1",
   unreadNotifications: 3,
+  active: true,
 };
 const now = new Date();
 const threeHoursAgo = new Date(now.getTime() - 3 * 60 * 60 * 1000);

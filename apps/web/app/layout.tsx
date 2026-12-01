@@ -8,6 +8,7 @@ import { log } from "@souq/log";
 import { MAIN_CONTENT_ID, SkipLink } from "../components/layout/SkipLink";
 import { SiteFooter } from "../components/layout/SiteFooter";
 import { SiteHeader, type HeaderMember } from "../components/layout/SiteHeader";
+import { RealtimeProvider } from "../components/realtime/RealtimeProvider";
 import { memberDenial } from "../lib/auth/guards";
 import { pageSession } from "../lib/auth/page";
 import { appDb } from "../lib/db/app-client";
@@ -43,10 +44,12 @@ async function headerMember(): Promise<HeaderMember | null> {
   try {
     const auth = await pageSession();
     if (auth === null || auth.identity.limited) return null;
+    const active = memberDenial(auth.state) === null;
     return {
       id: auth.state.userId,
       name: auth.state.displayName,
-      unreadNotifications: memberDenial(auth.state) === null ? await unreadOf(auth) : 0,
+      unreadNotifications: active ? await unreadOf(auth) : 0,
+      active,
     };
   } catch (error) {
     log.warn("layout.session_unavailable", { name: (error as Error).name });
@@ -67,13 +70,15 @@ async function unreadOf(auth: NonNullable<Awaited<ReturnType<typeof pageSession>
 // SEC06: the CSP nonce is new on every request, so every page renders on request (task 1.6).
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   await connection();
+  const env = serverEnv();
+  const member = await headerMember();
   return (
     <html
       lang="ar"
       dir="rtl"
       className={`${arabic.variable} ${latin.variable}`}
       // Task 3.5: E2E's Turnstile stand-in (components/auth/Turnstile.tsx), never in production.
-      data-turnstile-stub={turnstileStubOn(serverEnv()) ? "" : undefined}
+      data-turnstile-stub={turnstileStubOn(env) ? "" : undefined}
     >
       <body>
         <SkipLink />
@@ -81,10 +86,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <noscript>
           <p className={styles.noscript}>{t("layout.noscript")}</p>
         </noscript>
-        <SiteHeader member={await headerMember()} />
-        <main id={MAIN_CONTENT_ID} tabIndex={-1} className={styles.main}>
-          {children}
-        </main>
+        {/* Task 5.4 (DEC92): Realtime for a member with member access only. */}
+        <RealtimeProvider
+          memberId={member?.active === true ? member.id : null}
+          supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL}
+          publishableKey={env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+        >
+          <SiteHeader member={member} />
+          <main id={MAIN_CONTENT_ID} tabIndex={-1} className={styles.main}>
+            {children}
+          </main>
+        </RealtimeProvider>
         <SiteFooter />
       </body>
     </html>

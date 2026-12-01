@@ -115,6 +115,7 @@ describe("task 4.0: the web server at start-up", () => {
       CONTACT_EMAIL: "contact@souqjamia1.test",
       // Task 4.1. Built at run time: no committed secret-like string.
       SUPABASE_SECRET_KEY: ["sb", "secret", "k".repeat(24)].join("_"),
+      SUPABASE_JWT_SECRET: "j".repeat(40),
     });
     const fetch = vi.fn<typeof globalThis.fetch>(() => Promise.resolve(respond()));
     vi.stubGlobal("fetch", fetch);

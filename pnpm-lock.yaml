@@ -176,6 +176,9 @@ catalogs:
     '@redocly/cli':
       specifier: 2.73.0
       version: 2.73.0
+    '@supabase/realtime-js':
+      specifier: 2.119.0
+      version: 2.119.0
     '@supabase/ssr':
       specifier: 0.12.7
       version: 0.12.7
@@ -277,6 +280,9 @@ importers:
       '@souq/log':
         specifier: workspace:*
         version: link:../../packages/log
+      '@supabase/realtime-js':
+        specifier: 'catalog:'
+        version: 2.119.0
       '@supabase/ssr':
         specifier: 'catalog:'
         version: 0.12.7(@supabase/supabase-js@2.119.0)
@@ -444,6 +450,9 @@ importers:
       '@souq/log':
         specifier: workspace:*
         version: link:../packages/log
+      '@supabase/supabase-js':
+        specifier: 'catalog:'
+        version: 2.119.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6

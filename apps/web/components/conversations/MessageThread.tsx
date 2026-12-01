@@ -11,8 +11,10 @@
 //    this component's memory only, never in browser storage (DEC90).
 //  - Enter sends and Shift+Enter is a new line on a desktop pointer; on touch screens Enter is a
 //    new line and the button sends (plan/screens.md).
-//  - DEC90, until Realtime (task 5.4): «تحديث» and every send fetch what came after the last
-//    number (API054 after_seq); there is no polling.
+//  - Task 5.4 (FR40, FR41, DEC92): the private channel conversation:{id} says a message came
+//    (number only); the thread fetches what came after the last number (API054 after_seq), as
+//    «تحديث» and every send do. Each join (first or after a reconnection) fetches the gap too.
+//    «تحديث» stays, with a line that says whether Realtime is on; there is no polling.
 //  - The read cursor (API056) moves to the last shown message while the page is visible, once per
 //    higher number; GET never moves it, so without JavaScript nothing is marked read (SEC05).
 //  - The other party hidden (DEC89 party_unavailable): the box is disabled with the reason.
@@ -31,8 +33,10 @@ import {
 import { MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX, parseMessageInput } from "@souq/domain";
 import { formatDateTime, formatNumber, formatWait, t } from "@souq/i18n";
 import { api, type ApiFailure } from "../../lib/client/api";
+import type { RealtimeStatus } from "../../lib/client/realtime";
 import type { Message } from "../../lib/conversations/messages";
 import { routes } from "../../lib/routes";
+import { useRealtime } from "../realtime/RealtimeProvider";
 import { SafeText } from "../text/SafeText";
 import { Button, LinkButton } from "../ui/Button";
 import { SubmitButton } from "../ui/SubmitButton";
@@ -147,7 +151,11 @@ export function MessageThread({
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [live, setLive] = useState<RealtimeStatus>("off");
+  const realtime = useRealtime();
   const lastSeq = useRef(initialLastSeq);
+  const fetching = useRef<Promise<boolean> | null>(null);
+  const fetchAgain = useRef(false);
   const readSent = useRef(myLastReadSeq);
   const separatorRef = useRef<HTMLLIElement | null>(null);
   const endRef = useRef<HTMLLIElement | null>(null);
@@ -190,7 +198,7 @@ export function MessageThread({
   }, [conversationId, myLastReadSeq, preview, shownLast]);
 
   /** API054 after the last known number, page by page; true when it reached the end. */
-  async function fetchNewer(): Promise<boolean> {
+  async function fetchPages(): Promise<boolean> {
     const fetched: Message[] = [];
     let after = lastSeq.current;
     for (let page = 0; page < REFRESH_PAGES; page += 1) {
@@ -220,6 +228,56 @@ export function MessageThread({
     }
     return true;
   }
+
+  /**
+   * One fetch at a time: an event or a click during a fetch runs one more fetch after it, so
+   * nothing that came meanwhile is missed and nothing is fetched twice at once.
+   */
+  function fetchNewer(): Promise<boolean> {
+    if (fetching.current !== null) {
+      fetchAgain.current = true;
+      return fetching.current;
+    }
+    const run = (async () => {
+      let done = await fetchPages();
+      while (fetchAgain.current) {
+        fetchAgain.current = false;
+        done = await fetchPages();
+      }
+      return done;
+    })().finally(() => {
+      fetching.current = null;
+    });
+    fetching.current = run;
+    return run;
+  }
+
+  // Task 5.4: the private channel of this conversation. A message number beyond the last one
+  // fetches the gap; a join (first or after a reconnection) fetches too (FR41).
+  const fetchRef = useRef(fetchNewer);
+  useEffect(() => {
+    fetchRef.current = fetchNewer;
+  });
+  const subscribeChannel = realtime.subscribe;
+  useEffect(() => {
+    if (preview !== undefined) return;
+    return subscribeChannel(
+      `conversation:${conversationId}`,
+      (event) => {
+        if (
+          event.type === "message.created" &&
+          typeof event.message_seq === "number" &&
+          event.message_seq > lastSeq.current
+        ) {
+          void fetchRef.current();
+        }
+      },
+      (status) => {
+        setLive(status);
+        if (status === "live") void fetchRef.current();
+      },
+    );
+  }, [conversationId, preview, subscribeChannel]);
 
   async function refresh() {
     if (refreshing) return;
@@ -401,9 +459,18 @@ export function MessageThread({
         >
           {t("conversations.messages.refresh")}
         </Button>
-        <p className={styles.muted} aria-live="polite">
-          {notice ?? t("conversations.messages.liveSoon")}
+        <p className={styles.muted} aria-live="polite" data-realtime={live}>
+          {live === "live"
+            ? t("conversations.messages.live.on")
+            : live === "connecting"
+              ? t("conversations.messages.live.connecting")
+              : t("conversations.messages.live.off")}
         </p>
+        {notice !== null && (
+          <p className={styles.muted} aria-live="polite">
+            {notice}
+          </p>
+        )}
       </div>
 
       {canMessage ? (

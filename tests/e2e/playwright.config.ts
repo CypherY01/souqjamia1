@@ -49,6 +49,7 @@ function serverEnv(port: number, confirmation: boolean): Record<string, string> 
     CONTACT_EMAIL: "contact@souqjamia1.test",
     // Task 4.1: signed Storage links (upload.spec.ts).
     SUPABASE_SECRET_KEY: local.SUPABASE_SECRET_KEY ?? "",
+    SUPABASE_JWT_SECRET: local.SUPABASE_JWT_SECRET ?? "",
     TURNSTILE_STUB: "true",
     NEXT_TELEMETRY_DISABLED: "1",
   };

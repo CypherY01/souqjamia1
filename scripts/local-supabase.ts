@@ -20,6 +20,11 @@ export interface LocalStack {
    * pnpm env:local writes it for the web app and the worker (Storage, SEC08). Local only.
    */
   readonly secretKey: string;
+  /**
+   * Task 5.4 (DEC92): the local stack's JWT secret, which Realtime trusts. pnpm env:local writes it
+   * for the web app, which signs the Realtime token of API120 with it. Local only.
+   */
+  readonly jwtSecret: string;
   readonly mailpitUrl: string;
   /** postgres role on the local database (task 2.1). Integration tests only. */
   readonly dbUrl: string;
@@ -73,6 +78,7 @@ export function readLocalStack(): LocalStack {
     apiUrl: asString(record.API_URL, "API_URL"),
     publishableKey: asString(record.PUBLISHABLE_KEY, "PUBLISHABLE_KEY"),
     secretKey: asString(record.SECRET_KEY, "SECRET_KEY"),
+    jwtSecret: asString(record.JWT_SECRET, "JWT_SECRET"),
     mailpitUrl: asString(record.MAILPIT_URL ?? record.INBUCKET_URL, "MAILPIT_URL"),
     dbUrl: assertLocalUrl(asString(record.DB_URL, "DB_URL")),
   };

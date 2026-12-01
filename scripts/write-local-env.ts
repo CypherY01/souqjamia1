@@ -54,7 +54,7 @@ export const LOCAL_EMAIL_FROM = "سوق الجامعة <no-reply@souqjamia1.test
 export const LOCAL_ORIGIN = "http://localhost:3000";
 
 export function webEnv(
-  stack: Pick<LocalStack, "apiUrl" | "publishableKey" | "secretKey">,
+  stack: Pick<LocalStack, "apiUrl" | "publishableKey" | "secretKey" | "jwtSecret">,
   confirmation: boolean,
   databaseUrl: string,
   secrets: LocalSecrets = newLocalSecrets(),
@@ -74,6 +74,8 @@ export function webEnv(
     `CONTACT_EMAIL=${LOCAL_CONTACT_EMAIL}`,
     // Task 4.1 (SEC08): the local stack's secret key, for signed Storage links (server-only).
     `SUPABASE_SECRET_KEY=${stack.secretKey}`,
+    // Task 5.4 (DEC92): the local stack's JWT secret, to sign the Realtime token (server-only).
+    `SUPABASE_JWT_SECRET=${stack.jwtSecret}`,
     "",
   ].join("\n");
 }

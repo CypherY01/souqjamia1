@@ -72,6 +72,11 @@ export const serverEnvSchema = publicEnvSchema
     // to the quarantine bucket and 60-second private links. Never NEXT_PUBLIC_: pnpm check:bundle
     // fails if it reaches a browser file. ops/runbooks/secrets.md: a separate key once hosted.
     SUPABASE_SECRET_KEY: z.string().regex(/^sb_secret_[A-Za-z0-9_-]{16,}$/),
+    // Task 5.4 (DEC92, API120): the secret Supabase Realtime verifies tokens with, to sign the
+    // Realtime-only token (role souq_realtime, two minutes). Server-only: it can sign any token,
+    // so it is guarded like SUPABASE_SECRET_KEY, and pnpm check:bundle fails if its name reaches
+    // a browser file (ops/runbooks/secrets.md).
+    SUPABASE_JWT_SECRET: z.string().min(32),
     // DEC74: RL02 signups per client address and hour (a shared campus network counts as one
     // address). Optional: unset or empty means 300. Reviewed after the load test (task 8.4).
     SIGNUP_IP_LIMIT_PER_HOUR: z

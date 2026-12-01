@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { t } from "@souq/i18n";
 import { api } from "../../lib/client/api";
+import { closeRealtime } from "../../lib/client/realtime";
 import { clearSellDraft } from "../../lib/client/sell-draft";
 import { routes } from "../../lib/routes";
 import { Alert } from "../ui/Alert";
@@ -33,6 +34,8 @@ export function SignOutButton({ preview }: SignOutButtonProps) {
       api.resetCsrfToken();
       // TC82 (task 4.2): the tab's wizard draft never outlives the session that wrote it.
       clearSellDraft();
+      // Task 5.4 (FR49, TC56): the session changed, so the Realtime channels close.
+      closeRealtime();
       window.location.assign(routes.home);
       return;
     }

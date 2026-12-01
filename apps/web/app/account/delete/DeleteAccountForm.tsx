@@ -14,6 +14,7 @@ import { Alert } from "../../../components/ui/Alert";
 import { SubmitButton } from "../../../components/ui/SubmitButton";
 import { Checkbox } from "../../../components/ui/Field";
 import { api, type ApiFailure } from "../../../lib/client/api";
+import { closeRealtime } from "../../../lib/client/realtime";
 import { clearSellDraft } from "../../../lib/client/sell-draft";
 import { routes } from "../../../lib/routes";
 import styles from "./delete.module.css";
@@ -51,6 +52,8 @@ export function DeleteAccountForm({ siteKey, reauthUntil, blockedReason }: Delet
       api.resetCsrfToken();
       // TC82 (task 4.2): the tab's wizard draft never outlives the session that wrote it.
       clearSellDraft();
+      // Task 5.4 (FR49, TC56): the session changed, so the Realtime channels close.
+      closeRealtime();
       setDone(true);
       return;
     }

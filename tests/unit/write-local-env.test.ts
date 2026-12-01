@@ -29,6 +29,7 @@ const stack = {
   publishableKey: "sb_publishable_localdevelopmentkey",
   // Built at run time: no committed secret-like string (CLAUDE.md).
   secretKey: ["sb", "secret", randomBytes(16).toString("hex")].join("_"),
+  jwtSecret: randomBytes(32).toString("hex"),
 };
 
 const webDbUrl = roleDatabaseUrl(localDbUrl, "souq_web", newRolePassword());
@@ -51,6 +52,11 @@ describe("pnpm env:local", () => {
     expect(env.DATABASE_URL).toBe(webDbUrl);
     expect(env.CONTACT_EMAIL).toBe(LOCAL_CONTACT_EMAIL);
     expect(LOCAL_CONTACT_EMAIL.endsWith("@souqjamia1.test")).toBe(true);
+  });
+
+  it("task 5.4 (DEC92): the web app gets the local stack JWT secret for the Realtime token", () => {
+    const web = loadServerEnv(parseDotenv(webEnv(stack, false, webDbUrl)));
+    expect(web.SUPABASE_JWT_SECRET).toBe(stack.jwtSecret);
   });
 
   it("task 4.1: the web app and the worker get the local stack's secret key for Storage", () => {
