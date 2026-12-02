@@ -57,11 +57,13 @@ export const MeetupStatus = ["proposed", "accepted", "rejected", "cancelled", "e
 export type MeetupStatus = (typeof MeetupStatus)[number];
 
 /** DEC39. by_proposer and by_recipient are derived from the caller by the server. */
+/** DEC94 h adds context_closed (a sale, an archive, a closed or expired request, hiding). */
 export const MeetupCancelReason = [
   "by_proposer",
   "by_recipient",
   "blocked",
   "account_restricted",
+  "context_closed",
 ] as const;
 export type MeetupCancelReason = (typeof MeetupCancelReason)[number];
 

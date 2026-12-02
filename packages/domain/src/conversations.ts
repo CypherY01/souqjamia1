@@ -86,7 +86,8 @@ export type ConversationDisabledReason =
   | "free_item"
   | "not_negotiable"
   | "no_budget"
-  | "pending_offer_exists";
+  | "pending_offer_exists"
+  | "meetup_limit_reached";
 
 export interface ConversationCapabilityInput {
   role: ConversationRole;
@@ -102,6 +103,8 @@ export interface ConversationCapabilityInput {
   budgetMinor: number | null;
   /** BR33 (task 5.5): a pending offer, not past its end, is in the conversation. */
   pendingOffer?: boolean;
+  /** DEC94 e (task 5.6): proposed or accepted meetups still ahead. */
+  futureMeetups?: number;
 }
 
 /** contracts ConversationCapabilities. */
@@ -141,7 +144,7 @@ function pendingReason(input: ConversationCapabilityInput): ConversationDisabled
  *    DEC90). A closed context keeps text open (DEC11). Blocks join in task 5.7.
  *  - offer (FR33): a hidden party, a closed context, then the contextual buyer only, with a
  *    positive negotiable price or a positive stated budget, and no pending offer (BR33, 5.5).
- *  - meetup: a hidden party, then an open context.
+ *  - meetup: a hidden party, then an open context, then fewer than four future meetups (5.6).
  *  - deal: a hidden party, the seller only, then an open context (task 6.1 adds its rules).
  */
 export function conversationCapabilities(
@@ -153,7 +156,8 @@ export function conversationCapabilities(
 
   const message = party;
   const offer = party ?? closed ?? offerReason(input) ?? pendingReason(input);
-  const meetup = party ?? closed;
+  const meetup =
+    party ?? closed ?? ((input.futureMeetups ?? 0) >= 4 ? "meetup_limit_reached" : null);
   const deal = party ?? (input.role === "seller" ? null : "not_seller") ?? closed;
 
   if (message !== null) reasons.message = message;

@@ -42,6 +42,12 @@ export const NOTIFICATION_EVENTS = {
   "offer.cancelled": { context: "conversation", email: "offers" },
   "offer.withdrawn": { context: "conversation", email: "none" },
   "offer.expired": { context: "conversation", email: "none" },
+  // Task 5.6 (DEC94 f, g): meetups; fixed text, no name, place or time.
+  "meetup.proposed": { context: "conversation", email: "meetups" },
+  "meetup.accepted": { context: "conversation", email: "meetups" },
+  "meetup.rejected": { context: "conversation", email: "meetups" },
+  "meetup.cancelled": { context: "conversation", email: "meetups" },
+  "meetup.reminder": { context: "conversation", email: "meetups" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

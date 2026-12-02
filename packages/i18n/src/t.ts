@@ -17,6 +17,8 @@ import layout from "./ar/layout.json" with { type: "json" };
 import listing from "./ar/listing.json" with { type: "json" };
 // Task 4.3: the home page, the market and the listing page.
 import market from "./ar/market.json" with { type: "json" };
+// Task 5.6: meetups (the dialog, the card, the safety lines of DEC94 k).
+import meetups from "./ar/meetups.json" with { type: "json" };
 // Task 4.1: image upload states and the safe rejection reasons (API039, FR80).
 import media from "./ar/media.json" with { type: "json" };
 // Task 4.4: the seller's listings (/account/listings) and the edit page.
@@ -47,6 +49,7 @@ export const messages = {
   listing,
   market,
   media,
+  meetups,
   myListings,
   notifications,
   offers,

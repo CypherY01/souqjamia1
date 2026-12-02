@@ -163,10 +163,11 @@ MeetupStatus:
 
 MeetupCancelReason:
   type: string
-  enum: [by_proposer, by_recipient, blocked, account_restricted]
+  enum: [by_proposer, by_recipient, blocked, account_restricted, context_closed]
   description: >-
     قائمة جديدة في DEC39. by_proposer وby_recipient يحددهما الخادم من المتصل،
-    وblocked عند الحظر (UC16)، وaccount_restricted عند التقييد الإداري أو طلب الحذف.
+    وblocked عند الحظر (UC16)، وaccount_restricted عند التقييد الإداري أو طلب الحذف، وcontext_closed
+    لاقتراح لم يُجب حين يُباع الإعلان أو يُؤرشف أو يُغلق الطلب أو ينتهي أو يُخفى (DEC94).
 
 DealStatus:
   type: string
@@ -1375,7 +1376,7 @@ ConversationCapabilities:
 
 ConversationSummary:
   type: object
-  required: [id, role, context, other_party, other_party_available, last_message_preview, last_message_mine, last_message_image_count, last_message_offer_amount, last_seq, unread_count, last_activity_at]
+  required: [id, role, context, other_party, other_party_available, last_message_preview, last_message_mine, last_message_image_count, last_message_offer_amount, last_message_type, last_seq, unread_count, last_activity_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1409,6 +1410,12 @@ ConversationSummary:
       description: >-
         مبلغ بطاقة العرض إن كانت آخر رسالة عرض سعر، فتُعرض «عرض سعر: 350 ريال» (DEC93). خاص بالطرفين،
         ولا يصل إلى إشعار ولا بريد ولا حدث.
+    last_message_type:
+      anyOf:
+        - $ref: '#/MessageType'
+        - type: 'null'
+      description: >-
+        نوع آخر رسالة، أو null بلا رسائل. بطاقة اللقاء تُعرض «اقتراح لقاء» بلا مكان ولا وقت (DEC94).
     last_seq:
       $ref: '#/Seq'
     unread_count:
