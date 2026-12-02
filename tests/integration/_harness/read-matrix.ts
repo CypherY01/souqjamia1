@@ -261,4 +261,16 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.my_offers(): a third party reads only their own offers",
     guest: "DEC77 app.my_offers(): a guest is UNAUTHENTICATED",
   },
+  "app.conversation_meetups(uuid, uuid[])": {
+    reads:
+      "API054: the meetup cards of a conversation's messages for one of its parties (task 5.6)",
+    thirdParty:
+      "DEC77 app.conversation_meetups(): a third party reads no meetup of another pair's conversation",
+    guest: "DEC77 app.conversation_meetups(): a guest is UNAUTHENTICATED",
+  },
+  "app.meetup_detail(uuid)": {
+    reads: "API060: one meetup of a conversation of the reader (task 5.6)",
+    thirdParty: "DEC77 app.meetup_detail(): a third party reads no meetup of another pair",
+    guest: "DEC77 app.meetup_detail(): a guest is UNAUTHENTICATED",
+  },
 };
