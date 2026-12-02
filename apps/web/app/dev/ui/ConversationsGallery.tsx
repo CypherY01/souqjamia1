@@ -8,7 +8,12 @@
 // the offer card in each state and the offer button, enabled and disabled (tests/e2e/offers.spec.ts
 // covers the requests). Task 5.6: the meetup card in each state (a point, a short text, a late
 // cancellation, a closed context) and the proposal dialog, with points, without and disabled.
+// Task 5.7: «حظر هذا العضو», the blocker's «حظرتَ هذا العضو» with «رفع الحظر», the neutral line
+// both parties see instead of the box (DEC95 b), «تواصل» disabled by a block, and the block list
+// with a visible and a hidden member and its empty state; nothing is sent here.
 import { t } from "@souq/i18n";
+import { BlockControl } from "../../../components/conversations/BlockControl";
+import { BlocksList } from "../../../components/conversations/BlocksList";
 import { ContactButton } from "../../../components/conversations/ContactButton";
 import { ContextCard } from "../../../components/conversations/ContextCard";
 import { MessageThread } from "../../../components/conversations/MessageThread";
@@ -205,6 +210,12 @@ export function ConversationsGallery({ now }: { now: Date }) {
           contextType="listing"
           canContact={false}
           disabledReason="context_closed"
+        />
+        <ContactButton
+          {...contact}
+          contextType="listing"
+          canContact={false}
+          disabledReason="blocked"
         />
         <ContactButton
           {...contact}
@@ -510,6 +521,41 @@ export function ConversationsGallery({ now }: { now: Date }) {
         disabledReason="party_unavailable"
         preview={[]}
       />
+      <p>{t("dev.conversations.blocks")}</p>
+      <BlockControl otherId={party.id} blockedByMe={false} preview />
+      <BlockControl otherId={party.id} blockedByMe preview />
+      <MessageThread
+        conversationId={CONVERSATION_ID}
+        meId={ME_ID}
+        otherName={party.display_name}
+        initialMessages={[]}
+        lastSeq={0}
+        myLastReadSeq={0}
+        hasOlder={false}
+        canMessage={false}
+        disabledReason="blocked"
+        preview={[]}
+      />
+      <p>{t("dev.conversations.blockList")}</p>
+      <BlocksList
+        initialItems={[
+          { user: { ...party, student_badge: false }, available: true, created_at: GALLERY_NOW },
+          {
+            user: {
+              ...party,
+              id: "00000000-0000-4000-8000-000000000031",
+              avatar: null,
+              college: null,
+              student_badge: false,
+            },
+            available: false,
+            created_at: GALLERY_NOW,
+          },
+        ]}
+        initialCursor={null}
+        preview
+      />
+      <BlocksList initialItems={[]} initialCursor={null} preview />
     </div>
   );
 }

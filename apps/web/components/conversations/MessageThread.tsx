@@ -29,6 +29,9 @@
 //  - Task 5.6 (FR37 to FR39, DEC94): a meetup message shows its card (MeetupCard); each party
 //    has «اقترح لقاءً» (MeetupDialog), disabled with the reason. meetup.changed does what
 //    offer.changed does.
+//  - Task 5.7 (BR30, DEC92, DEC95 b): a block in either direction (reason blocked) shows the same
+//    neutral line to both parties instead of the box, disables offers, meetups and acceptances, and
+//    leaves the channel (the server refuses the join too); the history stays readable.
 import {
   useEffect,
   useRef,
@@ -112,6 +115,7 @@ const REFRESH_PAGES = 10;
 
 const OFFER_REASONS = new Set([
   "party_unavailable",
+  "blocked",
   "context_closed",
   "not_buyer",
   "free_item",
@@ -123,6 +127,7 @@ const OFFER_REASONS = new Set([
 
 const MEETUP_REASONS = new Set([
   "party_unavailable",
+  "blocked",
   "context_closed",
   "meetup_limit_reached",
   "account_restricted",
@@ -148,6 +153,8 @@ function problemOf(failure: ApiFailure): string {
       return t("conversations.messages.error.unavailable");
     case "FORBIDDEN":
       return t("conversations.messages.error.party");
+    case "BLOCKED":
+      return t("conversations.messages.error.blocked");
     case "RATE_LIMITED":
       return failure.retryAfter === null
         ? t("conversations.messages.error.failed")
@@ -376,8 +383,10 @@ export function MessageThread({
     offersRef.current = refreshOffers;
   });
   const subscribeChannel = realtime.subscribe;
+  // Task 5.7 (DEC92): no channel while the pair is blocked; unblocking joins again.
+  const blocked = disabledReason === "blocked";
   useEffect(() => {
-    if (preview !== undefined) return;
+    if (preview !== undefined || blocked) return;
     return subscribeChannel(
       `conversation:${conversationId}`,
       (event) => {
@@ -402,7 +411,7 @@ export function MessageThread({
         if (status === "live") void fetchRef.current();
       },
     );
-  }, [conversationId, preview, subscribeChannel]);
+  }, [blocked, conversationId, preview, subscribeChannel]);
 
   async function refresh() {
     if (refreshing) return;
@@ -539,7 +548,9 @@ export function MessageThread({
                       otherName={otherName}
                       now={now}
                       acceptBlocked={
-                        meetupReason === "context_closed" || meetupReason === "party_unavailable"
+                        meetupReason === "context_closed" ||
+                        meetupReason === "party_unavailable" ||
+                        meetupReason === "blocked"
                           ? meetupReasonText(meetupReason)
                           : null
                       }
@@ -562,7 +573,9 @@ export function MessageThread({
                       meId={meId}
                       otherName={otherName}
                       acceptBlocked={
-                        offerReason === "context_closed" || offerReason === "party_unavailable"
+                        offerReason === "context_closed" ||
+                        offerReason === "party_unavailable" ||
+                        offerReason === "blocked"
                           ? offerReasonText(offerReason)
                           : null
                       }
@@ -640,20 +653,23 @@ export function MessageThread({
         )}
       </div>
 
-      <div className={offerStyles.bar}>
-        <MeetupDialog
-          conversationId={conversationId}
-          points={points}
-          disabledReason={meetupReason === null ? null : meetupReasonText(meetupReason)}
-          onSent={() => {
-            router.refresh();
-            void fetchNewer();
-          }}
-          preview={preview !== undefined}
-        />
-      </div>
+      {/* Task 5.7 (DEC95 b): while blocked, one neutral line (the box's) instead of three. */}
+      {!blocked && (
+        <div className={offerStyles.bar}>
+          <MeetupDialog
+            conversationId={conversationId}
+            points={points}
+            disabledReason={meetupReason === null ? null : meetupReasonText(meetupReason)}
+            onSent={() => {
+              router.refresh();
+              void fetchNewer();
+            }}
+            preview={preview !== undefined}
+          />
+        </div>
+      )}
 
-      {role === "buyer" && (
+      {!blocked && role === "buyer" && (
         <div className={offerStyles.bar}>
           <OfferDialog
             conversationId={conversationId}
@@ -697,7 +713,9 @@ export function MessageThread({
             disabledReason={
               disabledReason === "party_unavailable"
                 ? t("conversations.messages.disabled.party_unavailable")
-                : t("conversations.messages.error.failed")
+                : disabledReason === "blocked"
+                  ? t("conversations.messages.disabled.blocked")
+                  : t("conversations.messages.error.failed")
             }
           >
             {t("conversations.messages.composer.send")}

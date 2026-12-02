@@ -9,6 +9,7 @@
 // state is loading.tsx.
 import type { Metadata } from "next";
 import { t } from "@souq/i18n";
+import { BlockControl } from "../../../components/conversations/BlockControl";
 import { ContextCard } from "../../../components/conversations/ContextCard";
 import { ConversationList } from "../../../components/conversations/ConversationList";
 import { MessageThread } from "../../../components/conversations/MessageThread";
@@ -123,6 +124,11 @@ export default async function ConversationPage({ params, searchParams }: Props) 
               member={conversation.other_party}
               showRating={false}
               linked={conversation.other_party_available}
+            />
+            {/* Task 5.7 (DEC95 a, b): the block and its removal, from the conversation only. */}
+            <BlockControl
+              otherId={conversation.other_party.id}
+              blockedByMe={conversation.blocked_by_me}
             />
             {!conversation.other_party_available && (
               <Alert variant="info" title={t("conversations.context.unavailable")}>

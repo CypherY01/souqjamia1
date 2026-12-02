@@ -2,6 +2,8 @@
 // added later without rewriting screens.
 import account from "./ar/account.json" with { type: "json" };
 import auth from "./ar/auth.json" with { type: "json" };
+// Task 5.7: blocks (the conversation's block dialog, the neutral line, /account/blocks).
+import blocks from "./ar/blocks.json" with { type: "json" };
 import common from "./ar/common.json" with { type: "json" };
 // Task 5.1: the contact button, the inbox (/messages) and the conversation page.
 import conversations from "./ar/conversations.json" with { type: "json" };
@@ -38,6 +40,7 @@ import wanted from "./ar/wanted.json" with { type: "json" };
 export const messages = {
   account,
   auth,
+  blocks,
   common,
   conversations,
   dev,

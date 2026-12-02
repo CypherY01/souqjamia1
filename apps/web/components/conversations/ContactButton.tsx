@@ -42,6 +42,8 @@ function problemOf(code: string, retryAfter: number | null): string {
       return t("conversations.contact.error.closed");
     case "SELF_ACTION":
       return t("conversations.contact.error.self");
+    case "BLOCKED":
+      return t("conversations.contact.reason.blocked");
     case "RATE_LIMITED":
       return retryAfter === null
         ? t("conversations.contact.error.failed")
@@ -89,12 +91,15 @@ export function ContactButton({
   }
 
   if (!canContact) {
+    // Task 5.7 (DEC95 c): a block with the owner and no conversation yet, without saying who.
     const reason =
       disabledReason === "account_restricted"
         ? t("conversations.contact.reason.account_restricted")
-        : contextType === "listing"
-          ? t("conversations.contact.reason.context_closed_listing")
-          : t("conversations.contact.reason.context_closed_wanted");
+        : disabledReason === "blocked"
+          ? t("conversations.contact.reason.blocked")
+          : contextType === "listing"
+            ? t("conversations.contact.reason.context_closed_listing")
+            : t("conversations.contact.reason.context_closed_wanted");
     return (
       <div className={styles.contact}>
         <Button variant="primary" fullWidth disabledReason={reason}>
