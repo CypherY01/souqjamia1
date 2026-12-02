@@ -89,7 +89,7 @@ jobs:
 
   # Task 5.1 (item 0): two shards in parallel, each with its own local Supabase, servers and
   # worker, so the data of one never meets the other. The test step was 293 s in one job on main
-  # after task 4.7; each shard runs about half of the tests (fullyParallel splits by test).
+  # after task 4.7. Since task 5.7 each shard runs its own list of files (tests/e2e/shards.ts).
   e2e:
     name: E2E (${{ matrix.shard }}/2, Playwright, Chromium at 360, 768 and 1440 px)
     runs-on: ubuntu-24.04
@@ -169,8 +169,11 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @souq/tests exec playwright install --only-shell chromium
 
+      # Task 5.7 (item 0a): the shard by file and measured time (tests/e2e/shards.ts), not by count.
       - name: E2E tests
-        run: pnpm test:e2e --shard=${{ matrix.shard }}/2
+        env:
+          E2E_SHARD: ${{ matrix.shard }}
+        run: pnpm test:e2e
 
       # Task 5.6 (item 0): the failed tests in the job summary (the raw log answers 500 or 403
       # here), and the Playwright report with the failure screenshots, on failure only, 7 days.

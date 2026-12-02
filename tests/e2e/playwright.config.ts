@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
 import { localWebEnv, localWorkerEnv } from "./local-env.ts";
 import { CONFIRM_PORT, PORT } from "./ports.ts";
+import { shardTestMatch } from "./shards.ts";
 
 // Server secrets for this run (task 1.6): random, set once in the main process; the test workers
 // inherit them, so tests can call /readyz with the probe token.
@@ -93,6 +94,8 @@ function worker() {
 
 export default defineConfig({
   testDir: ".",
+  // Task 5.7 (item 0a): CI's shard by file and time (shards.ts).
+  testMatch: shardTestMatch(process.env.E2E_SHARD),
   globalSetup: "./global-setup.ts",
   fullyParallel: true,
   forbidOnly: process.env.CI !== undefined,
