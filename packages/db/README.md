@@ -419,6 +419,27 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **5.7 (الحظر):** `app.cancel_offer_rows(ids, 'blocked', blocker)` لعروض محادثات الزوج المعلّقة، والفحص في مواضع BR30 المعلّمة في `app.send_offer` و`app.decide_offer`.
 - **أدوات الاختبار:** `pastOffer` في `tests/integration/offers.test.ts` يكتب عرضاً مضت ساعاته الـ 72 مع رسالته. وأي اختبار يغيّر سعر إعلان له عروض معلّقة يلغيها (المُشغّل).
 
+## اقتراح اللقاء (المهمة 5.6، DEC94)
+
+`20261202090000_meetup_cancel_reason.sql` (القيمة `context_closed` في `meetup_cancel_reason`، في هجرة وحدها لأن القيمة الجديدة لا تُستعمل في معاملة إضافتها) و`20261202090100_meetups.sql`، وتفاصيلهما في `plan/task-5.6.md`. **اللقاء تنسيق فقط:** لا دفع ولا تسليم ولا حضور (الحضور من المرحلة الثانية، DEC47).
+
+| الكائن | العمل |
+| --- | --- |
+| `public.meetup` | بطاقة لقاء لرسالة من نوع `meetup` (بلا نص) في محادثتها. RLS بلا صلاحية للمتصفح (DEC77). القيود: **مكان واحد بالضبط** (`location_id` أو `place_text` 1 إلى 120 في سطر واحد، DEC44)، والملاحظة حتى 500، و`timezone = Asia/Riyadh`، والموعد من 30 دقيقة إلى 30 يوماً بعد الإنشاء (BR14)، والإلغاء بوقته وسببه معاً، و`late_cancel` للملغى فقط. المُشغّل `meetup_binding` يربطه برسالة المقترح في محادثته والطرفين، و`meetup_transition_guard` يسمح بانتقال واحد كل مرة (proposed إلى accepted أو rejected أو cancelled أو expired، وaccepted إلى cancelled) مع `version + 1` ولا يغيّر الشروط |
+| `app.meetup_status_at()` و`app.meetup_cancellable()` | DEC94 ب وج: المقترح بعد موعده منتهٍ، والمقترح يُلغى حتى موعده والمقبول حتى 24 ساعة بعده |
+| `app.propose_meetup(conversation, key, input)` | API059 لـ `souq_web`: `Idempotency-Key`، والمدخل (المكان والموعد بساعة القاعدة والملاحظة)، وترتيب الفصل 07، والطرف الآخر ظاهر، والسياق مفتوح (`CONTEXT_CLOSED`)، ونقطة نشطة، وإعادة الجدولة بـ `replaces_id` تلغي القديم في نفس المعاملة، ثم أربعة لقاءات مستقبلية (`LIMIT_REACHED`) وRL08 من عدّادي العروض. مكان فحص الحظر معلَّم |
+| `app.decide_meetup(meetup, action, expected_version, key)` | API060: المستلم يقبل أو يرفض قبل الموعد، وأي طرف يلغي (مسموح مع الحظر والطرف المخفي، UC14)، والسبب من المتصل، والإلغاء من ساعة قبل الموعد متأخر (TC47) |
+| `app.cancel_meetup_rows(ids, reason, cause)` | داخلية: تلغي ما يُلغى منها (والمقترح الماضي يُكتب منتهياً)، وتُشعر من لم يتسبب (الطرفين عند الإلغاء التلقائي) |
+| مُشغّلا السياق | `listing_offer_effects` و`wanted_offer_effects` (من 5.5) يلغيان الآن الاقتراحات غير المجابة عند الإغلاق بـ `context_closed`، والمقبولة تبقى |
+| `app.cancel_pending_for_account()` | DEC39: العروض واللقاءات المقترحة والمقبولة المستقبلية بـ `account_restricted`. و6.1 تضيف الصفقات |
+| `app.expire_meetups(limit)` و`app.meetup_reminders(limit)` | لـ `souq_worker`: `meetup.expire` كل 15 دقيقة (بلا إشعار)، و`meetup.remind` كل 5 دقائق: تذكير للطرفين قبل اللقاء المقبول بساعتين، مرة، فقط إن قُبل قبل ذلك |
+| القراءات | `app.conversation_meetups()` (بطاقات API054)، و`app.meetup_detail()` (رد API060)، لطرفي المحادثة فقط. و`app.conversation_rows()` تضيف `future_meetup_count` (القدرة) و`last_message_type` (معاينة «اقتراح لقاء») |
+| الأحداث | `meetup.proposed` و`meetup.accepted` و`meetup.rejected` و`meetup.cancelled` و`meetup.reminder` (بريد مجموعة «اللقاءات» الاختيارية)، بنص ثابت بلا اسم ولا مكان ولا وقت. و`meetup.changed` على قناة المحادثة بحقول العقد فقط |
+
+- **الخصوصية:** نص المكان والملاحظة نص عضو: لا يصلان إلى إشعار ولا بريد ولا حدث ولا سجل ولا تدقيق. ولا إحداثيات (BR10).
+- **5.7 (الحظر):** `app.cancel_meetup_rows(ids, 'blocked', blocker)` للمقترحة والمقبولة المستقبلية، والإلغاء اليدوي يبقى مسموحاً، والفحص في مواضع BR30 المعلّمة في `app.propose_meetup` و`app.decide_meetup`.
+- **أدوات الاختبار:** `fixtureMeetup` في `tests/integration/meetups.test.ts` يكتب لقاءً بحالة ووقت في الماضي أو المستقبل مع رسالته. والاختبارات لا تضيف نقاط لقاء: توقف نقطة من البذرة ثم تعيدها.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
