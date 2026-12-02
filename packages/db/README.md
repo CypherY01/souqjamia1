@@ -440,6 +440,27 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **5.7 (الحظر):** `app.cancel_meetup_rows(ids, 'blocked', blocker)` للمقترحة والمقبولة المستقبلية، والإلغاء اليدوي يبقى مسموحاً، والفحص في مواضع BR30 المعلّمة في `app.propose_meetup` و`app.decide_meetup`.
 - **أدوات الاختبار:** `fixtureMeetup` في `tests/integration/meetups.test.ts` يكتب لقاءً بحالة ووقت في الماضي أو المستقبل مع رسالته. والاختبارات لا تضيف نقاط لقاء: توقف نقطة من البذرة ثم تعيدها.
 
+## الحظر (المهمة 5.7، DEC95)
+
+`20261202180000_blocks.sql`، وتفاصيلها في `plan/task-5.7.md`.
+
+| الكائن | العمل |
+| --- | --- |
+| `public.block` | (الحاظر، المحظور) مفتاح، ولا حظر للنفس (CHECK). RLS بلا صلاحية للمتصفح. لا يُحذف بالتتالي من `auth.users` (RET06) |
+| `app.pair_blocked(a, b)` | داخلية: حظر في أي اتجاه |
+| `app.block_member(user)` | API062 لـ `souq_web`: الطرف الآخر في محادثة مشتركة فقط (`NOT_FOUND`)، والنفس `SELF_ACTION`، ثم أقفال الحسابات ثم `app.lock_pair`، والتكرار بلا حساب، ثم `DEC95:hour` (30)، ثم الإدراج وإلغاء العروض المعلّقة واللقاءات المقترحة والمقبولة المستقبلية بالسبب `blocked` تحت قفل المحادثات، بلا إشعار (DEC95 هـ)، ثم `context.changed` |
+| `app.unblock_member(user)` | API063: يحذف حظر المتصل فقط، بنفس الأقفال والحد، ولا يعيد ما أُلغي |
+| `app.my_blocks(after_key, after_id, limit)` | API064: قائمة المتصل وحده، الأحدث أولاً، والمخفي بالاسم فقط |
+| `app.refuse_blocked_pair()` | مُشغّل `BLOCKED` (422) على إدراج المحادثة، والرسالة من عضو، وصورة المحادثة، وانتقال العرض واللقاء إلى `accepted`. يعمل بعد أقفال الدالة، فالسباق محكوم بقفل الزوج |
+| `app.contact_blocked(listing, wanted)` | DEC95 ج: هل يعطّل الحظر «تواصل» للعضو على هذا السياق (لا محادثة له عليه بعد). false للزائر |
+| `app.conversation_detail()` | `blocked` للطرفين و`blocked_by_me` للحاظر وحده |
+| `app.realtime_topic_allowed()` | يرفض قناة المحادثة ما دام الحظر قائماً في أي اتجاه (DEC92) |
+
+- **ما يبقى مسموحاً (UC14):** القراءة ومؤشر القراءة، وسحب العرض ورفضه، وإلغاء اللقاء يدوياً. ورسالة النظام لا تُفحص.
+- **6.1 (الصفقات):** إنشاء الصفقة يُفحص بـ `app.pair_blocked`، وتأكيد الصفقة الموجودة يبقى مسموحاً (DEC12، DEC39).
+- **7.2 (البلاغات):** البلاغ لا يفحص الحظر (UC15).
+- **لا تدقيق ولا إشعار** للحظر ولا لإلغاءاته (DEC95 هـ وو).
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
