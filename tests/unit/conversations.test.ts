@@ -96,6 +96,30 @@ describe("conversationCapabilities (owner item c)", () => {
       },
     });
   });
+
+  it("BR30 DEC95 b a block in either direction stops everything with blocked", () => {
+    expect(conversationCapabilities({ ...listingBuyer, blocked: true })).toEqual({
+      can_message: false,
+      can_offer: false,
+      can_propose_meetup: false,
+      can_create_deal: false,
+      disabled_reasons: {
+        message: "blocked",
+        offer: "blocked",
+        meetup: "blocked",
+        deal: "blocked",
+      },
+    });
+  });
+
+  it("DEC89 before DEC95 a hidden blocked party reads party_unavailable", () => {
+    const caps = conversationCapabilities({
+      ...listingBuyer,
+      otherAvailable: false,
+      blocked: true,
+    });
+    expect(caps.disabled_reasons.message).toBe("party_unavailable");
+  });
 });
 
 describe("parseInboxQuery (API052, owner item e)", () => {

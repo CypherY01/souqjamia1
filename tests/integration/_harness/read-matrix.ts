@@ -273,4 +273,16 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.meetup_detail(): a third party reads no meetup of another pair",
     guest: "DEC77 app.meetup_detail(): a guest is UNAUTHENTICATED",
   },
+  "app.my_blocks(text, uuid, integer)": {
+    reads:
+      "API064: the session member's own block list; a hidden member is the name only (task 5.7)",
+    thirdParty: "DEC77 app.my_blocks(): another member's session reads only its own blocks",
+    guest: "DEC77 app.my_blocks(): a guest is UNAUTHENTICATED",
+  },
+  "app.contact_blocked(uuid, uuid)": {
+    reads:
+      "DEC95 c: whether a block stops the session member from contacting this context's owner (task 5.7)",
+    thirdParty: "DEC77 app.contact_blocked(): a third party reads false for another pair's block",
+    guest: "DEC77 app.contact_blocked(): a guest reads false",
+  },
 };

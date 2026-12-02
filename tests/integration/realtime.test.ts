@@ -468,6 +468,38 @@ describe("losing access cuts the subscription (FR49, TC56, TC67, DEC89)", () => 
     }
   });
 
+  it("DEC92 DEC95 a block in either direction refuses the conversation's channel and ends it at the next renewal", async () => {
+    const id = await conversation();
+    const open = await listen(await token(buyer), `conversation:${id}`);
+    expect(open.status).toBe("SUBSCRIBED");
+    await dbPool().query("insert into public.block (blocker_id, blocked_id) values ($1, $2)", [
+      seller.id,
+      buyer.id,
+    ]);
+    try {
+      expect((await listen(await token(buyer), `conversation:${id}`)).status).toMatch(
+        /^CHANNEL_ERROR/,
+      );
+      expect((await listen(await token(seller), `conversation:${id}`)).status).toMatch(
+        /^CHANNEL_ERROR/,
+      );
+      // The member's own channel stays (notifications, inbox).
+      expect((await listen(await token(buyer), `user:${buyer.id}`)).status).toBe("SUBSCRIBED");
+      await renew(open, buyer);
+      await dbPool().query(
+        "select app.realtime_notify($1, 'message.created', jsonb_build_object('message_seq', 1))",
+        [`conversation:${id}`],
+      );
+      await sleep(1500);
+      expect(open.events).toEqual([]);
+    } finally {
+      await dbPool().query("delete from public.block where blocker_id = $1 and blocked_id = $2", [
+        seller.id,
+        buyer.id,
+      ]);
+    }
+  });
+
   /** A token signed directly, as one issued before the change would be. */
   function tokenBefore(member: Member): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
