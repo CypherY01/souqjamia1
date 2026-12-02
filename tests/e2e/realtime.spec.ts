@@ -236,10 +236,19 @@ test("FR49 TC56 logout closes the Realtime connection", async ({
 }) => {
   onlyAt("mobile-360");
   const { other, id } = await setup(page, browser, playwright, baseURL);
-  const sockets: { url: string; closed: boolean }[] = [];
+  // Task 5.7 (item 0b): each socket is tied to the document that opened it. The home page left by
+  // setup() may open its socket just before page.goto() replaces it; Chrome then never reports
+  // that socket's close (neither to Playwright nor in DevTools), though no connection is left at
+  // the network level (measured in plan/task-5.7.md). So the test asks about the sockets of the
+  // conversation page and of every page after it: the ones a logout must close.
+  let documents = 0;
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) documents += 1;
+  });
+  const sockets: { document: number; closed: boolean }[] = [];
   page.on("websocket", (socket) => {
     if (!socket.url().includes("/realtime/")) return;
-    const entry = { url: socket.url(), closed: false };
+    const entry = { document: documents, closed: false };
     sockets.push(entry);
     socket.on("close", () => {
       entry.closed = true;
@@ -247,11 +256,15 @@ test("FR49 TC56 logout closes the Realtime connection", async ({
   });
   await page.goto(`/messages/${id}`);
   await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
-  expect(sockets.length).toBeGreaterThan(0);
+  const conversationPage = documents;
+  const watched = () => sockets.filter((socket) => socket.document >= conversationPage);
+  expect(watched().length).toBeGreaterThan(0);
   await openAccountMenu(page);
   await page.locator("header").first().getByRole("button", { name: "خروج" }).click();
   await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/$/);
-  await expect.poll(() => sockets.every((socket) => socket.closed), { timeout: 10_000 }).toBe(true);
+  await expect
+    .poll(() => watched().every((socket) => socket.closed), { timeout: 10_000 })
+    .toBe(true);
   await other.context.close();
 });
 
