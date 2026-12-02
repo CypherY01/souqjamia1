@@ -80,6 +80,7 @@ export type ContextType = (typeof CONTEXT_TYPES)[number];
 /** The reasons of contracts DisabledReason that a conversation's actions can give (task 5.1). */
 export type ConversationDisabledReason =
   | "party_unavailable"
+  | "blocked"
   | "context_closed"
   | "not_buyer"
   | "not_seller"
@@ -105,6 +106,8 @@ export interface ConversationCapabilityInput {
   pendingOffer?: boolean;
   /** DEC94 e (task 5.6): proposed or accepted meetups still ahead. */
   futureMeetups?: number;
+  /** BR30, DEC95 (task 5.7): a block in either direction between the two parties. */
+  blocked?: boolean;
 }
 
 /** contracts ConversationCapabilities. */
@@ -133,6 +136,11 @@ function offerReason(input: ConversationCapabilityInput): ConversationDisabledRe
   return null;
 }
 
+function partyReason(input: ConversationCapabilityInput): ConversationDisabledReason | null {
+  if (!input.otherAvailable) return "party_unavailable";
+  return input.blocked === true ? "blocked" : null;
+}
+
 function pendingReason(input: ConversationCapabilityInput): ConversationDisabledReason | null {
   return input.pendingOffer === true ? "pending_offer_exists" : null;
 }
@@ -141,17 +149,20 @@ function pendingReason(input: ConversationCapabilityInput): ConversationDisabled
  * What the reader may do in a conversation now (owner item c: every rule known today; the
  * buttons come with their tasks 5.2, 5.5, 5.6 and 6.1). The first reason wins, in this order:
  *  - message: the other party hidden (DEC89 party_unavailable; API055 refuses with FORBIDDEN,
- *    DEC90). A closed context keeps text open (DEC11). Blocks join in task 5.7.
+ *    DEC90), then a block in either direction (BR30, DEC95: blocked, the same reason for both
+ *    parties, whoever blocked). A closed context keeps text open (DEC11).
  *  - offer (FR33): a hidden party, a closed context, then the contextual buyer only, with a
  *    positive negotiable price or a positive stated budget, and no pending offer (BR33, 5.5).
  *  - meetup: a hidden party, then an open context, then fewer than four future meetups (5.6).
- *  - deal: a hidden party, the seller only, then an open context (task 6.1 adds its rules).
+ *  - deal: a hidden party, a block, the seller only, then an open context (task 6.1 adds its
+ *    rules; a block never cancels a pending deal, DEC39).
+ *  - offer and meetup: the block right after the hidden party, as for the message.
  */
 export function conversationCapabilities(
   input: ConversationCapabilityInput,
 ): ConversationCapabilities {
   const reasons: ConversationCapabilities["disabled_reasons"] = {};
-  const party = input.otherAvailable ? null : "party_unavailable";
+  const party = partyReason(input);
   const closed = input.contextOpen ? null : "context_closed";
 
   const message = party;

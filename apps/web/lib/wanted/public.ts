@@ -18,6 +18,7 @@ import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { REF_COLUMNS, type PublicProfile, type PublicReadContext } from "../listings/public.ts";
 import { publicImageSet } from "../media/public.ts";
+import { contactBlocked } from "../blocks/blocks.ts";
 
 /** The contract's WantedCard. */
 export interface WantedCard {
@@ -41,7 +42,8 @@ export type WantedDisabledReason =
   | "account_restricted"
   | "context_closed"
   | "no_budget"
-  | "free_item";
+  | "free_item"
+  | "blocked";
 
 /** The contract's WantedDetail. */
 export interface WantedDetail extends WantedCard {
@@ -269,7 +271,11 @@ export async function readPublicWanted(
       `select ${DETAIL_COLUMNS} from app.public_wanted($1)`,
       [id],
     );
-    return result.rows[0] ?? null;
+    const found = result.rows[0];
+    if (found === undefined) return null;
+    // DEC95 c (task 5.7): a block with the requester and no conversation of the reader's here.
+    const blocked = ctx.claims === null ? false : await contactBlocked(tx, { wantedId: id });
+    return { ...found, blocked };
   });
   if (row === null) return null;
   return {
@@ -302,10 +308,13 @@ export async function readPublicWanted(
       student_badge: row.requester_student_badge,
       rating: { count: row.requester_rating_count, average: null },
     },
-    capabilities: {
-      can_contact: row.can_contact,
-      can_offer: row.can_offer,
-      disabled_reason: row.disabled_reason,
-    },
+    capabilities:
+      row.blocked && row.can_contact
+        ? { can_contact: false, can_offer: false, disabled_reason: "blocked" }
+        : {
+            can_contact: row.can_contact,
+            can_offer: row.can_offer,
+            disabled_reason: row.disabled_reason,
+          },
   };
 }

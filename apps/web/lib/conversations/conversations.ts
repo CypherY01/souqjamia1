@@ -91,6 +91,11 @@ export interface ConversationDetail extends Omit<
   | "last_activity_at"
 > {
   my_last_read_seq: number;
+  /**
+   * DEC95 b (task 5.7): the caller blocked the other party («حظرتَ هذا العضو», «رفع الحظر»). Never
+   * true for the blocked member, who sees the same neutral line (capabilities, reason blocked).
+   */
+  blocked_by_me: boolean;
   capabilities: ConversationCapabilities;
 }
 
@@ -160,6 +165,8 @@ interface DetailRow extends SummaryRow {
   my_last_read_seq: string;
   has_pending_offer: boolean;
   future_meetup_count: number;
+  blocked: boolean;
+  blocked_by_me: boolean;
 }
 
 // joined_month in Riyadh time, as the other pages show it (BR14). last_seq is a bigint: text.
@@ -175,7 +182,7 @@ const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activ
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
   current_budget_minor, my_last_read_seq::text as my_last_read_seq, has_pending_offer,
-  future_meetup_count`;
+  future_meetup_count, blocked, blocked_by_me`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -229,6 +236,7 @@ function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
     other_party_available: row.other_visible,
     last_seq: Number(row.last_seq),
     my_last_read_seq: Number(row.my_last_read_seq),
+    blocked_by_me: row.blocked_by_me,
     capabilities: conversationCapabilities({
       role: row.role,
       contextType: row.context_type,
@@ -239,6 +247,7 @@ function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
       budgetMinor: row.current_budget_minor,
       pendingOffer: row.has_pending_offer,
       futureMeetups: row.future_meetup_count,
+      blocked: row.blocked,
     }),
   };
 }

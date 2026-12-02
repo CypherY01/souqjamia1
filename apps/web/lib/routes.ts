@@ -62,6 +62,8 @@ export const routes = {
     delete: "/account/delete",
     // Task 3.8: the optional email groups (API029).
     notifications: "/account/notifications",
+    // Task 5.7: the private block list (API064, API063).
+    blocks: "/account/blocks",
   },
   api: {
     // API002 and API003 (task 3.3). POST only: no state change on GET (SEC05).
@@ -106,6 +108,9 @@ export const routes = {
     // API048, API049 and API050 (task 4.5).
     myFavorites: "/api/me/favorites",
     favorite: (listingId: string) => `/api/favorites/${encodeURIComponent(listingId)}`,
+    // API062, API063 and API064 (task 5.7).
+    block: (userId: string) => `/api/blocks/${encodeURIComponent(userId)}`,
+    myBlocks: "/api/me/blocks",
     // API042 to API047 (task 4.6).
     wanted: "/api/wanted",
     wantedItem: (id: string) => `/api/wanted/${encodeURIComponent(id)}`,

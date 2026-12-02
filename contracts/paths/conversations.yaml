@@ -395,7 +395,9 @@ block:
     description: >-
       يمنع التواصل الجديد في الاتجاهين، ويلغي العروض المعلّقة واللقاءات المستقبلية بسبب مسجّل،
       تحت أقفال الزوج المرتبة (BR30، FR79). لا يُشعَر المحظور. لا يلغي الصفقة المعلّقة، ويبقى
-      تأكيدها مسموحاً (DEC12، DEC39).
+      تأكيدها مسموحاً (DEC12، DEC39). DEC95: الطرف الآخر في محادثة مشتركة فقط، وغيره ومعرّف مجهول
+      أو غير صالح 404، والمتصل نفسه 422 SELF_ACTION. التكرار لا يغيّر شيئاً ولا يُحسب، و30 تغييراً
+      فعلياً في الساعة للحظر ورفعه معاً، ثم 429. بلا إشعار للإلغاءات وبلا سجل تدقيق.
     x-spec-ids: [API062, FR44, FR79, BR16, BR30, DEC12, DEC39, TC17, TC45, TC49]
     x-access: member
     security:
@@ -414,11 +416,15 @@ block:
         $ref: '../components/responses.yaml#/NotFound'
       '422':
         $ref: '../components/responses.yaml#/Unprocessable'
+      '429':
+        $ref: '../components/responses.yaml#/TooManyRequests'
   delete:
     operationId: api063UnblockUser
     tags: [blocks]
     summary: رفع حظري فقط
-    description: لا يرفع حظر الطرف الآخر ولا يعيد ما أُلغي ولا يرفع قيداً إدارياً (FR63، TC49).
+    description: >-
+      لا يرفع حظر الطرف الآخر ولا يعيد ما أُلغي ولا يرفع قيداً إدارياً (FR63، TC49). لا حظر قائم
+      أو معرّف غير صالح 204 بلا تغيير؛ ويُحسب الرفع الفعلي في حد DEC95 (30 في الساعة).
     x-spec-ids: [API063, FR63, BR16, TC49]
     x-access: member
     security:
@@ -433,12 +439,15 @@ block:
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':
         $ref: '../components/responses.yaml#/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/TooManyRequests'
 
 myBlocks:
   get:
     operationId: api064ListMyBlocks
     tags: [blocks]
     summary: قائمة حظري الخاصة
+    description: الأحدث أولاً، والعضو المخفي باسمه فقط (available false، DEC89، DEC95).
     x-spec-ids: [API064, FR63]
     x-access: member
     parameters:

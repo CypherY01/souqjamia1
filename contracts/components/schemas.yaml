@@ -1427,7 +1427,7 @@ ConversationSummary:
 
 ConversationDetail:
   type: object
-  required: [id, role, context, other_party, other_party_available, last_seq, my_last_read_seq, capabilities]
+  required: [id, role, context, other_party, other_party_available, last_seq, my_last_read_seq, blocked_by_me, capabilities]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1444,6 +1444,11 @@ ConversationDetail:
       $ref: '#/Seq'
     my_last_read_seq:
       $ref: '#/Seq'
+    blocked_by_me:
+      type: boolean
+      description: >-
+        حظرَ المتصلُ الطرفَ الآخر (DEC95 ب): «حظرتَ هذا العضو» و«رفع الحظر». لا يكون صحيحاً للمحظور
+        أبداً، فيرى الطرفان نفس السبب blocked في capabilities بلا ذكر من حظر من.
     capabilities:
       $ref: '#/ConversationCapabilities'
 
@@ -1720,10 +1725,15 @@ MeetupAction:
 
 BlockedUser:
   type: object
-  required: [user, created_at]
+  required: [user, available, created_at]
   properties:
     user:
       $ref: '#/PublicProfileSummary'
+    available:
+      type: boolean
+      description: >-
+        مثل other_party_available (DEC89): false ما دام ملف العضو مخفياً، فيُعرض الاسم وحده بلا رابط
+        ولا صورة ولا كلية (المهمة 5.7).
     created_at:
       $ref: '#/Timestamp'
 

@@ -25,6 +25,7 @@ import { favoriteIds } from "../favorites/flags.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { publicImageSet, type ImageSet } from "../media/public.ts";
+import { contactBlocked } from "../blocks/blocks.ts";
 
 /** The contract's ListingCard. */
 export interface ListingCard {
@@ -62,7 +63,8 @@ export type DisabledReason =
   | "account_restricted"
   | "context_closed"
   | "free_item"
-  | "not_negotiable";
+  | "not_negotiable"
+  | "blocked";
 
 /** The contract's ListingDetail. */
 export interface ListingDetail extends ListingCard {
@@ -343,10 +345,12 @@ export async function readPublicListing(
       row,
       images: await readImages(tx, id),
       saved: ctx.claims === null ? null : (await favoriteIds(tx, [id])).has(id),
+      // DEC95 c (task 5.7): a block with the seller and no conversation of the reader's here.
+      blocked: ctx.claims === null ? false : await contactBlocked(tx, { listingId: id }),
     };
   });
   if (found === null) return null;
-  const { row, images, saved } = found;
+  const { row, images, saved, blocked } = found;
   const ready = images
     .filter((image) => image.public_ready)
     .map((image) => publicImageSet(ctx.supabaseUrl, image.media_id));
@@ -387,10 +391,13 @@ export async function readPublicListing(
       rating: { count: row.seller_rating_count, average: null },
     },
     sold_at: row.sold_at?.toISOString() ?? null,
-    capabilities: {
-      can_contact: row.can_contact,
-      can_offer: row.can_offer,
-      disabled_reason: row.disabled_reason,
-    },
+    capabilities:
+      blocked && row.can_contact
+        ? { can_contact: false, can_offer: false, disabled_reason: "blocked" }
+        : {
+            can_contact: row.can_contact,
+            can_offer: row.can_offer,
+            disabled_reason: row.disabled_reason,
+          },
   };
 }
