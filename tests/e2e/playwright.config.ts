@@ -20,7 +20,8 @@
 import { randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
 import { localWebEnv, localWorkerEnv } from "./local-env.ts";
 import { CONFIRM_PORT, PORT } from "./ports.ts";
@@ -33,6 +34,14 @@ process.env.E2E_PROBE_TOKEN ??= randomBytes(32).toString("base64url");
 process.env.E2E_SERVER_LOG_DIR ??= mkdtempSync(join(tmpdir(), "souq-e2e-"));
 
 const local = localWebEnv();
+
+// Task 5.6 (item 0): in CI a failure must be readable without the raw log (it answers 500 or 403
+// there). github: an annotation per failed test (name, file, line, error); json: the job summary
+// (scripts/ci-test-summary.ts); html and test-results: the artifact uploaded on failure only.
+// Screenshots on failure only; traces stay off (they carry the network, session cookies
+// included). No retries: a failure is never hidden.
+const CI = process.env.CI !== undefined;
+const TESTS = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function serverEnv(port: number, confirmation: boolean): Record<string, string> {
   return {
@@ -88,12 +97,21 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: process.env.CI !== undefined,
   retries: 0,
-  reporter: "list",
+  outputDir: join(TESTS, "test-results"),
+  reporter: CI
+    ? [
+        ["list"],
+        ["github"],
+        ["json", { outputFile: join(TESTS, "test-reports", "e2e.json") }],
+        ["html", { outputFolder: join(TESTS, "playwright-report"), open: "never" }],
+      ]
+    : "list",
   use: {
     baseURL: `http://localhost:${String(PORT)}`,
     locale: "ar",
     timezoneId: "Asia/Riyadh",
     trace: "off",
+    screenshot: CI ? "only-on-failure" : "off",
   },
   projects: [
     { name: "mobile-360", use: { viewport: { width: 360, height: 800 }, hasTouch: true } },
