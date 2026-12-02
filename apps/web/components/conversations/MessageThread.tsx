@@ -26,6 +26,9 @@
 //    offer.changed the thread reads the latest page again to update the cards, and the page's
 //    server part is refreshed (capabilities, context card, today's reference); context.changed
 //    refreshes it too. «تحديث» does both as well.
+//  - Task 5.6 (FR37 to FR39, DEC94): a meetup message shows its card (MeetupCard); each party
+//    has «اقترح لقاءً» (MeetupDialog), disabled with the reason. meetup.changed does what
+//    offer.changed does.
 import {
   useEffect,
   useRef,
@@ -41,6 +44,8 @@ import { useRouter } from "next/navigation";
 import { api, type ApiFailure } from "../../lib/client/api";
 import type { RealtimeStatus } from "../../lib/client/realtime";
 import type { Message } from "../../lib/conversations/messages";
+import type { MeetingPointRef } from "../../lib/catalog";
+import type { Meetup } from "../../lib/meetups/meetups";
 import type { Offer } from "../../lib/offers/offers";
 import { routes } from "../../lib/routes";
 import { useRealtime } from "../realtime/RealtimeProvider";
@@ -50,6 +55,8 @@ import { SubmitButton } from "../ui/SubmitButton";
 import { TextArea } from "../ui/TextArea";
 import { ChatImagePicker, MessageImages } from "./ChatImages";
 import { imageCountText } from "./imageCount";
+import { MeetupCard } from "./MeetupCard";
+import { MeetupDialog } from "./MeetupDialog";
 import { OfferCard } from "./OfferCard";
 import { OfferDialog } from "./OfferDialog";
 import { imagesBusy, readyIds, useChatImages, type PreviewImage } from "./useChatImages";
@@ -79,6 +86,12 @@ export interface MessageThreadProps {
   referenceMinor?: number | null;
   /** contracts DisabledReason of an offer now, or null when one can be sent. */
   offerReason?: string | null;
+  /** Task 5.6: the active meeting points (may be empty, DEC94 a). */
+  points?: readonly MeetingPointRef[];
+  /** contracts DisabledReason of a meetup proposal now, or null. */
+  meetupReason?: string | null;
+  /** The server's time of the page (the meetup cards' actions). */
+  now?: string;
   /** The /dev/ui gallery only: local messages in each state, and no request. */
   preview?: LocalMessage[];
   /** The /dev/ui gallery only: the writing box's images in each state. */
@@ -107,6 +120,20 @@ const OFFER_REASONS = new Set([
   "pending_offer_exists",
   "account_restricted",
 ]);
+
+const MEETUP_REASONS = new Set([
+  "party_unavailable",
+  "context_closed",
+  "meetup_limit_reached",
+  "account_restricted",
+]);
+
+/** Task 5.6: the text of a meetup proposal's disabled reason. */
+function meetupReasonText(reason: string): string {
+  return MEETUP_REASONS.has(reason)
+    ? t(`meetups.disabled.${reason as "context_closed"}`)
+    : t("meetups.error.failed");
+}
 
 /** The text of an offer's disabled reason (FR33: explain why). */
 function offerReasonText(reason: string): string {
@@ -180,6 +207,9 @@ export function MessageThread({
   contextType = "listing",
   referenceMinor = null,
   offerReason = null,
+  points = [],
+  meetupReason = null,
+  now = "1970-01-01T00:00:00.000Z",
   preview,
   previewImages,
 }: MessageThreadProps) {
@@ -293,6 +323,14 @@ export function MessageThread({
   }
 
   /** Task 5.5: one offer card's new state (after a decision here). */
+  function updateMeetup(meetup: Meetup) {
+    setMessages((current) =>
+      current.map((message) =>
+        message.id === meetup.message_id ? { ...message, meetup } : message,
+      ),
+    );
+  }
+
   function updateOffer(offer: Offer) {
     setMessages((current) =>
       current.map((message) => (message.id === offer.message_id ? { ...message, offer } : message)),
@@ -312,16 +350,20 @@ export function MessageThread({
       { method: "GET" },
     );
     if (!result.ok) return;
-    const offers = new Map(
+    // Task 5.6: the meetup cards too.
+    const cards = new Map(
       result.data
-        .filter((message) => message.offer !== null)
-        .map((message) => [message.id, message.offer]),
+        .filter((message) => message.offer !== null || message.meetup !== null)
+        .map((message) => [message.id, message]),
     );
-    if (offers.size === 0) return;
+    if (cards.size === 0) return;
     setMessages((current) =>
-      current.map((message) =>
-        offers.has(message.id) ? { ...message, offer: offers.get(message.id) ?? null } : message,
-      ),
+      current.map((message) => {
+        const fresh = cards.get(message.id);
+        return fresh === undefined
+          ? message
+          : { ...message, offer: fresh.offer, meetup: fresh.meetup };
+      }),
     );
   }
 
@@ -347,7 +389,11 @@ export function MessageThread({
           void fetchRef.current();
         }
         // Task 5.5: an offer changed state, or the context did (contracts/realtime.md).
-        if (event.type === "offer.changed" || event.type === "context.changed") {
+        if (
+          event.type === "offer.changed" ||
+          event.type === "meetup.changed" ||
+          event.type === "context.changed"
+        ) {
           void offersRef.current();
         }
       },
@@ -486,7 +532,31 @@ export function MessageThread({
                 author={mine ? t("conversations.messages.mine") : otherName}
                 body={message.body ?? ""}
                 images={
-                  message.offer !== null ? (
+                  message.meetup !== null ? (
+                    <MeetupCard
+                      meetup={message.meetup}
+                      meId={meId}
+                      otherName={otherName}
+                      now={now}
+                      acceptBlocked={
+                        meetupReason === "context_closed" || meetupReason === "party_unavailable"
+                          ? meetupReasonText(meetupReason)
+                          : null
+                      }
+                      points={points}
+                      proposeBlocked={
+                        meetupReason === null || meetupReason === "meetup_limit_reached"
+                          ? null
+                          : meetupReasonText(meetupReason)
+                      }
+                      onChanged={(meetup) => {
+                        updateMeetup(meetup);
+                        router.refresh();
+                      }}
+                      onStale={() => void refreshOffers()}
+                      preview={preview !== undefined}
+                    />
+                  ) : message.offer !== null ? (
                     <OfferCard
                       offer={message.offer}
                       meId={meId}
@@ -568,6 +638,19 @@ export function MessageThread({
             {notice}
           </p>
         )}
+      </div>
+
+      <div className={offerStyles.bar}>
+        <MeetupDialog
+          conversationId={conversationId}
+          points={points}
+          disabledReason={meetupReason === null ? null : meetupReasonText(meetupReason)}
+          onSent={() => {
+            router.refresh();
+            void fetchNewer();
+          }}
+          preview={preview !== undefined}
+        />
       </div>
 
       {role === "buyer" && (

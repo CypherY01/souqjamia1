@@ -72,6 +72,8 @@ export interface ConversationSummary {
   last_message_image_count: number;
   /** DEC93 h: the amount of the last message's offer card («عرض سعر: 350 ريال»), or null. */
   last_message_offer_amount: number | null;
+  /** DEC94 l: the last message's type («اقتراح لقاء» for a meetup card), or null. */
+  last_message_type: string | null;
   last_seq: number;
   unread_count: number;
   last_activity_at: string;
@@ -84,6 +86,7 @@ export interface ConversationDetail extends Omit<
   | "last_message_mine"
   | "last_message_image_count"
   | "last_message_offer_amount"
+  | "last_message_type"
   | "unread_count"
   | "last_activity_at"
 > {
@@ -147,6 +150,7 @@ interface InboxRow extends SummaryRow {
   last_message_mine: boolean;
   last_message_image_count: number;
   last_message_offer_amount: number | null;
+  last_message_type: string | null;
 }
 
 interface DetailRow extends SummaryRow {
@@ -155,6 +159,7 @@ interface DetailRow extends SummaryRow {
   current_budget_minor: number | null;
   my_last_read_seq: string;
   has_pending_offer: boolean;
+  future_meetup_count: number;
 }
 
 // joined_month in Riyadh time, as the other pages show it (BR14). last_seq is a bigint: text.
@@ -166,10 +171,11 @@ const SUMMARY_COLUMNS = `conversation_id, role, context_type, context_id, title,
   other_avatar_media_id, last_seq::text as last_seq`;
 
 const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activity_key,
-  last_message_preview, last_message_mine, last_message_image_count, last_message_offer_amount`;
+  last_message_preview, last_message_mine, last_message_image_count, last_message_offer_amount, last_message_type`;
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
-  current_budget_minor, my_last_read_seq::text as my_last_read_seq, has_pending_offer`;
+  current_budget_minor, my_last_read_seq::text as my_last_read_seq, has_pending_offer,
+  future_meetup_count`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -232,6 +238,7 @@ function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
       isNegotiable: row.current_is_negotiable,
       budgetMinor: row.current_budget_minor,
       pendingOffer: row.has_pending_offer,
+      futureMeetups: row.future_meetup_count,
     }),
   };
 }
@@ -387,6 +394,7 @@ export async function readMyConversations(
       last_message_mine: row.last_message_mine,
       last_message_image_count: row.last_message_image_count,
       last_message_offer_amount: row.last_message_offer_amount,
+      last_message_type: row.last_message_type,
       last_seq: Number(row.last_seq),
       unread_count: row.unread_count,
       last_activity_at: row.last_activity_at.toISOString(),

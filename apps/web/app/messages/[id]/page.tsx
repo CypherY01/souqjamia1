@@ -19,7 +19,11 @@ import { LinkButton } from "../../../components/ui/Button";
 import { ErrorState } from "../../../components/ui/States";
 import { memberDenial } from "../../../lib/auth/guards";
 import { requireMemberPage } from "../../../lib/auth/page";
+import { loadCatalog } from "../../../lib/catalog";
 import { loadConversationPage } from "../../../lib/conversations/pages";
+import { appDb } from "../../../lib/db/app-client";
+import { traceIdOf } from "../../../lib/http/trace";
+import { headers } from "next/headers";
 import { pageNow } from "../../../lib/listings/pages";
 import { routes } from "../../../lib/routes";
 import page from "../../account/listings/page.module.css";
@@ -100,6 +104,8 @@ export default async function ConversationPage({ params, searchParams }: Props) 
   }
 
   const { conversation, messages, inbox, referenceMinor } = result;
+  // Task 5.6 (DEC94 a): the active meeting points for the proposal dialog (the list may be empty).
+  const catalog = await loadCatalog(appDb(), traceIdOf(await headers()));
   return (
     <div className={page.page}>
       {back}
@@ -144,6 +150,13 @@ export default async function ConversationPage({ params, searchParams }: Props) 
                 ? null
                 : (conversation.capabilities.disabled_reasons.offer ?? null)
             }
+            points={catalog.meeting_points}
+            meetupReason={
+              conversation.capabilities.can_propose_meetup
+                ? null
+                : (conversation.capabilities.disabled_reasons.meetup ?? null)
+            }
+            now={pageNow().toISOString()}
           />
         </article>
       </div>

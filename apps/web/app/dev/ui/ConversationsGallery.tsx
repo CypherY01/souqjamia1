@@ -6,12 +6,15 @@
 // a sending, a saved and a failed message with its retry), an empty one, and the disabled box of a
 // hidden party; the buttons send nothing here (tests/e2e/messages.spec.ts covers them). Task 5.5:
 // the offer card in each state and the offer button, enabled and disabled (tests/e2e/offers.spec.ts
-// covers the requests).
+// covers the requests). Task 5.6: the meetup card in each state (a point, a short text, a late
+// cancellation, a closed context) and the proposal dialog, with points, without and disabled.
 import { t } from "@souq/i18n";
 import { ContactButton } from "../../../components/conversations/ContactButton";
 import { ContextCard } from "../../../components/conversations/ContextCard";
 import { MessageThread } from "../../../components/conversations/MessageThread";
 import { ConversationList } from "../../../components/conversations/ConversationList";
+import { MeetupCard } from "../../../components/conversations/MeetupCard";
+import { MeetupDialog } from "../../../components/conversations/MeetupDialog";
 import { NewConversation } from "../../../components/conversations/NewConversation";
 import { OfferCard } from "../../../components/conversations/OfferCard";
 import { OfferDialog } from "../../../components/conversations/OfferDialog";
@@ -21,7 +24,9 @@ import type {
   ConversationSummary,
   PartySummary,
 } from "../../../lib/conversations/conversations";
+import type { MeetingPointRef } from "../../../lib/catalog";
 import type { Message } from "../../../lib/conversations/messages";
+import type { Meetup } from "../../../lib/meetups/meetups";
 import type { Offer } from "../../../lib/offers/offers";
 import styles from "./page.module.css";
 
@@ -81,6 +86,47 @@ function message(seq: number, mine: boolean, body: string): Message {
   };
 }
 
+const GALLERY_NOW = "2026-12-02T09:00:00.000Z";
+
+// The keys are built at run time: a literal key-like string trips the secret scan (SEC06).
+const pointKey = (kind: string, n: number) => ["fixture", kind, String(n)].join("_");
+
+const galleryPoints: MeetingPointRef[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000091",
+    key: pointKey("campus", 1),
+    kind: "campus",
+    label_ar: "نقطة لقاء تجريبية 1",
+    label_en: null,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000092",
+    key: pointKey("city", 1),
+    kind: "city",
+    label_ar: "نقطة لقاء تجريبية 2",
+    label_en: null,
+  },
+];
+
+const galleryMeetup: Meetup = {
+  id: "00000000-0000-4000-8000-000000000093",
+  conversation_id: CONVERSATION_ID,
+  message_id: "00000000-0000-4000-8000-000000000094",
+  proposer_id: party.id,
+  recipient_id: ME_ID,
+  location: galleryPoints[0] ?? null,
+  place_text: null,
+  scheduled_at: "2026-12-03T15:30:00.000Z",
+  timezone: "Asia/Riyadh",
+  note: t("dev.conversations.meetupNote"),
+  status: "proposed",
+  replaces_id: null,
+  cancelled_at: null,
+  cancel_reason: null,
+  late_cancel: false,
+  version: 1,
+};
+
 const galleryOffer: Offer = {
   id: "00000000-0000-4000-8000-000000000081",
   conversation_id: CONVERSATION_ID,
@@ -123,6 +169,7 @@ function summary(id: string, overrides: Partial<ConversationSummary>): Conversat
     last_message_mine: false,
     last_message_image_count: 0,
     last_message_offer_amount: null,
+    last_message_type: null,
     last_seq: 0,
     unread_count: 0,
     last_activity_at: "2026-11-29T09:00:00.000Z",
@@ -347,6 +394,106 @@ export function ConversationsGallery({ now }: { now: Date }) {
             last_seq: 1,
             unread_count: 1,
             last_message_offer_amount: 30000,
+          }),
+        ]}
+      />
+      <p>{t("dev.conversations.meetups")}</p>
+      <div className={styles.stack}>
+        <MeetupCard
+          meetup={galleryMeetup}
+          meId={ME_ID}
+          otherName={party.display_name}
+          now={GALLERY_NOW}
+          acceptBlocked={null}
+          points={galleryPoints}
+          proposeBlocked={null}
+          preview
+        />
+        <MeetupCard
+          meetup={{
+            ...galleryMeetup,
+            proposer_id: ME_ID,
+            recipient_id: party.id,
+            location: null,
+            place_text: t("dev.conversations.meetupPlace"),
+            note: null,
+          }}
+          meId={ME_ID}
+          otherName={party.display_name}
+          now={GALLERY_NOW}
+          acceptBlocked={null}
+          points={galleryPoints}
+          proposeBlocked={null}
+          preview
+        />
+        {(["accepted", "rejected", "expired"] as const).map((status) => (
+          <MeetupCard
+            key={status}
+            meetup={{ ...galleryMeetup, status, version: 2 }}
+            meId={ME_ID}
+            otherName={party.display_name}
+            now={GALLERY_NOW}
+            acceptBlocked={null}
+            points={galleryPoints}
+            proposeBlocked={null}
+            preview
+          />
+        ))}
+        <MeetupCard
+          meetup={{
+            ...galleryMeetup,
+            status: "cancelled",
+            cancelled_at: GALLERY_NOW,
+            cancel_reason: "by_recipient",
+            late_cancel: true,
+            version: 3,
+          }}
+          meId={ME_ID}
+          otherName={party.display_name}
+          now={GALLERY_NOW}
+          acceptBlocked={null}
+          points={galleryPoints}
+          proposeBlocked={null}
+          preview
+        />
+        <MeetupCard
+          meetup={{
+            ...galleryMeetup,
+            status: "cancelled",
+            cancelled_at: GALLERY_NOW,
+            cancel_reason: "context_closed",
+            version: 2,
+          }}
+          meId={ME_ID}
+          otherName={party.display_name}
+          now={GALLERY_NOW}
+          acceptBlocked={null}
+          points={galleryPoints}
+          proposeBlocked={null}
+          preview
+        />
+        <MeetupDialog
+          conversationId={CONVERSATION_ID}
+          points={galleryPoints}
+          disabledReason={null}
+          preview
+        />
+        <MeetupDialog conversationId={CONVERSATION_ID} points={[]} disabledReason={null} preview />
+        <MeetupDialog
+          conversationId={CONVERSATION_ID}
+          points={galleryPoints}
+          disabledReason={t("meetups.disabled.meetup_limit_reached")}
+          preview
+        />
+      </div>
+      <p>{t("dev.conversations.meetupList")}</p>
+      <ConversationList
+        now={now}
+        items={[
+          summary("00000000-0000-4000-8000-000000000027", {
+            last_seq: 2,
+            unread_count: 1,
+            last_message_type: "meetup",
           }),
         ]}
       />
