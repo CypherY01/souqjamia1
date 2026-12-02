@@ -192,3 +192,28 @@
 - **قبل التجربة:** اختبار «الخروج يغلق اتصال Realtime» المتقطع (ملاحظات الجلسة القادمة). البند 0 يجعل اسمه وخطأه يظهران إن فشل في CI.
 - **G02:** قائمة نقاط اللقاء الحقيقية من المالك. حتى ذلك النقاط تجريبية محلياً، والإنتاج قد يبدأ بقائمة فارغة.
 - **المرحلة الثانية:** إفادات الحضور (TC77، `MeetupAttendance`).
+
+## التنفيذ (2 ديسمبر 2026)
+
+الفرع `phase1/task-5.6-meetups`. أول commit مستقل هو البند م (رؤية فشل CI)، ثم DEC94 في الملحق، ثم التنفيذ.
+
+### ما بُني
+
+- **البند م:** Playwright في CI بمُبلّغات `list` و`github` و`json` و`html`، ولقطة عند الفشل فقط، والتتبع مطفأ. وVitest في GitHub Actions بـ `default` و`github-actions` و`json`. و`scripts/ci-test-summary.ts` يكتب الاختبارات الفاشلة في ملخص المهمة (اختبار وحدة له). والتقارير artifact عند الفشل فقط، 7 أيام (`actions/upload-artifact` v7.0.2 بـ SHA). **جُرّب محلياً باختبار فاشل مزروع ثم حُذف:** الملاحظة فيها اسم الاختبار وملفه وسطره ورسالته، والملخص فيه صفه.
+- **القاعدة:** `20261202090000_meetup_cancel_reason.sql` و`20261202090100_meetups.sql` (تفاصيلهما في `packages/db/README.md`، قسم اقتراح اللقاء).
+- **المجال:** `packages/domain/src/meetups.ts` (`riyadhToUtc`، `meetupTimeError`، `parsePlaceText`، `parseMeetupNote`، `meetupStatusAt`، `meetupCancellable`، `isLateCancel`، `allowedMeetupActions`)، و`meetup_limit_reached` في القدرات، و`context_closed` في `MeetupCancelReason`، والأحداث الخمسة.
+- **الخادم:** `lib/meetups/meetups.ts` والمساران، وبطاقات اللقاء في API054، و`future_meetup_count` في API053، و`last_message_type` في API052.
+- **الواجهة:** `MeetupDialog` و`MeetupCard` في المحادثة لكل طرف، ونقاط اللقاء من `loadCatalog`، ومعاينة «اقتراح لقاء»، وكل الحالات في `/dev/ui`.
+- **العامل:** `meetup.expire` كل 15 دقيقة و`meetup.remind` كل 5 دقائق.
+- **العقد:** `context_closed` في `MeetupCancelReason`، و`last_message_type` في `ConversationSummary`، و«ما بُني ومتى» في `contracts/realtime.md`.
+- **الاختبارات:** `tests/integration/meetups.test.ts` (18: TC16 وTC46 وTC47 وDEC44 والأدوار والانتهاء والحد وإعادة الجدولة والإغلاق وDEC39 والتذكير والخصوصية والقراءتان في `read-matrix.ts`)، و`tests/unit/meetups.test.ts` و`ci-test-summary.test.ts`، و`tests/e2e/meetups.spec.ts`.
+
+### اختلافات عن الخطة (للمالك)
+
+1. **القيمة `context_closed` في هجرة مستقلة** قبل هجرة اللقاءات: Postgres لا يستعمل قيمة enum جديدة في المعاملة التي أضافتها.
+2. **`last_message_type` حقل جديد في `ConversationSummary`** (العقد)، لتعرض المعاينة «اقتراح لقاء» دون تخمين نوع آخر رسالة.
+3. **حدود الموعد يقررها خادم القاعدة وحده** (ساعة `app.app_now()`)، والمتصفح يفحص صحة التاريخ والوقت فقط. فالرسالة «بعد 30 دقيقة على الأقل» تأتي من رد الخادم.
+4. **إعادة الجدولة:** زر «اقترح موعداً آخر» على كل بطاقة مستقبلية يمكن إلغاؤها، للطرفين. والقديم يُلغى بسبب المتصل **بلا إشعار إلغاء منفصل** (إشعار الاقتراح الجديد يكفي)، ولا يمنعها حد الأربعة لأن القديم يُلغى قبل العدّ.
+5. **الإلغاء التلقائي** (إغلاق السياق) يُشعر الطرفين، لأن أحداً منهما لم يُلغِ بنفسه.
+6. **معرّفات الحوار من `useId()`** لا من رقم المحادثة، لأن أكثر من حوار قد يظهر في نفس الصفحة (إعادة الجدولة لكل بطاقة).
+7. **Vitest كان يكتب ملاحظاته أصلاً** في GitHub Actions (يضيف `github-actions` تلقائياً)، فالفشل الذي لم يُقرأ كان في E2E وحدها. صار المُبلّغ صريحاً مع تقرير JSON.
