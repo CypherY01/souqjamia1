@@ -149,20 +149,17 @@ export function wantedReopenedExpiry(reopenedAt: string, createdAt: string): str
   ).toISOString();
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export interface WantedFilters {
   /** NFC and trimmed, as typed; the database normalizes it (DEC67). Null without a query. */
   q: string | null;
   category: (typeof CategoryKey)[number] | null;
-  location: string | null;
   /** true: urgent only; false: not urgent; null: both. */
   urgent: boolean | null;
 }
 
 export interface WantedParamError {
-  field: "q" | "category" | "location" | "urgent";
-  code: "too_big" | "invalid_value" | "invalid_format";
+  field: "q" | "category" | "urgent";
+  code: "too_big" | "invalid_value";
 }
 
 export type WantedParamsResult =
@@ -186,10 +183,6 @@ export function parseWantedParams(params: URLSearchParams): WantedParamsResult {
   if (category !== null && !(CategoryKey as readonly string[]).includes(category)) {
     errors.push({ field: "category", code: "invalid_value" });
   }
-  const location = value(params, "location");
-  if (location !== null && !UUID.test(location)) {
-    errors.push({ field: "location", code: "invalid_format" });
-  }
   const urgent = value(params, "urgent");
   if (urgent !== null && urgent !== "true" && urgent !== "false") {
     errors.push({ field: "urgent", code: "invalid_value" });
@@ -200,7 +193,6 @@ export function parseWantedParams(params: URLSearchParams): WantedParamsResult {
     filters: {
       q,
       category: category as WantedFilters["category"],
-      location: location === null ? null : location.toLowerCase(),
       urgent: urgent === null ? null : urgent === "true",
     },
   };
@@ -211,7 +203,6 @@ export function wantedSearchParams(filters: WantedFilters, cursor?: string): URL
   const params = new URLSearchParams();
   if (filters.q !== null) params.set("q", filters.q);
   if (filters.category !== null) params.set("category", filters.category);
-  if (filters.location !== null) params.set("location", filters.location);
   if (filters.urgent !== null) params.set("urgent", String(filters.urgent));
   if (cursor !== undefined) params.set("cursor", cursor);
   return params;

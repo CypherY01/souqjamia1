@@ -53,21 +53,8 @@ export type OfferCancelReason = (typeof OfferCancelReason)[number];
 export const OfferReferenceKind = ["listing_price", "wanted_budget"] as const;
 export type OfferReferenceKind = (typeof OfferReferenceKind)[number];
 
-export const MeetupStatus = ["proposed", "accepted", "rejected", "cancelled", "expired"] as const;
-export type MeetupStatus = (typeof MeetupStatus)[number];
-
-/** DEC39. by_proposer and by_recipient are derived from the caller by the server. */
-/** DEC94 h adds context_closed (a sale, an archive, a closed or expired request, hiding). */
-export const MeetupCancelReason = [
-  "by_proposer",
-  "by_recipient",
-  "blocked",
-  "account_restricted",
-  "context_closed",
-] as const;
-export type MeetupCancelReason = (typeof MeetupCancelReason)[number];
-
-export const MessageType = ["text", "image", "offer", "meetup", "system"] as const;
+/** DEC96: no meetup card since meetups left Phase 1. */
+export const MessageType = ["text", "image", "offer", "system"] as const;
 export type MessageType = (typeof MessageType)[number];
 
 /** Phase 1 states only (DEC33). */
@@ -170,10 +157,6 @@ export const MediaRejectionReason = [
 ] as const;
 export type MediaRejectionReason = (typeof MediaRejectionReason)[number];
 
-/** DEC28. */
-export const MeetingPointKind = ["campus", "city"] as const;
-export type MeetingPointKind = (typeof MeetingPointKind)[number];
-
 /** expired means unreviewed for 30 days only (DEC45). */
 export const StudentVerificationStatus = [
   "pending",
@@ -199,7 +182,6 @@ export type IdempotencyState = (typeof IdempotencyState)[number];
 export const NotificationContextType = [
   "conversation",
   "offer",
-  "meetup",
   "deal",
   "review",
   "report",

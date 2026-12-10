@@ -9,8 +9,8 @@
 // packages/email/src/notifications.ts; an optional one uses its group's email.
 import type { NotificationContextType } from "./enums.ts";
 
-/** The five optional email groups of public.notification_preference, all off by default. */
-export const EMAIL_GROUPS = ["offers", "meetups", "deals", "reports", "reviews"] as const;
+/** The four optional email groups of public.notification_preference, all off by default (DEC96). */
+export const EMAIL_GROUPS = ["offers", "deals", "reports", "reviews"] as const;
 export type EmailGroup = (typeof EMAIL_GROUPS)[number];
 
 /**
@@ -42,12 +42,6 @@ export const NOTIFICATION_EVENTS = {
   "offer.cancelled": { context: "conversation", email: "offers" },
   "offer.withdrawn": { context: "conversation", email: "none" },
   "offer.expired": { context: "conversation", email: "none" },
-  // Task 5.6 (DEC94 f, g): meetups; fixed text, no name, place or time.
-  "meetup.proposed": { context: "conversation", email: "meetups" },
-  "meetup.accepted": { context: "conversation", email: "meetups" },
-  "meetup.rejected": { context: "conversation", email: "meetups" },
-  "meetup.cancelled": { context: "conversation", email: "meetups" },
-  "meetup.reminder": { context: "conversation", email: "meetups" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

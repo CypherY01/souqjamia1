@@ -17,8 +17,6 @@
     "categoryAll": "كل الفئات",
     "condition": "حالة الغرض",
     "conditionAll": "كل الحالات",
-    "location": "مكان اللقاء",
-    "locationAll": "كل الأماكن",
     "sort": "الترتيب",
     "sortOptions": {
       "newest": "الأحدث",
@@ -56,7 +54,6 @@
     "price": "السعر",
     "condition": "حالة الغرض",
     "category": "الفئة",
-    "location": "مكان اللقاء",
     "published": "تاريخ النشر",
     "description": "الوصف",
     "facts": "تفاصيل الإعلان",

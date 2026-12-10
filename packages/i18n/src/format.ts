@@ -85,7 +85,7 @@ export function formatMonth(month: string): string {
   return monthFormat.format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 15)));
 }
 
-/** "الأربعاء، 18 نوفمبر 2026 في 4:30 م", in Riyadh time (meetups, FR38). */
+/** "الأربعاء، 18 نوفمبر 2026 في 4:30 م", in Riyadh time (notification and offer times). */
 export function formatDateTime(value: Date | string): string {
   return dateTimeFormat.format(toDate(value));
 }

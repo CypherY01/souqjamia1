@@ -22,8 +22,6 @@ import { emailSend } from "./jobs/email.send.ts";
 import { imageProcess } from "./jobs/image.process.ts";
 import { mediaCleanup } from "./jobs/media.cleanup.ts";
 import { mediaPublish } from "./jobs/media.publish.ts";
-import { meetupExpire } from "./jobs/meetup.expire.ts";
-import { meetupRemind } from "./jobs/meetup.remind.ts";
 import { offerExpire } from "./jobs/offer.expire.ts";
 import { wantedExpire } from "./jobs/wanted.expire.ts";
 
@@ -45,8 +43,6 @@ export const JOBS = [
   imageProcess,
   mediaCleanup,
   mediaPublish,
-  meetupExpire,
-  meetupRemind,
   offerExpire,
   wantedExpire,
 ] as const;

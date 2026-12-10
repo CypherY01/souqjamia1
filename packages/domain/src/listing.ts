@@ -132,8 +132,8 @@ export function listingFieldErrors(input: ListingInputValues): ListingFieldError
   return errors;
 }
 
-/** FR16: the wizard's five steps, in order. */
-export const SELL_STEPS = [1, 2, 3, 4, 5] as const;
+/** FR16, DEC96: the wizard's four steps, in order (images, details, price, review). */
+export const SELL_STEPS = [1, 2, 3, 4] as const;
 export type SellStep = (typeof SELL_STEPS)[number];
 
 /** Section 6.3: the step that holds each field, so a server error goes back to it. */
@@ -145,18 +145,17 @@ const FIELD_STEP: Readonly<Record<string, SellStep>> = {
   description: 2,
   price_minor: 3,
   is_negotiable: 3,
-  location_id: 4,
 };
 
 /** The step of a field error ("media_ids.3" is the images step); unknown fields stay on review. */
 export function stepOfField(field: string): SellStep {
   const name = field.split(".")[0] ?? field;
-  return FIELD_STEP[name] ?? 5;
+  return FIELD_STEP[name] ?? 4;
 }
 
 /** The earliest step among the fields, or the review step when there is none. */
 export function firstStepOf(fields: readonly string[]): SellStep {
-  let step: SellStep = 5;
+  let step: SellStep = 4;
   for (const field of fields) {
     const candidate = stepOfField(field);
     if (candidate < step) step = candidate;

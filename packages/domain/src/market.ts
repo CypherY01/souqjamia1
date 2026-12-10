@@ -32,20 +32,17 @@ export function matchKindOf(tier: number): MatchKind {
 /** The six main categories on the home page; "other" is in the market's full list only. */
 export const HOME_CATEGORY_KEYS = CategoryKey.filter((key) => key !== "other");
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export interface MarketFilters {
   /** NFC and trimmed, as typed; the database normalizes it (DEC67). Null without a query. */
   q: string | null;
   category: (typeof CategoryKey)[number] | null;
   condition: (typeof Condition)[number] | null;
-  location: string | null;
   sort: ListingSort;
 }
 
 export interface MarketParamError {
-  field: "q" | "category" | "condition" | "location" | "sort";
-  code: "too_big" | "invalid_value" | "invalid_format";
+  field: "q" | "category" | "condition" | "sort";
+  code: "too_big" | "invalid_value";
 }
 
 export type MarketParamsResult =
@@ -81,10 +78,6 @@ export function parseMarketParams(params: URLSearchParams): MarketParamsResult {
   if (condition !== null && !oneOf(Condition, condition)) {
     errors.push({ field: "condition", code: "invalid_value" });
   }
-  const location = value(params, "location");
-  if (location !== null && !UUID.test(location)) {
-    errors.push({ field: "location", code: "invalid_format" });
-  }
   const sort = value(params, "sort") ?? DEFAULT_LISTING_SORT;
   if (!oneOf(LISTING_SORTS, sort)) {
     errors.push({ field: "sort", code: "invalid_value" });
@@ -96,7 +89,6 @@ export function parseMarketParams(params: URLSearchParams): MarketParamsResult {
       q,
       category: category as MarketFilters["category"],
       condition: condition as MarketFilters["condition"],
-      location: location === null ? null : location.toLowerCase(),
       sort: sort as ListingSort,
     },
   };
@@ -108,7 +100,6 @@ export function marketSearchParams(filters: MarketFilters, cursor?: string): URL
   if (filters.q !== null) params.set("q", filters.q);
   if (filters.category !== null) params.set("category", filters.category);
   if (filters.condition !== null) params.set("condition", filters.condition);
-  if (filters.location !== null) params.set("location", filters.location);
   if (filters.sort !== DEFAULT_LISTING_SORT) params.set("sort", filters.sort);
   if (cursor !== undefined) params.set("cursor", cursor);
   return params;

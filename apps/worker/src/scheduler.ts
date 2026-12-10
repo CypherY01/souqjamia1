@@ -25,9 +25,6 @@ export const SCHEDULE: readonly ScheduleEntry[] = [
   { kind: "wanted.expire", every: "15 minutes" },
   // Task 5.5 (DEC93 a): pending offers whose 72 hours have passed.
   { kind: "offer.expire", every: "15 minutes" },
-  // Task 5.6 (DEC94 b, g): past-due meetup proposals, and the two-hour reminders.
-  { kind: "meetup.expire", every: "15 minutes" },
-  { kind: "meetup.remind", every: "5 minutes" },
 ];
 
 export const SCHEDULER_INTERVAL_MS = 15_000;

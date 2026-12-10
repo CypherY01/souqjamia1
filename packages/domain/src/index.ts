@@ -27,26 +27,6 @@ export {
 } from "./conversations.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
-  allowedMeetupActions,
-  isLateCancel,
-  MEETUP_CANCEL_AFTER_MS,
-  MEETUP_FUTURE_MAX,
-  MEETUP_LATE_MS,
-  MEETUP_MAX_AHEAD_MS,
-  MEETUP_MIN_AHEAD_MS,
-  MEETUP_NOTE_MAX,
-  MEETUP_PLACE_MAX,
-  MEETUP_TIMEZONE,
-  meetupCancellable,
-  meetupStatusAt,
-  meetupTimeError,
-  parseMeetupNote,
-  parsePlaceText,
-  riyadhToUtc,
-  type MeetupAction,
-  type TextResult,
-} from "./meetups.ts";
-export {
   allowedOfferActions,
   OFFER_LIFETIME_HOURS,
   OFFER_MAX_MINOR,
