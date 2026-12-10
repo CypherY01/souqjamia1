@@ -1,7 +1,7 @@
 // /wanted/{id}/edit «تعديل طلب الشراء» (task 4.6, plan/screens.md, FR27, UC09, DEC87). A member
 // page for the requester's own request (another member's or an unknown one is the generic
 // «غير متاح»). Only an active request that moderation has not hidden is editable (canEditWanted);
-// otherwise the page says why. A category or meeting point that was deactivated after the request
+// otherwise the page says why. A category that was deactivated after the request
 // was published stays selected (the server keeps it while it is not changed).
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -70,23 +70,18 @@ export default async function EditWantedPage({ params }: Props) {
   if (!categories.some((category) => category.id === wanted.category.id)) {
     categories.push({ id: wanted.category.id, label: wanted.category.label_ar });
   }
-  const points = catalog.meeting_points.map((point) => ({ id: point.id, label: point.label_ar }));
-  if (wanted.location !== null && !points.some((point) => point.id === wanted.location?.id)) {
-    points.push({ id: wanted.location.id, label: wanted.location.label_ar });
-  }
 
   return (
     <div className={styles.narrow}>
       <h1>{t("wanted.form.editTitle")}</h1>
       <p className={styles.intro}>{t("wanted.form.editIntro")}</p>
       <WantedForm
-        catalog={{ categories, points }}
+        catalog={{ categories }}
         wanted={{
           id: wanted.id,
           title: wanted.title,
           description: wanted.description,
           categoryId: wanted.category.id,
-          locationId: wanted.location?.id ?? null,
           budgetMinor: wanted.budget_minor,
           urgent: wanted.urgent,
           version: wanted.version,

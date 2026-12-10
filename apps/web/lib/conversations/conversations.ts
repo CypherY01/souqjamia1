@@ -72,7 +72,7 @@ export interface ConversationSummary {
   last_message_image_count: number;
   /** DEC93 h: the amount of the last message's offer card («عرض سعر: 350 ريال»), or null. */
   last_message_offer_amount: number | null;
-  /** DEC94 l: the last message's type («اقتراح لقاء» for a meetup card), or null. */
+  /** The last message's type (contracts MessageType), or null without messages. */
   last_message_type: string | null;
   last_seq: number;
   unread_count: number;
@@ -164,7 +164,6 @@ interface DetailRow extends SummaryRow {
   current_budget_minor: number | null;
   my_last_read_seq: string;
   has_pending_offer: boolean;
-  future_meetup_count: number;
   blocked: boolean;
   blocked_by_me: boolean;
 }
@@ -182,7 +181,7 @@ const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activ
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
   current_budget_minor, my_last_read_seq::text as my_last_read_seq, has_pending_offer,
-  future_meetup_count, blocked, blocked_by_me`;
+  blocked, blocked_by_me`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -246,7 +245,6 @@ function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
       isNegotiable: row.current_is_negotiable,
       budgetMinor: row.current_budget_minor,
       pendingOffer: row.has_pending_offer,
-      futureMeetups: row.future_meetup_count,
       blocked: row.blocked,
     }),
   };

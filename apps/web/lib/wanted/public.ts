@@ -13,7 +13,7 @@ import {
   type MatchKind,
   type WantedFilters,
 } from "@souq/domain";
-import type { CatalogRef, MeetingPointRef } from "../catalog.ts";
+import type { CatalogRef } from "../catalog.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { REF_COLUMNS, type PublicProfile, type PublicReadContext } from "../listings/public.ts";
@@ -26,7 +26,6 @@ export interface WantedCard {
   title: string;
   description: string;
   category: CatalogRef;
-  location: MeetingPointRef | null;
   budget_minor: number | null;
   urgent: boolean;
   status: enums.WantedStatus;
@@ -65,11 +64,6 @@ export interface WantedRefColumns {
   category_key: string;
   category_label_ar: string;
   category_label_en: string | null;
-  location_id: string | null;
-  location_key: string | null;
-  location_kind: enums.MeetingPointKind | null;
-  location_label_ar: string | null;
-  location_label_en: string | null;
 }
 
 /** The card columns that app.wanted_list() and app.profile_wanted() both return. */
@@ -126,7 +120,7 @@ const DETAIL_COLUMNS = `wanted_id, title, description, ${REF_COLUMNS}, budget_mi
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function wantedRefsOf(row: WantedRefColumns): Pick<WantedCard, "category" | "location"> {
+export function wantedRefsOf(row: WantedRefColumns): Pick<WantedCard, "category"> {
   return {
     category: {
       id: row.category_id,
@@ -134,16 +128,6 @@ export function wantedRefsOf(row: WantedRefColumns): Pick<WantedCard, "category"
       label_ar: row.category_label_ar,
       label_en: row.category_label_en,
     },
-    location:
-      row.location_id === null || row.location_key === null || row.location_kind === null
-        ? null
-        : {
-            id: row.location_id,
-            key: row.location_key,
-            kind: row.location_kind,
-            label_ar: row.location_label_ar ?? "",
-            label_en: row.location_label_en,
-          },
   };
 }
 
@@ -168,7 +152,6 @@ function cursorFilters(filters: WantedFilters): Record<string, unknown> {
     list: "wanted",
     q: filters.q,
     category: filters.category,
-    location: filters.location,
     urgent: filters.urgent,
   };
 }
@@ -205,18 +188,9 @@ export async function searchWanted(
   const rows = await ctx.db.withActor(ctx.claims, ctx.traceId, async (tx) => {
     const result = await tx.query<CardRow>(
       `select ${CARD_COLUMNS}
-         from app.wanted_list($1, $2::public.category_key, $3::uuid, $4, $5::smallint, $6,
-                              $7::uuid, $8)`,
-      [
-        filters.q,
-        filters.category,
-        filters.location,
-        filters.urgent,
-        after[0],
-        after[1],
-        after[2],
-        limit + 1,
-      ],
+         from app.wanted_list($1, $2::public.category_key, $3, $4::smallint, $5, $6::uuid,
+                              $7)`,
+      [filters.q, filters.category, filters.urgent, after[0], after[1], after[2], limit + 1],
     );
     return result.rows;
   });

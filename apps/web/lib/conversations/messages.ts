@@ -23,7 +23,6 @@ import { readJson } from "../http/body.ts";
 import { parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { StorageUnavailableError, type MediaSigner } from "../media/storage.ts";
-import { readMeetupsIn, type Meetup } from "../meetups/meetups.ts";
 import { readOffersIn, type Offer } from "../offers/offers.ts";
 import {
   readDetailWithReference,
@@ -44,7 +43,7 @@ export const ReadBody = z.strictObject({
   mark_all: z.boolean().optional(),
 });
 
-export type MessageType = "text" | "image" | "offer" | "meetup" | "system";
+export type MessageType = "text" | "image" | "offer" | "system";
 
 /** contracts Attachment (task 5.3): the private w600 link, or null when the image is gone. */
 export interface Attachment {
@@ -53,7 +52,7 @@ export interface Attachment {
   preview: { url: string; expires_at: string } | null;
 }
 
-/** contracts Message (an offer or meetup message carries its card: tasks 5.5 and 5.6). */
+/** contracts Message (an offer message carries its card: task 5.5). */
 export interface Message {
   id: string;
   message_seq: number;
@@ -63,8 +62,6 @@ export interface Message {
   attachments: Attachment[];
   /** Task 5.5: the card of an offer message, in the state of now (DEC93 a); null otherwise. */
   offer: Offer | null;
-  /** Task 5.6: the card of a meetup message, in the state of now (DEC94 b); null otherwise. */
-  meetup: Meetup | null;
   /** The reader's own messages only. */
   client_message_id: string | null;
   created_at: string;
@@ -182,7 +179,6 @@ export async function readMessagesIn(
       body: row.body,
       attachments: [],
       offer: null,
-      meetup: null,
       client_message_id: row.client_message_id,
       created_at: row.created_at.toISOString(),
     }))
@@ -215,16 +211,6 @@ export async function readMessagesIn(
       offerMessages.map((item) => item.id),
     );
     for (const item of offerMessages) item.offer = offers.get(item.id) ?? null;
-  }
-  // Task 5.6: the meetup cards, in the same transaction.
-  const meetupMessages = items.filter((item) => item.type === "meetup");
-  if (meetupMessages.length > 0) {
-    const meetups = await readMeetupsIn(
-      tx,
-      id,
-      meetupMessages.map((item) => item.id),
-    );
-    for (const item of meetupMessages) item.meetup = meetups.get(item.id) ?? null;
   }
   return {
     page: {

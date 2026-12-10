@@ -28,7 +28,6 @@ export const ListingBody = z.strictObject({
   description: z.string(),
   category_id: z.uuid(),
   condition: z.enum(enums.Condition),
-  location_id: z.uuid().nullable().optional(),
   price_minor: z.int().min(0).max(LISTING_PRICE_MAX_MINOR),
   is_negotiable: z.boolean(),
   media_ids: z.array(z.uuid()).min(LISTING_IMAGES_MIN).max(LISTING_IMAGES_MAX),
@@ -60,9 +59,8 @@ export async function publishListing(request: Request, ctx: ListingContext): Pro
   if (fieldErrors.length > 0) {
     throw new ApiError("VALIDATION_FAILED", { fieldErrors: [...fieldErrors] });
   }
-  // The stored payload hash covers every field, so "no meeting point" is always null, never
-  // absent: a retry of the same request hashes the same (FR22).
-  const payload = { ...input, location_id: input.location_id ?? null };
+  // The stored payload hash covers every field: a retry of the same request hashes the same (FR22).
+  const payload = input;
 
   // DEC72: the whole body may run again; it does everything through tx, with the same inputs.
   return ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {

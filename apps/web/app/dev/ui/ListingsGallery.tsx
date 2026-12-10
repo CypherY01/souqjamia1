@@ -15,7 +15,7 @@ import { MarketResults } from "../../../components/listings/MarketResults";
 import { Alert } from "../../../components/ui/Alert";
 import { Button, LinkButton } from "../../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../../components/ui/States";
-import type { CatalogRef, MeetingPointRef } from "../../../lib/catalog";
+import type { CatalogRef } from "../../../lib/catalog";
 import type { ListingCard as Card } from "../../../lib/listings/public";
 import type { ImageSet } from "../../../lib/media/public";
 import { routes } from "../../../lib/routes";
@@ -44,13 +44,6 @@ const category: CatalogRef = {
   label_ar: t("dev.listings.category"),
   label_en: null,
 };
-const point: MeetingPointRef = {
-  id: "00000000-0000-4000-8000-000000000002",
-  key: "dev-point",
-  kind: "campus",
-  label_ar: t("dev.listings.point"),
-  label_en: null,
-};
 
 function card(
   n: number,
@@ -66,7 +59,6 @@ function card(
     is_negotiable: false,
     condition: "good",
     category,
-    location: point,
     primary_image: GREEN,
     status: "active",
     seller_student_badge: false,
@@ -82,7 +74,7 @@ export function ListingsGallery({ now }: { now: Date }) {
   const cards: Card[] = [
     card(1, t("dev.listings.ready"), { is_negotiable: true }, hoursAgo(1)),
     card(2, t("dev.listings.pending"), { primary_image: null }, hoursAgo(0)),
-    card(3, t("dev.listings.free"), { price_minor: 0, location: null }, hoursAgo(5)),
+    card(3, t("dev.listings.free"), { price_minor: 0 }, hoursAgo(5)),
     card(
       4,
       t("dev.listings.student"),
@@ -133,10 +125,9 @@ export function ListingsGallery({ now }: { now: Date }) {
           q: t("dev.listings.query"),
           category: "books_study",
           condition: null,
-          location: null,
           sort: "price_asc",
         }}
-        catalog={{ categories: [category], meeting_points: [point] }}
+        catalog={{ categories: [category] }}
       />
 
       <h3>{t("dev.listings.results")}</h3>

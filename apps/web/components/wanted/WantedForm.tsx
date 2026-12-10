@@ -35,7 +35,6 @@ import styles from "./wanted.module.css";
 
 export interface WantedCatalog {
   categories: readonly { id: string; label: string }[];
-  points: readonly { id: string; label: string }[];
 }
 
 /** What the edit page needs of the requester's OwnerWanted. */
@@ -44,28 +43,20 @@ export interface EditableWanted {
   title: string;
   description: string;
   categoryId: string;
-  locationId: string | null;
   budgetMinor: number | null;
   urgent: boolean;
   version: number;
 }
 
-type Field = "title" | "description" | "category_id" | "location_id" | "budget_minor";
+type Field = "title" | "description" | "category_id" | "budget_minor";
 type Errors = Partial<Record<Field, string>>;
 
-const FIELD_ORDER: readonly Field[] = [
-  "title",
-  "category_id",
-  "description",
-  "location_id",
-  "budget_minor",
-];
+const FIELD_ORDER: readonly Field[] = ["title", "category_id", "description", "budget_minor"];
 
 const CONTROL_ID: Readonly<Record<Field, string>> = {
   title: "wanted-title",
   description: "wanted-description",
   category_id: "wanted-category",
-  location_id: "wanted-location",
   budget_minor: "wanted-budget-none",
 };
 
@@ -81,7 +72,6 @@ interface Fields {
   title: string;
   description: string;
   categoryId: string;
-  locationId: string;
   budgetKind: BudgetKind;
   amount: string;
   urgent: boolean;
@@ -143,7 +133,6 @@ export function WantedForm({
     title: wanted?.title ?? "",
     description: wanted?.description ?? "",
     categoryId: wanted?.categoryId ?? "",
-    locationId: wanted?.locationId ?? "",
     budgetKind: budgetKindOf(wanted?.budgetMinor ?? null),
     amount: amountText(wanted?.budgetMinor ?? null),
     urgent: wanted?.urgent ?? false,
@@ -195,7 +184,6 @@ export function WantedForm({
       title: fields.title,
       description: fields.description,
       category_id: fields.categoryId,
-      location_id: fields.locationId === "" ? null : fields.locationId,
       budget_minor: budget,
       urgent: fields.urgent,
     };
@@ -206,7 +194,6 @@ export function WantedForm({
     if (full.title !== before.title) patch.title = full.title;
     if (full.description !== before.description) patch.description = full.description;
     if (full.category_id !== before.categoryId) patch.category_id = full.category_id;
-    if (full.location_id !== before.locationId) patch.location_id = full.location_id;
     if (full.budget_minor !== before.budgetMinor) patch.budget_minor = full.budget_minor;
     if (full.urgent !== before.urgent) patch.urgent = full.urgent;
     return patch;
@@ -246,7 +233,6 @@ export function WantedForm({
           title: fields.title,
           description: fields.description,
           categoryId: fields.categoryId,
-          locationId: fields.locationId === "" ? null : fields.locationId,
           budgetMinor: checked.budget,
           urgent: fields.urgent,
         };
@@ -330,19 +316,6 @@ export function WantedForm({
         maxChars={WANTED_DESCRIPTION_MAX}
         rows={6}
         error={errors.description}
-      />
-      <Select
-        id="wanted-location"
-        label={t("wanted.form.location")}
-        hint={t("wanted.form.locationHint")}
-        placeholder={t("wanted.form.locationNone")}
-        options={catalog.points.map((point) => ({ value: point.id, label: point.label }))}
-        value={fields.locationId}
-        onChange={(event) => {
-          change({ locationId: event.target.value });
-        }}
-        error={errors.location_id}
-        optional
       />
       <fieldset
         className={fieldStyles.fieldset}

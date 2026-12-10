@@ -13,15 +13,11 @@ import styles from "./wanted.module.css";
 
 interface WantedFiltersProps {
   filters: Filters;
-  catalog: Pick<Catalog, "categories" | "meeting_points">;
+  catalog: Pick<Catalog, "categories">;
 }
 
 export function WantedFilters({ filters, catalog }: WantedFiltersProps) {
-  const filtered =
-    filters.q !== null ||
-    filters.category !== null ||
-    filters.location !== null ||
-    filters.urgent !== null;
+  const filtered = filters.q !== null || filters.category !== null || filters.urgent !== null;
   return (
     <form role="search" action={routes.wanted} method="get" className={styles.filters}>
       <div className={styles.searchRow}>
@@ -52,21 +48,6 @@ export function WantedFilters({ filters, catalog }: WantedFiltersProps) {
           optional
           optionalMark={false}
         />
-        {catalog.meeting_points.length > 0 && (
-          <Select
-            id="wanted-filter-location"
-            name="location"
-            label={t("wanted.list.location")}
-            placeholder={t("wanted.list.locationAll")}
-            options={catalog.meeting_points.map((point) => ({
-              value: point.id,
-              label: point.label_ar,
-            }))}
-            defaultValue={filters.location ?? ""}
-            optional
-            optionalMark={false}
-          />
-        )}
         <Checkbox
           id="wanted-filter-urgent"
           name="urgent"

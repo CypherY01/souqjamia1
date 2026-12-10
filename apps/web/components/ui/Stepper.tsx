@@ -1,5 +1,5 @@
 // Task 4.2 (FR16, item 13): where a member is in a multi-step form. The progress is said in text
-// («الخطوة 2 من 5») and each step's state too («مكتملة», «الخطوة الحالية»), never by color alone;
+// («الخطوة 2 من 4») and each step's state too («مكتملة», «الخطوة الحالية»), never by color alone;
 // the current step has aria-current="step". The steps are not links: a form moves between them
 // with its own buttons, so a step is never skipped.
 import { formatNumber, t } from "@souq/i18n";

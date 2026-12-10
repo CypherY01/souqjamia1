@@ -38,7 +38,6 @@ export const ListingPatchBody = z.strictObject({
   description: z.string().optional(),
   category_id: z.uuid().optional(),
   condition: z.enum(enums.Condition).optional(),
-  location_id: z.uuid().nullable().optional(),
   price_minor: z.int().min(0).max(LISTING_PRICE_MAX_MINOR).optional(),
   is_negotiable: z.boolean().optional(),
   media_ids: z.array(z.uuid()).min(LISTING_IMAGES_MIN).max(LISTING_IMAGES_MAX).optional(),

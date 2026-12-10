@@ -1,8 +1,8 @@
 "use client";
 // Task 5.7 (FR44, FR63, UC16, DEC95, plan/screens.md «قائمة المحادثة»): the block in a conversation.
 //  - «حظر هذا العضو» opens a dialog that explains the effect before the block (UC16 step 1): no new
-//    messages, images, offers or meetups between the two in any conversation; pending offers and
-//    future meetups cancelled for good; history readable; no notice; a pending deal stays;
+//    messages, images or offers between the two in any conversation; pending offers cancelled
+//    for good (no meetups since DEC96); history readable; no notice; a pending deal stays;
 //    reporting stays (DEC12, DEC39, DEC95).
 //  - The blocker (blocked_by_me) sees «حظرتَ هذا العضو» and «رفع الحظر» with its own dialog (FR63:
 //    nothing cancelled comes back; the other party's block stays). The blocked member never sees

@@ -1,10 +1,9 @@
-// /sell «أضف إعلاناً» (task 4.2, plan/screens.md «النشر»): the five-step wizard (FR16 to FR22,
+// /sell «أضف إعلاناً» (task 4.2, plan/screens.md «النشر»): the four-step wizard (DEC96, FR16 to FR22,
 // FR60). A member page: a guest goes to the login page and comes back, a restricted account or
 // one awaiting deletion to /restricted (memberPageRedirect). A member who cannot write yet
 // (email not confirmed while confirmation is on, or new policy versions not acknowledged) sees
 // why, and the account page where it is done; API034 refuses both anyway (TC25).
-// The pick lists are read on the server (app.active_categories, app.active_meeting_points,
-// DEC77). The meeting points may be empty (G02): the wizard then offers «حسب الاتفاق» alone.
+// The category list is read on the server (app.active_categories, DEC77).
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { t } from "@souq/i18n";
@@ -51,11 +50,6 @@ export default async function SellPage() {
           categories: catalog.categories.map((category) => ({
             id: category.id,
             label: category.label_ar,
-          })),
-          points: catalog.meeting_points.map((point) => ({
-            id: point.id,
-            kind: point.kind,
-            label: point.label_ar,
           })),
         }}
       />

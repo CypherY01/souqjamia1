@@ -1,6 +1,5 @@
 // Messages with a title, an icon and text: the variant is never shown by color alone.
 import type { ReactNode } from "react";
-import { t } from "@souq/i18n";
 import { Icon, type IconName } from "./Icon";
 import { cx } from "../../lib/cx";
 import styles from "./Alert.module.css";
@@ -35,14 +34,5 @@ export function Alert({ variant, title, children, live = false }: AlertProps) {
         {children !== undefined && <div className={styles.body}>{children}</div>}
       </div>
     </div>
-  );
-}
-
-/** BR10 and DEC28: meet in a public place, never write a room or home address. */
-export function SafeMeetupNotice() {
-  return (
-    <Alert variant="safety" title={t("ui.alert.safety")}>
-      {t("ui.safety.meetup")}
-    </Alert>
   );
 }

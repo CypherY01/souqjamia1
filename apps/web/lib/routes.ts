@@ -130,8 +130,5 @@ export const routes = {
     conversationOffers: (id: string) => `/api/conversations/${encodeURIComponent(id)}/offers`,
     offer: (id: string) => `/api/offers/${encodeURIComponent(id)}`,
     myOffers: "/api/me/offers",
-    // Task 5.6: API059 and API060.
-    conversationMeetups: (id: string) => `/api/conversations/${encodeURIComponent(id)}/meetups`,
-    meetup: (id: string) => `/api/meetups/${encodeURIComponent(id)}`,
   },
 } as const;

@@ -66,8 +66,7 @@ interface TextFieldProps extends InputProps {
   error?: string;
   optional?: boolean;
   optionalMark?: boolean;
-  /** Task 5.6: date and time for a meetup (Riyadh time, the server converts it to UTC). */
-  type?: "text" | "email" | "password" | "search" | "tel" | "url" | "date" | "time";
+  type?: "text" | "email" | "password" | "search" | "tel" | "url";
   /**
    * Task 4.2: shows a live counter of the value against this limit, counted like the server
    * (code points after NFC and trimming). The browser never cuts the text (no maxLength: it

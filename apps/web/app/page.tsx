@@ -27,7 +27,6 @@ const LATEST = {
   q: null,
   category: null,
   condition: null,
-  location: null,
   sort: "newest",
 } as const;
 
@@ -35,7 +34,7 @@ export default async function HomePage() {
   const catalog = await loadCatalog(appDb(), traceIdOf(await headers()));
   const result = await loadListingsPage(LATEST, null, HOME_RECENT_COUNT);
   const wanted = await loadWantedPage(
-    { q: null, category: null, location: null, urgent: null },
+    { q: null, category: null, urgent: null },
     null,
     HOME_WANTED_COUNT,
     { count: false },

@@ -19,12 +19,6 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "offer.cancelled": "notifications.events.offer.cancelled",
   "offer.withdrawn": "notifications.events.offer.withdrawn",
   "offer.expired": "notifications.events.offer.expired",
-  // Task 5.6 (DEC94 f, g): fixed text, no name, place or time.
-  "meetup.proposed": "notifications.events.meetup.proposed",
-  "meetup.accepted": "notifications.events.meetup.accepted",
-  "meetup.rejected": "notifications.events.meetup.rejected",
-  "meetup.cancelled": "notifications.events.meetup.cancelled",
-  "meetup.reminder": "notifications.events.meetup.reminder",
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

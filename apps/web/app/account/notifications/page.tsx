@@ -1,6 +1,6 @@
 // /account/notifications «تفضيلات البريد» (task 3.8, plan/screens.md): API015 and API029.
 // Security and administrative email is shown as always on, with no control that could suggest
-// it can be turned off (BR38, SEC11). The five optional groups are off until the member turns
+// it can be turned off (BR38, SEC11). The four optional groups (DEC96) are off until the member turns
 // them on (DEC49, DEC65). Read on the server through app.me() (DEC77). An unconfirmed member,
 // or one who has not accepted new terms, sees why the form cannot save (API029 refuses both).
 import type { Metadata } from "next";

@@ -24,8 +24,6 @@ import {
 } from "@souq/i18n";
 import type { SellDraftFields } from "../../lib/client/sell-draft.ts";
 
-export const AGREEMENT = "agreement";
-
 export type SellField =
   | "media_ids"
   | "title"
@@ -33,14 +31,12 @@ export type SellField =
   | "condition"
   | "description"
   | "price_minor"
-  | "is_negotiable"
-  | "location_id";
+  | "is_negotiable";
 
 export type SellErrors = Partial<Record<SellField, string>>;
 
 export interface SellCatalog {
   categories: readonly { id: string; label: string }[];
-  points: readonly { id: string; kind: enums.MeetingPointKind; label: string }[];
 }
 
 /** The state of the images the wizard needs for its rules. */
@@ -56,7 +52,6 @@ export const EMPTY_FIELDS: SellDraftFields = {
   condition: "",
   priceText: "",
   negotiable: false,
-  place: "",
 };
 
 const FIELDS: readonly SellField[] = [
@@ -67,7 +62,6 @@ const FIELDS: readonly SellField[] = [
   "description",
   "price_minor",
   "is_negotiable",
-  "location_id",
 ];
 
 export function isSellField(value: string): value is SellField {
@@ -179,13 +173,6 @@ export function priceTextOf(halalas: number): string {
   return rest === 0 ? String(riyals) : `${String(riyals)}.${String(rest).padStart(2, "0")}`;
 }
 
-/** Step 4: a suggested point still in the list, or «حسب الاتفاق» (DEC28). */
-export function placeErrors(fields: SellDraftFields, catalog: SellCatalog): SellErrors {
-  if (fields.place === AGREEMENT) return {};
-  if (catalog.points.some((point) => point.id === fields.place)) return {};
-  return { location_id: fieldErrorText("location_id", "required") };
-}
-
 export function stepErrors(
   step: SellStep,
   fields: SellDraftFields,
@@ -199,8 +186,6 @@ export function stepErrors(
       return detailsErrors(fields, catalog);
     case 3:
       return priceErrors(fields);
-    case 4:
-      return placeErrors(fields, catalog);
     default:
       return {};
   }
@@ -212,13 +197,12 @@ export interface ListingPayload {
   description: string;
   category_id: string;
   condition: string;
-  location_id: string | null;
   price_minor: number;
   is_negotiable: boolean;
   media_ids: string[];
 }
 
-/** The payload of a wizard whose four steps are valid, or null. */
+/** The payload of a wizard whose three input steps are valid, or null. */
 export function buildPayload(
   fields: SellDraftFields,
   images: readonly ImageSummary[],
@@ -233,7 +217,6 @@ export function buildPayload(
     description: description.value,
     category_id: fields.categoryId,
     condition: fields.condition,
-    location_id: fields.place === AGREEMENT || fields.place === "" ? null : fields.place,
     price_minor: price.halalas,
     is_negotiable: price.halalas > 0 && fields.negotiable,
     media_ids: ids.filter((id): id is string => id !== null),
@@ -241,7 +224,7 @@ export function buildPayload(
 }
 
 /** The id of the control to focus for a field error. */
-export function controlIdOf(field: SellField, firstCondition: string, firstPlace: string): string {
+export function controlIdOf(field: SellField, firstCondition: string): string {
   switch (field) {
     case "media_ids":
       return "sell-images-file";
@@ -257,7 +240,5 @@ export function controlIdOf(field: SellField, firstCondition: string, firstPlace
       return "sell-price";
     case "is_negotiable":
       return "sell-negotiable";
-    case "location_id":
-      return `sell-place-${firstPlace}`;
   }
 }

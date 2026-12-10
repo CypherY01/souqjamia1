@@ -8,7 +8,7 @@ import { WantedCard } from "../../../components/wanted/WantedCard";
 import { WantedFilters } from "../../../components/wanted/WantedFilters";
 import { WantedForm } from "../../../components/wanted/WantedForm";
 import { WantedResults } from "../../../components/wanted/WantedResults";
-import type { CatalogRef, MeetingPointRef } from "../../../lib/catalog";
+import type { CatalogRef } from "../../../lib/catalog";
 import type { OwnerWanted } from "../../../lib/wanted/manage";
 import type { WantedCard as Card } from "../../../lib/wanted/public";
 import styles from "./page.module.css";
@@ -19,13 +19,6 @@ const category: CatalogRef = {
   label_ar: t("dev.listings.category"),
   label_en: null,
 };
-const point: MeetingPointRef = {
-  id: "00000000-0000-4000-8000-000000000002",
-  key: "dev-point",
-  kind: "campus",
-  label_ar: t("dev.listings.point"),
-  label_en: null,
-};
 
 function card(n: number, title: string, overrides: Partial<Card>, createdAt: Date): Card {
   return {
@@ -33,7 +26,6 @@ function card(n: number, title: string, overrides: Partial<Card>, createdAt: Dat
     title,
     description: t("dev.wanted.description"),
     category,
-    location: point,
     budget_minor: null,
     urgent: false,
     status: "active",
@@ -63,7 +55,7 @@ export function WantedGallery({ now }: { now: Date }) {
   const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
   const cards: Card[] = [
     card(1, t("dev.wanted.none"), {}, daysAgo(0.1)),
-    card(2, t("dev.wanted.free"), { budget_minor: 0, urgent: true, location: null }, daysAgo(1)),
+    card(2, t("dev.wanted.free"), { budget_minor: 0, urgent: true }, daysAgo(1)),
     card(3, t("dev.wanted.amount"), { budget_minor: 150_050 }, daysAgo(3)),
     card(4, t("dev.wanted.found"), { status: "found" }, daysAgo(10)),
     card(5, t("dev.wanted.closed"), { status: "closed", budget_minor: 2_000 }, daysAgo(20)),
@@ -108,8 +100,8 @@ export function WantedGallery({ now }: { now: Date }) {
       </ul>
       <h3>{t("dev.wanted.filters")}</h3>
       <WantedFilters
-        filters={{ q: null, category: null, location: null, urgent: true }}
-        catalog={{ categories: [category], meeting_points: [point] }}
+        filters={{ q: null, category: null, urgent: true }}
+        catalog={{ categories: [category] }}
       />
       <h3>{t("dev.wanted.results")}</h3>
       <WantedResults
@@ -122,7 +114,6 @@ export function WantedGallery({ now }: { now: Date }) {
       <WantedForm
         catalog={{
           categories: [{ id: category.id, label: category.label_ar }],
-          points: [{ id: point.id, label: point.label_ar }],
         }}
       />
       <h3>{t("dev.wanted.mine")}</h3>

@@ -1,6 +1,6 @@
 // /wanted/{id} «تفاصيل طلب» (task 4.6, plan/screens.md, FR25, owner item 1, TC11): the title, the
-// budget («بلا ميزانية محددة», «مجاني» or the amount), «عاجل», the category, the meeting point or
-// «بلا مكان محدد», the publication date, the description as plain text with its line breaks and
+// budget («بلا ميزانية محددة», «مجاني» or the amount), «عاجل», the category (no meeting place since
+// DEC96), the publication date, the description as plain text with its line breaks and
 // safe links, and the requester (task 4.7: avatar, and the name links to the profile). A found or closed request keeps its page with its state, contact
 // stopped. Anything the public may not see is the generic «غير متاح» page, the same for every
 // reason. Task 5.1: «تواصل» (ContactButton) from API043's capabilities.
@@ -10,7 +10,7 @@ import { cache } from "react";
 import { t } from "@souq/i18n";
 import { ContactButton } from "../../../components/conversations/ContactButton";
 import { SafeText } from "../../../components/text/SafeText";
-import { Alert, SafeMeetupNotice } from "../../../components/ui/Alert";
+import { Alert } from "../../../components/ui/Alert";
 import { MemberSummary } from "../../../components/profile/MemberSummary";
 import { Badge } from "../../../components/ui/Badge";
 import { LinkButton } from "../../../components/ui/Button";
@@ -94,10 +94,6 @@ export default async function WantedItemPage({ params }: Props) {
           <dd>{wanted.category.label_ar}</dd>
         </div>
         <div>
-          <dt>{t("wanted.detail.location")}</dt>
-          <dd>{wanted.location?.label_ar ?? t("wanted.card.noLocation")}</dd>
-        </div>
-        <div>
           <dt>{t("wanted.detail.published")}</dt>
           <dd>
             <DateText value={wanted.created_at} />
@@ -111,7 +107,6 @@ export default async function WantedItemPage({ params }: Props) {
           <SafeText text={wanted.description} newTabLabel={newTab} />
         </p>
       </section>
-      <SafeMeetupNotice />
       <section className={styles.section} aria-labelledby="requester-title">
         <h2 id="requester-title">{t("wanted.detail.requesterTitle")}</h2>
         <MemberSummary member={requester} showRating={false} />

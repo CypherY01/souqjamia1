@@ -7,7 +7,7 @@
 //  - API033's cursor is signed and bound to the tab: its keys are the tab's time as text (to the
 //    microsecond) and the id.
 import { enums, DEFAULT_MY_LISTING_TAB } from "@souq/domain";
-import type { CatalogRef, MeetingPointRef } from "../catalog.ts";
+import type { CatalogRef } from "../catalog.ts";
 import type { Tx } from "../db/app-client.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
@@ -26,7 +26,6 @@ export interface OwnerListing {
   is_negotiable: boolean;
   condition: enums.Condition;
   category: CatalogRef;
-  location: MeetingPointRef | null;
   primary_image: ImageSet | null;
   status: enums.ListingStatus;
   seller_student_badge: boolean;
@@ -51,11 +50,6 @@ interface ListingRow {
   category_key: string;
   category_label_ar: string;
   category_label_en: string | null;
-  location_id: string | null;
-  location_key: string | null;
-  location_kind: enums.MeetingPointKind | null;
-  location_label_ar: string | null;
-  location_label_en: string | null;
   condition: enums.Condition;
   price_minor: number;
   is_negotiable: boolean;
@@ -84,8 +78,7 @@ interface ImageRow {
 }
 
 const LISTING_COLUMNS = `listing_id, title, description, category_id, category_key::text as category_key,
-  category_label_ar, category_label_en, location_id, location_key, location_kind::text as location_kind,
-  location_label_ar, location_label_en, condition::text as condition, price_minor, is_negotiable,
+  category_label_ar, category_label_en, condition::text as condition, price_minor, is_negotiable,
   status::text as status, previous_status::text as previous_status,
   archive_reason::text as archive_reason, sold_at, archived_at, restorable_until, moderation_hidden,
   version, created_at, updated_at`;
@@ -95,16 +88,6 @@ const LIST_COLUMNS = `${LISTING_COLUMNS}, sort_key, image_ids::text[] as image_i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toOwnerListing(row: ListingRow, images: OwnerImage[]): OwnerListing {
-  const location: MeetingPointRef | null =
-    row.location_id === null || row.location_key === null || row.location_kind === null
-      ? null
-      : {
-          id: row.location_id,
-          key: row.location_key,
-          kind: row.location_kind,
-          label_ar: row.location_label_ar ?? "",
-          label_en: row.location_label_en,
-        };
   return {
     id: row.listing_id,
     title: row.title,
@@ -117,7 +100,6 @@ function toOwnerListing(row: ListingRow, images: OwnerImage[]): OwnerListing {
       label_ar: row.category_label_ar,
       label_en: row.category_label_en,
     },
-    location,
     primary_image: images[0]?.image ?? null,
     status: row.status,
     seller_student_badge: false,

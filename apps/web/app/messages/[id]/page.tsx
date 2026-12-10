@@ -6,7 +6,7 @@
 // without JavaScript too), and on wide screens the inbox beside it. A member page (the guard as
 // /messages). A conversation the reader is not a party of, an unknown or malformed id are the
 // same «غير متاحة» state (TC12: nothing is disclosed); a failed read has a retry; the loading
-// state is loading.tsx.
+// state is loading.tsx. DEC96: one safety line under the context card (SafetyLine).
 import type { Metadata } from "next";
 import { t } from "@souq/i18n";
 import { BlockControl } from "../../../components/conversations/BlockControl";
@@ -14,17 +14,14 @@ import { ContextCard } from "../../../components/conversations/ContextCard";
 import { ConversationList } from "../../../components/conversations/ConversationList";
 import { MessageThread } from "../../../components/conversations/MessageThread";
 import { NewConversation } from "../../../components/conversations/NewConversation";
+import { SafetyLine } from "../../../components/conversations/SafetyLine";
 import { MemberSummary } from "../../../components/profile/MemberSummary";
 import { Alert } from "../../../components/ui/Alert";
 import { LinkButton } from "../../../components/ui/Button";
 import { ErrorState } from "../../../components/ui/States";
 import { memberDenial } from "../../../lib/auth/guards";
 import { requireMemberPage } from "../../../lib/auth/page";
-import { loadCatalog } from "../../../lib/catalog";
 import { loadConversationPage } from "../../../lib/conversations/pages";
-import { appDb } from "../../../lib/db/app-client";
-import { traceIdOf } from "../../../lib/http/trace";
-import { headers } from "next/headers";
 import { pageNow } from "../../../lib/listings/pages";
 import { routes } from "../../../lib/routes";
 import page from "../../account/listings/page.module.css";
@@ -105,8 +102,6 @@ export default async function ConversationPage({ params, searchParams }: Props) 
   }
 
   const { conversation, messages, inbox, referenceMinor } = result;
-  // Task 5.6 (DEC94 a): the active meeting points for the proposal dialog (the list may be empty).
-  const catalog = await loadCatalog(appDb(), traceIdOf(await headers()));
   return (
     <div className={page.page}>
       {back}
@@ -137,6 +132,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             )}
           </header>
           <ContextCard context={conversation.context} />
+          <SafetyLine />
           {conversation.last_seq === 0 && <NewConversation />}
           <MessageThread
             conversationId={conversation.id}
@@ -156,13 +152,6 @@ export default async function ConversationPage({ params, searchParams }: Props) 
                 ? null
                 : (conversation.capabilities.disabled_reasons.offer ?? null)
             }
-            points={catalog.meeting_points}
-            meetupReason={
-              conversation.capabilities.can_propose_meetup
-                ? null
-                : (conversation.capabilities.disabled_reasons.meetup ?? null)
-            }
-            now={pageNow().toISOString()}
           />
         </article>
       </div>

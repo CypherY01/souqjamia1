@@ -19,7 +19,7 @@ import {
   type MarketFilters,
   type MatchKind,
 } from "@souq/domain";
-import type { CatalogRef, MeetingPointRef } from "../catalog.ts";
+import type { CatalogRef } from "../catalog.ts";
 import type { AppDb, Tx } from "../db/app-client.ts";
 import { favoriteIds } from "../favorites/flags.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
@@ -35,7 +35,6 @@ export interface ListingCard {
   is_negotiable: boolean;
   condition: enums.Condition;
   category: CatalogRef;
-  location: MeetingPointRef | null;
   primary_image: ImageSet | null;
   status: enums.ListingStatus;
   seller_student_badge: boolean;
@@ -98,11 +97,6 @@ export interface RefColumns {
   category_key: string;
   category_label_ar: string;
   category_label_en: string | null;
-  location_id: string | null;
-  location_key: string | null;
-  location_kind: enums.MeetingPointKind | null;
-  location_label_ar: string | null;
-  location_label_en: string | null;
 }
 
 /** The card columns that app.market_listings() and app.my_favorites() both return. */
@@ -156,8 +150,7 @@ interface ImageRow {
 }
 
 export const REF_COLUMNS = `category_id, category_key::text as category_key, category_label_ar,
-  category_label_en, location_id, location_key, location_kind::text as location_kind,
-  location_label_ar, location_label_en`;
+  category_label_en`;
 
 const CARD_COLUMNS = `listing_id, title, price_minor, is_negotiable, condition::text as condition,
   ${REF_COLUMNS}, status::text as status, seller_student_badge, created_at, created_key,
@@ -173,7 +166,7 @@ const DETAIL_COLUMNS = `listing_id, title, description, price_minor, is_negotiab
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function refsOf(row: RefColumns): Pick<ListingCard, "category" | "location"> {
+function refsOf(row: RefColumns): Pick<ListingCard, "category"> {
   return {
     category: {
       id: row.category_id,
@@ -181,16 +174,6 @@ function refsOf(row: RefColumns): Pick<ListingCard, "category" | "location"> {
       label_ar: row.category_label_ar,
       label_en: row.category_label_en,
     },
-    location:
-      row.location_id === null || row.location_key === null || row.location_kind === null
-        ? null
-        : {
-            id: row.location_id,
-            key: row.location_key,
-            kind: row.location_kind,
-            label_ar: row.location_label_ar ?? "",
-            label_en: row.location_label_en,
-          },
   };
 }
 
@@ -219,7 +202,6 @@ function cursorFilters(filters: MarketFilters): Record<string, unknown> {
     q: filters.q,
     category: filters.category,
     condition: filters.condition,
-    location: filters.location,
     sort: filters.sort,
   };
 }
@@ -257,12 +239,11 @@ export async function searchListings(
     const result = await tx.query<CardRow>(
       `select ${CARD_COLUMNS}
          from app.market_listings($1, $2::public.category_key, $3::public.item_condition,
-                                  $4::uuid, $5, $6::smallint, $7, $8::uuid, $9)`,
+                                  $4, $5::smallint, $6, $7::uuid, $8)`,
       [
         filters.q,
         filters.category,
         filters.condition,
-        filters.location,
         filters.sort,
         after[0],
         after[1],

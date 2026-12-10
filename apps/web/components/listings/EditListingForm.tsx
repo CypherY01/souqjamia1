@@ -1,7 +1,7 @@
 "use client";
 
-// Task 4.4, «تعديل إعلان» (plan/screens.md, FR23, BR05 to BR08, DEC28, DEC85, item 6): one form
-// with the wizard's parts (the images, details, price and place of components/sell) and one save
+// Task 4.4, «تعديل إعلان» (plan/screens.md, FR23, BR05 to BR08, DEC85, DEC96, item 6): one form
+// with the wizard's parts (the images, details and price of components/sell) and one save
 // button, no draft in the browser.
 //  - The listing's images come in as attached: removing one takes it out of the list only, and the
 //    save detaches it (API035; the server deletes it after 24 hours, RET01). New ones upload as in
@@ -24,17 +24,15 @@ import { Alert } from "../ui/Alert";
 import { LinkButton } from "../ui/Button";
 import { SubmitButton } from "../ui/SubmitButton";
 import { ListingImages } from "../sell/ListingImages";
-import { DetailsStep, PlaceStep, PriceStep } from "../sell/Steps";
+import { DetailsStep, PriceStep } from "../sell/Steps";
 import { useListingImages, type ServerProblem } from "../sell/useListingImages";
 import {
-  AGREEMENT,
   buildPayload,
   controlIdOf,
   detailsErrors,
   fieldErrorText,
   imagesErrors,
   isSellField,
-  placeErrors,
   priceErrors,
   priceTextOf,
   type SellCatalog,
@@ -52,7 +50,6 @@ export interface EditableListing {
   condition: enums.Condition;
   priceMinor: number;
   negotiable: boolean;
-  locationId: string | null;
   version: number;
   /** The current images in order, with their public w150 copy when it exists. */
   images: readonly { mediaId: string; thumbnail: string | null }[];
@@ -73,7 +70,6 @@ const FIELD_ORDER: readonly SellField[] = [
   "description",
   "price_minor",
   "is_negotiable",
-  "location_id",
 ];
 
 function failureText(failure: ApiFailure): string {
@@ -105,7 +101,6 @@ export function EditListingForm({
     condition: listing.condition,
     priceText: priceTextOf(listing.priceMinor),
     negotiable: listing.negotiable,
-    place: listing.locationId ?? AGREEMENT,
   }));
   const [version, setVersion] = useState(listing.version);
   const [errors, setErrors] = useState<SellErrors>({});
@@ -134,7 +129,7 @@ export function EditListingForm({
     setErrors(next);
     setStatus({ kind: "invalid" });
     const first = FIELD_ORDER.find((field) => next[field] !== undefined);
-    if (first !== undefined) setFocusId(controlIdOf(first, enums.Condition[0], AGREEMENT));
+    if (first !== undefined) setFocusId(controlIdOf(first, enums.Condition[0]));
   }
 
   function summaries() {
@@ -146,7 +141,6 @@ export function EditListingForm({
       ...imagesErrors(summaries()),
       ...detailsErrors(fields, catalog),
       ...priceErrors(fields),
-      ...placeErrors(fields, catalog),
     };
     if (Object.keys(found).length > 0) {
       showErrors(found);
@@ -217,10 +211,6 @@ export function EditListingForm({
         <h2 id="edit-price">{t("myListings.edit.price")}</h2>
         <p className={styles.note}>{t("myListings.edit.priceOffersNotice")}</p>
         <PriceStep fields={fields} errors={errors} onChange={change} />
-      </section>
-      <section className={styles.part} aria-labelledby="edit-place">
-        <h2 id="edit-place">{t("myListings.edit.place")}</h2>
-        <PlaceStep fields={fields} errors={errors} onChange={change} catalog={catalog} />
       </section>
       <div ref={statusRef} tabIndex={-1} className={styles.status}>
         {status.kind === "invalid" && (

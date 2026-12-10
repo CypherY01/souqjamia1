@@ -38,7 +38,6 @@ export interface Me {
   preferences: {
     email_groups: {
       offers: boolean;
-      meetups: boolean;
       deals: boolean;
       reviews: boolean;
       reports: boolean;
@@ -81,7 +80,6 @@ interface MeRow {
   roles: enums.Role[] | string;
   mfa_enrolled: boolean;
   email_offers: boolean;
-  email_meetups: boolean;
   email_deals: boolean;
   email_reviews: boolean;
   email_reports: boolean;
@@ -93,7 +91,7 @@ interface MeRow {
 const ME_QUERY = `select user_id, email, email_confirmed, pending_email, display_name, college_id, college_key,
   college_label_ar, college_label_en, avatar_media_id, avatar_pending, locale, joined_at,
   account_status, suspended_until, deletion_requested_at, restricted, terms_acknowledged, roles, mfa_enrolled, email_offers,
-  email_meetups, email_deals, email_reviews, email_reports, preferences_version, version
+  email_deals, email_reviews, email_reports, preferences_version, version
   from app.me()`;
 
 function toAccount(row: MeRow, identity: Identity, supabaseUrl: string): Account {
@@ -136,7 +134,6 @@ function toAccount(row: MeRow, identity: Identity, supabaseUrl: string): Account
     preferences: {
       email_groups: {
         offers: row.email_offers,
-        meetups: row.email_meetups,
         deals: row.email_deals,
         reviews: row.email_reviews,
         reports: row.email_reports,

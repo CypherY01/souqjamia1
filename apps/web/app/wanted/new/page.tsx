@@ -49,7 +49,6 @@ export default async function NewWantedPage() {
             id: category.id,
             label: category.label_ar,
           })),
-          points: catalog.meeting_points.map((point) => ({ id: point.id, label: point.label_ar })),
         }}
       />
     </div>

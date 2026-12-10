@@ -1,7 +1,7 @@
 // «بطاقة طلب الشراء» (chapter 02, plan/screens.md, task 4.6): the title (the link to the request),
 // a short description, the budget («بلا ميزانية محددة», «مجاني» or the amount, DEC18), the
-// category, «عاجل» and the state in text (never color alone), the meeting point or «بلا مكان
-// محدد», and a relative date. No image. The whole card is the link's target area.
+// category, «عاجل» and the state in text (never color alone), and a relative date (no
+// meeting place since DEC96). No image. The whole card is the link's target area.
 // No "use client": the server renders it, and «أظهر المزيد» renders more of it.
 import Link from "next/link";
 import { t } from "@souq/i18n";
@@ -54,7 +54,6 @@ export function WantedCard({ card, now, headingLevel = 3 }: WantedCardProps) {
         {card.requester_student_badge && <StudentBadge />}
       </p>
       <p className={styles.meta}>
-        <span>{card.location?.label_ar ?? t("wanted.card.noLocation")}</span>
         <RelativeDate value={card.created_at} now={now} />
       </p>
     </article>

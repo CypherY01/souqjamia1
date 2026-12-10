@@ -12,7 +12,8 @@ import { SELL_STEPS, type SellStep } from "@souq/domain";
 
 export const SELL_DRAFT_KEY = "souq.sell-draft";
 export const SELL_SHARED_KEY = "souq.sell-draft.shared";
-const VERSION = 1;
+// DEC96: version 2 has four steps and no meeting place, so a five-step draft is not restored.
+export const SELL_DRAFT_VERSION = 2;
 const MAX_IMAGES = 10;
 const MAX_TEXT = 10_000;
 
@@ -24,8 +25,6 @@ export interface SellDraftFields {
   /** As typed, so "٣٥٠" stays "٣٥٠" (DEC50). */
   priceText: string;
   negotiable: boolean;
-  /** "" none chosen yet, "agreement" for «حسب الاتفاق» (DEC28), else a meeting point id. */
-  place: string;
 }
 
 export interface SellDraftImage {
@@ -41,7 +40,7 @@ export interface SellDraftPublish {
 }
 
 export interface SellDraft {
-  v: typeof VERSION;
+  v: typeof SELL_DRAFT_VERSION;
   owner: string;
   step: SellStep;
   fields: SellDraftFields;
@@ -84,8 +83,7 @@ function parseFields(value: unknown): SellDraftFields | null {
     !isText(v.categoryId) ||
     !isText(v.condition) ||
     !isText(v.priceText) ||
-    typeof v.negotiable !== "boolean" ||
-    !isText(v.place)
+    typeof v.negotiable !== "boolean"
   ) {
     return null;
   }
@@ -96,7 +94,6 @@ function parseFields(value: unknown): SellDraftFields | null {
     condition: v.condition,
     priceText: v.priceText,
     negotiable: v.negotiable,
-    place: v.place,
   };
 }
 
@@ -133,7 +130,7 @@ export function loadDraft(store: DraftStore | null, owner: string): SellDraft | 
     const publish = parsePublish(parsed.publish);
     const step = parsed.step;
     if (
-      parsed.v !== VERSION ||
+      parsed.v !== SELL_DRAFT_VERSION ||
       parsed.owner !== owner ||
       fields === null ||
       images === null ||
@@ -143,7 +140,7 @@ export function loadDraft(store: DraftStore | null, owner: string): SellDraft | 
       store.removeItem(SELL_DRAFT_KEY);
       return null;
     }
-    return { v: VERSION, owner, step: step as SellStep, fields, images, publish };
+    return { v: SELL_DRAFT_VERSION, owner, step: step as SellStep, fields, images, publish };
   } catch {
     try {
       store.removeItem(SELL_DRAFT_KEY);

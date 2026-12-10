@@ -14,7 +14,7 @@ import { NotificationList } from "../../../components/notifications/Notification
 import { PreferencesForm } from "../../../components/notifications/PreferencesForm";
 import { RequiredEmailNotice } from "../../../components/notifications/RequiredEmailNotice";
 import { SafeText } from "../../../components/text/SafeText";
-import { Alert, SafeMeetupNotice } from "../../../components/ui/Alert";
+import { Alert } from "../../../components/ui/Alert";
 import { Badge, NegotiableBadge, StudentBadge } from "../../../components/ui/Badge";
 import { Button, LinkButton } from "../../../components/ui/Button";
 import { SubmitButton } from "../../../components/ui/SubmitButton";
@@ -97,7 +97,7 @@ const sampleMember = {
 };
 const now = new Date();
 const threeHoursAgo = new Date(now.getTime() - 3 * 60 * 60 * 1000);
-const meetupAt = "2026-11-18T13:30:00Z";
+const sampleAt = "2026-11-18T13:30:00Z";
 // Task 3.1: fixture restriction dates and the fixture contact address (G05 gives the real one).
 const suspendedUntil = new Date("2026-12-01T09:00:00Z");
 const deletionDeadline = new Date("2026-12-19T12:00:00Z");
@@ -158,7 +158,6 @@ const sampleNotifications = [
 ];
 const sampleGroupsOff = {
   offers: false,
-  meetups: false,
   deals: false,
   reviews: false,
   reports: false,
@@ -289,7 +288,7 @@ export default function DevUiPage() {
           [
             [1, "dev.stepper.first"],
             [3, "dev.stepper.middle"],
-            [5, "dev.stepper.last"],
+            [4, "dev.stepper.last"],
           ] as const
         ).map(([current, label]) => (
           <div key={current}>
@@ -300,7 +299,6 @@ export default function DevUiPage() {
                 t("sell.steps.images"),
                 t("sell.steps.details"),
                 t("sell.steps.price"),
-                t("sell.steps.place"),
                 t("sell.steps.review"),
               ]}
               current={current}
@@ -322,28 +320,6 @@ export default function DevUiPage() {
             legend={t("dev.choices.error")}
             options={conditionOptions()}
             error={t("dev.choices.errorText")}
-          />
-          <ChoiceCards
-            name="dev-choice-place"
-            legend={t("dev.choices.place")}
-            options={[
-              {
-                value: "agreement",
-                label: t("listing.location.byAgreement"),
-                hint: t("sell.place.byAgreementHint"),
-              },
-              {
-                value: "campus",
-                label: t("dev.fields.categoryBooks"),
-                hint: t("listing.location.kind.campus"),
-              },
-              {
-                value: "city",
-                label: t("dev.fields.categoryElectronics"),
-                hint: t("listing.location.kind.city"),
-              },
-            ]}
-            defaultValue="agreement"
           />
         </div>
       </Section>
@@ -391,7 +367,6 @@ export default function DevUiPage() {
         <Alert variant="danger" title={t("dev.alerts.dangerTitle")}>
           {t("dev.alerts.dangerBody")}
         </Alert>
-        <SafeMeetupNotice />
       </Section>
 
       <Section id="badges" title={t("dev.sections.badges")}>
@@ -483,11 +458,11 @@ export default function DevUiPage() {
           </dd>
           <dt>{t("dev.formatting.date")}</dt>
           <dd>
-            <DateText value={meetupAt} />
+            <DateText value={sampleAt} />
           </dd>
           <dt>{t("dev.formatting.dateTime")}</dt>
           <dd>
-            <DateTimeText value={meetupAt} />
+            <DateTimeText value={sampleAt} />
           </dd>
           <dt>{t("dev.formatting.relative")}</dt>
           <dd>

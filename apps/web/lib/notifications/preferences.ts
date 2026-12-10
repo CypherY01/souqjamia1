@@ -1,4 +1,4 @@
-// API029 (task 3.8): the five optional email groups (FR68, BR38, SEC11, DEC49, DEC65). Security
+// API029 (task 3.8): the four optional email groups (FR68, BR38, SEC11, DEC49, DEC65, DEC96). Security
 // and administrative email has no field here, so it cannot be turned off: any other key is 400.
 // The body is the contract's PreferencesPatch; a stale version is 409 STATE_CONFLICT, and a
 // request that changes nothing keeps the version (as API016). Framework-free.
@@ -11,7 +11,6 @@ import { ApiError } from "../http/errors.ts";
 export const PreferencesBody = z.strictObject({
   email_groups: z.strictObject({
     offers: z.boolean().optional(),
-    meetups: z.boolean().optional(),
     deals: z.boolean().optional(),
     reviews: z.boolean().optional(),
     reports: z.boolean().optional(),
@@ -23,7 +22,6 @@ export const PreferencesBody = z.strictObject({
 export interface Preferences {
   email_groups: {
     offers: boolean;
-    meetups: boolean;
     deals: boolean;
     reviews: boolean;
     reports: boolean;
@@ -33,7 +31,6 @@ export interface Preferences {
 
 interface PreferencesRow {
   email_offers: boolean;
-  email_meetups: boolean;
   email_deals: boolean;
   email_reports: boolean;
   email_reviews: boolean;
@@ -49,7 +46,7 @@ export async function updatePreferences(
   // DEC72: the whole body may run again; it does everything through tx, with the same inputs.
   const row = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
     const result = await tx.query<PreferencesRow>(
-      `select email_offers, email_meetups, email_deals, email_reports, email_reviews,
+      `select email_offers, email_deals, email_reports, email_reviews,
               preferences_version
          from app.update_notification_preferences($1, $2::jsonb)`,
       [input.expected_version, JSON.stringify(input.email_groups)],
@@ -60,7 +57,6 @@ export async function updatePreferences(
   return {
     email_groups: {
       offers: row.email_offers,
-      meetups: row.email_meetups,
       deals: row.email_deals,
       reviews: row.email_reviews,
       reports: row.email_reports,

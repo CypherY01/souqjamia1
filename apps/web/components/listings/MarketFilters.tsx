@@ -1,7 +1,7 @@
 // The market's search and filters (task 4.3, FR07 to FR12): a GET form to /market, so it works
 // without JavaScript and every filter lives in the URL. It never carries the cursor, so applying
-// it shows the first page (FR12). The query is always visible; the category, condition, meeting
-// point and order fold into «الفلاتر والترتيب», open when one of them is set. «إعادة ضبط» is a
+// it shows the first page (FR12). The query is always visible; the category, condition and order
+// (no meeting point since DEC96) fold into «الفلاتر والترتيب», open when one of them is set. «إعادة ضبط» is a
 // link to /market (the defaults). A form that works without JavaScript keeps a plain Button
 // (task 4.0).
 import Link from "next/link";
@@ -16,15 +16,11 @@ import styles from "./listings.module.css";
 
 interface MarketFiltersProps {
   filters: Filters;
-  catalog: Pick<Catalog, "categories" | "meeting_points">;
+  catalog: Pick<Catalog, "categories">;
 }
 
 export function MarketFilters({ filters, catalog }: MarketFiltersProps) {
-  const open =
-    filters.category !== null ||
-    filters.condition !== null ||
-    filters.location !== null ||
-    filters.sort !== "newest";
+  const open = filters.category !== null || filters.condition !== null || filters.sort !== "newest";
   return (
     <form role="search" action={routes.market} method="get" className={styles.filters}>
       <div className={styles.query}>
@@ -67,21 +63,6 @@ export function MarketFilters({ filters, catalog }: MarketFiltersProps) {
             optional
             optionalMark={false}
           />
-          {catalog.meeting_points.length > 0 && (
-            <Select
-              id="market-location"
-              name="location"
-              label={t("market.market.location")}
-              placeholder={t("market.market.locationAll")}
-              options={catalog.meeting_points.map((point) => ({
-                value: point.id,
-                label: point.label_ar,
-              }))}
-              defaultValue={filters.location ?? ""}
-              optional
-              optionalMark={false}
-            />
-          )}
           {/* The empty first option is the default order, «الأحدث». */}
           <Select
             id="market-sort"

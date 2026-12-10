@@ -75,15 +75,6 @@ export default async function EditListingPage({ params }: Props) {
   if (!categories.some((category) => category.id === listing.category.id)) {
     categories.unshift({ id: listing.category.id, label: listing.category.label_ar });
   }
-  const points = catalog.meeting_points.map((point) => ({
-    id: point.id,
-    kind: point.kind,
-    label: point.label_ar,
-  }));
-  const location = listing.location;
-  if (location !== null && !points.some((point) => point.id === location.id)) {
-    points.unshift({ id: location.id, kind: location.kind, label: location.label_ar });
-  }
 
   return (
     <div className={page.page}>
@@ -98,14 +89,13 @@ export default async function EditListingPage({ params }: Props) {
           condition: listing.condition,
           priceMinor: listing.price_minor,
           negotiable: listing.is_negotiable,
-          locationId: location?.id ?? null,
           version: listing.version,
           images: listing.images.map((image) => ({
             mediaId: image.media_id,
             thumbnail: image.image?.w150 ?? null,
           })),
         }}
-        catalog={{ categories, points }}
+        catalog={{ categories }}
       />
     </div>
   );

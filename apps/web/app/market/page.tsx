@@ -45,7 +45,7 @@ export default async function MarketPage({
   const catalog = await loadCatalog(appDb(), traceIdOf(await headers()));
   const filters = parsed.ok
     ? parsed.filters
-    : { q: null, category: null, condition: null, location: null, sort: "newest" as const };
+    : { q: null, category: null, condition: null, sort: "newest" as const };
   const cursor = params.get("cursor");
   const result = parsed.ok
     ? await loadListingsPage(filters, cursor === "" ? null : cursor, DEFAULT_LIMIT)
@@ -53,11 +53,7 @@ export default async function MarketPage({
   const query = marketSearchParams(filters).toString();
   const firstPage = query === "" ? routes.market : `${routes.market}?${query}`;
   const here = params.size === 0 ? routes.market : `${routes.market}?${params.toString()}`;
-  const filtered =
-    filters.q !== null ||
-    filters.category !== null ||
-    filters.condition !== null ||
-    filters.location !== null;
+  const filtered = filters.q !== null || filters.category !== null || filters.condition !== null;
 
   return (
     <div className={styles.page}>

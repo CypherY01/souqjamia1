@@ -44,9 +44,7 @@ export default async function WantedPage({
   const params = urlParams(await searchParams);
   const parsed = parseWantedParams(params);
   const catalog = await loadCatalog(appDb(), traceIdOf(await headers()));
-  const filters = parsed.ok
-    ? parsed.filters
-    : { q: null, category: null, location: null, urgent: null };
+  const filters = parsed.ok ? parsed.filters : { q: null, category: null, urgent: null };
   const cursor = params.get("cursor");
   const result = parsed.ok
     ? await loadWantedPage(filters, cursor === "" ? null : cursor, DEFAULT_LIMIT, { count: true })
@@ -54,11 +52,7 @@ export default async function WantedPage({
   const query = wantedSearchParams(filters).toString();
   const firstPage = query === "" ? routes.wanted : `${routes.wanted}?${query}`;
   const here = params.size === 0 ? routes.wanted : `${routes.wanted}?${params.toString()}`;
-  const filtered =
-    filters.q !== null ||
-    filters.category !== null ||
-    filters.location !== null ||
-    filters.urgent !== null;
+  const filtered = filters.q !== null || filters.category !== null || filters.urgent !== null;
 
   return (
     <div className={styles.page}>

@@ -1,6 +1,6 @@
 // /listing/{id} «تفاصيل إعلان» (task 4.3, plan/screens.md, FR13, UC04, TC05, TC31, TC81): the
-// images (or «الصور قيد التجهيز»), the title, price, condition, category, meeting point or
-// «حسب الاتفاق», the description as plain text with its line breaks and safe links, and the
+// images (or «الصور قيد التجهيز»), the title, price, condition, category (no meeting place since
+// DEC96), the description as plain text with its line breaks and safe links, and the
 // seller. A sold listing keeps its page with its state (DEC84). Anything the public may not see
 // is the generic «غير متاح» page, the same for every reason.
 // Task 5.1: «تواصل» (ContactButton) from API032's capabilities: the conversation (API051), the
@@ -15,7 +15,7 @@ import { t } from "@souq/i18n";
 import { ContactButton } from "../../../components/conversations/ContactButton";
 import { ImageGallery } from "../../../components/listings/ImageGallery";
 import { SafeText } from "../../../components/text/SafeText";
-import { Alert, SafeMeetupNotice } from "../../../components/ui/Alert";
+import { Alert } from "../../../components/ui/Alert";
 import { MemberSummary } from "../../../components/profile/MemberSummary";
 import { NegotiableBadge } from "../../../components/ui/Badge";
 import { LinkButton } from "../../../components/ui/Button";
@@ -109,17 +109,12 @@ export default async function ListingPage({ params }: Props) {
               <dd>{listing.category.label_ar}</dd>
             </div>
             <div>
-              <dt>{t("market.listing.location")}</dt>
-              <dd>{listing.location?.label_ar ?? t("listing.location.byAgreement")}</dd>
-            </div>
-            <div>
               <dt>{t("market.listing.published")}</dt>
               <dd>
                 <DateText value={listing.created_at} />
               </dd>
             </div>
           </dl>
-          <SafeMeetupNotice />
           <section className={styles.seller} aria-labelledby="seller-title">
             <h2 id="seller-title">{t("market.listing.sellerTitle")}</h2>
             <MemberSummary member={seller} />

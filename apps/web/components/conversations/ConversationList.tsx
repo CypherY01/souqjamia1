@@ -72,16 +72,12 @@ export function ConversationList({
             <p className={styles.rowPreview}>
               {item.last_message_preview === null &&
               item.last_message_image_count === 0 &&
-              item.last_message_offer_amount === null &&
-              item.last_message_type !== "meetup" ? (
+              item.last_message_offer_amount === null ? (
                 t("conversations.inbox.noMessages")
               ) : (
                 <>
                   {item.last_message_mine && <>{t("conversations.inbox.you")} </>}
-                  {item.last_message_type === "meetup" ? (
-                    // DEC94 l: no place and no time in the inbox.
-                    t("meetups.inbox.preview")
-                  ) : item.last_message_offer_amount !== null ? (
+                  {item.last_message_offer_amount !== null ? (
                     // DEC93 h: «عرض سعر: 350 ريال» (the inbox is private to the two parties).
                     <bdi>
                       {t("offers.inbox.preview", {

@@ -38,7 +38,7 @@ export function DateText({ value }: { value: DateValue }) {
   );
 }
 
-/** A meetup time, in Riyadh time (BR14). */
+/** A date and time, in Riyadh time (BR14). */
 export function DateTimeText({ value }: { value: DateValue }) {
   return (
     <time dateTime={iso(value)}>

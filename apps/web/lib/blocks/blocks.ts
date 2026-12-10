@@ -3,7 +3,7 @@
 //  - The guard is member, as x-access says; the database checks again (assert_active_member).
 //  - app.block_member() decides: NOT_FOUND for a member the caller has no conversation with (an
 //    unknown id too, DEC95 a), SELF_ACTION for the caller, RATE_LIMITED past 30 real changes an
-//    hour (DEC95 d). It cancels the pair's pending offers and future meetups (blocked) in the same
+//    hour (DEC95 d). It cancels the pair's pending offers (blocked; no meetups since DEC96) in the same
 //    transaction, with no notice (DEC95 e). A repeated block changes nothing.
 //  - app.unblock_member() removes the caller's block only, and always answers 204.
 //  - No Idempotency-Key: PUT and DELETE are idempotent by themselves. No audit (DEC95 f).

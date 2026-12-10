@@ -1,7 +1,7 @@
 "use client";
 
 // The optional email groups (API029, task 3.8): FR68, DEC49, DEC65. Every group is off until
-// the member turns it on. The five values are sent together with the version.
+// the member turns it on. The four values (DEC96) are sent together with the version.
 //   200  saved: the new values and version, a notice that takes the focus.
 //   409  STATE_CONFLICT: the preferences changed elsewhere since the page opened; show the
 //        current ones (a reload) before editing again.

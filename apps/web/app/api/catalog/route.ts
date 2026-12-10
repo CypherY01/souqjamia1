@@ -1,4 +1,4 @@
-// API030 (task 4.2, FR08, FR20, FR55, DEC28): the active categories, colleges and meeting points,
+// API030 (task 4.2, FR08, FR20, FR55, DEC96): the active categories and colleges,
 // public. Cached five minutes by browsers and shared caches (item 12): the lists are the same for
 // everyone and change rarely, and publication checks the references again.
 import { loadCatalog } from "../../../lib/catalog";

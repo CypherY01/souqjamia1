@@ -1,6 +1,6 @@
 "use client";
 
-// Task 4.2, steps 2 to 5 of the wizard (FR18 to FR21, BR04, BR05, BR08, DEC28). Controlled
+// Task 4.2, steps 2 to 4 of the wizard (FR18 to FR21, BR04, BR05, BR08; DEC96: no place step). Controlled
 // fields: the wizard keeps the values, so going back keeps them and the tab's draft saves them.
 import {
   LISTING_DESCRIPTION_MAX,
@@ -12,16 +12,15 @@ import {
   type SellStep,
 } from "@souq/domain";
 import { formatNumber, t, type MessageKey } from "@souq/i18n";
-import { useState } from "react";
 import type { SellDraftFields } from "../../lib/client/sell-draft";
 import { SafeText } from "../text/SafeText";
-import { Alert, SafeMeetupNotice } from "../ui/Alert";
+import { Alert } from "../ui/Alert";
 import { ChoiceCards } from "../ui/ChoiceCards";
 import { Price } from "../ui/Display";
 import { AmountField, Checkbox, Select, TextField } from "../ui/Field";
 import { TextArea } from "../ui/TextArea";
 import type { ImageItem } from "./useListingImages";
-import { AGREEMENT, conditionOptions, priceOf, type SellCatalog, type SellErrors } from "./wizard";
+import { conditionOptions, priceOf, type SellCatalog, type SellErrors } from "./wizard";
 import styles from "./sell.module.css";
 
 type Change = (change: Partial<SellDraftFields>) => void;
@@ -131,71 +130,6 @@ export function PriceStep({ fields, errors, onChange }: StepProps) {
   );
 }
 
-function matches(label: string, query: string): boolean {
-  const q = normalizeText(query).toLowerCase();
-  return q === "" || label.toLowerCase().includes(q);
-}
-
-export function PlaceStep({
-  fields,
-  errors,
-  onChange,
-  catalog,
-}: StepProps & { catalog: SellCatalog }) {
-  const [query, setQuery] = useState("");
-  const shown = catalog.points.filter(
-    (point) => point.id === fields.place || matches(point.label, query),
-  );
-  const options = [
-    {
-      value: AGREEMENT,
-      label: t("listing.location.byAgreement"),
-      hint: t("sell.place.byAgreementHint"),
-    },
-    ...shown.map((point) => ({
-      value: point.id,
-      label: point.label,
-      hint: t(`listing.location.kind.${point.kind}`),
-    })),
-  ];
-  return (
-    <>
-      <SafeMeetupNotice />
-      <ChoiceCards
-        name="sell-place"
-        legend={t("sell.place.legend")}
-        hint={t("sell.place.intro")}
-        options={options}
-        value={fields.place}
-        error={errors.location_id}
-        onChange={(place) => {
-          onChange({ place });
-        }}
-      >
-        {catalog.points.length === 0 ? (
-          // Owner note 1 on task 4.2: no suggested places yet (G02). «حسب الاتفاق» alone, no error.
-          <p className={styles.hint}>{t("sell.place.empty")}</p>
-        ) : (
-          <div className={styles.search}>
-            <TextField
-              id="sell-place-search"
-              type="search"
-              label={t("sell.place.search")}
-              optional
-              value={query}
-              autoComplete="off"
-              onChange={(event) => {
-                setQuery(event.target.value);
-              }}
-            />
-            {shown.length === 0 && <p className={styles.hint}>{t("sell.place.noMatch")}</p>}
-          </div>
-        )}
-      </ChoiceCards>
-    </>
-  );
-}
-
 interface ReviewStepProps {
   fields: SellDraftFields;
   catalog: SellCatalog;
@@ -207,8 +141,7 @@ const STEP_TITLES: Readonly<Record<SellStep, MessageKey>> = {
   1: "sell.steps.images",
   2: "sell.steps.details",
   3: "sell.steps.price",
-  4: "sell.steps.place",
-  5: "sell.steps.review",
+  4: "sell.steps.review",
 };
 
 export function stepTitle(step: SellStep): string {
@@ -232,7 +165,6 @@ function EditLink({ step, onEdit }: { step: SellStep; onEdit: (step: SellStep) =
 export function ReviewStep({ fields, catalog, images, onEdit }: ReviewStepProps) {
   const halalas = priceOf(fields) ?? 0;
   const category = catalog.categories.find((item) => item.id === fields.categoryId);
-  const point = catalog.points.find((item) => item.id === fields.place);
   const condition = (enums.Condition as readonly string[]).includes(fields.condition)
     ? (fields.condition as enums.Condition)
     : null;
@@ -294,13 +226,6 @@ export function ReviewStep({ fields, catalog, images, onEdit }: ReviewStepProps)
             {fields.negotiable ? t("listing.price.negotiable") : t("listing.price.fixed")}
           </p>
         )}
-      </section>
-      <section className={styles.reviewBlock} aria-labelledby="review-place">
-        <div className={styles.reviewHead}>
-          <h3 id="review-place">{t("sell.review.place")}</h3>
-          <EditLink step={4} onEdit={onEdit} />
-        </div>
-        <p>{point === undefined ? t("listing.location.byAgreement") : point.label}</p>
       </section>
       <p className={styles.hint}>{t("sell.review.draftNote")}</p>
     </>

@@ -34,7 +34,6 @@ export const WantedBody = z.strictObject({
   title: z.string(),
   description: z.string(),
   category_id: z.uuid(),
-  location_id: z.uuid().nullable().optional(),
   budget_minor: Budget,
   urgent: z.boolean(),
 });
@@ -44,7 +43,6 @@ export const WantedPatchBody = z.strictObject({
   title: z.string().optional(),
   description: z.string().optional(),
   category_id: z.uuid().optional(),
-  location_id: z.uuid().nullable().optional(),
   budget_minor: Budget.optional(),
   urgent: z.boolean().optional(),
   expected_version: z.int().min(1),
@@ -163,8 +161,7 @@ export async function createWanted(request: Request, ctx: WantedContext): Promis
   if (fieldErrors.length > 0) {
     throw new ApiError("VALIDATION_FAILED", { fieldErrors: [...fieldErrors] });
   }
-  // The stored payload hash covers every field, so "no meeting point" is always null (UC08).
-  const payload = { ...input, location_id: input.location_id ?? null };
+  const payload = input;
 
   // DEC72: the whole body may run again; it does everything through tx, with the same inputs.
   return ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {

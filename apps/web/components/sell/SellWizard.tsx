@@ -1,8 +1,8 @@
 "use client";
 
-// Task 4.2: the publication wizard (/sell). FR16 to FR22, FR60, BR04 to BR08, DEC07, DEC28,
+// Task 4.2: the publication wizard (/sell). FR16 to FR22, FR60, BR04 to BR08, DEC07, DEC96,
 // section 6.3, TC07, TC08, TC09, TC33, TC82.
-//  - Five steps in order: images, details, price, meeting place, review. "Next" checks the step
+//  - Four steps in order: images, details, price, review (DEC96 removed the meeting place). "Next" checks the step
 //    with the server's rules (@souq/domain); "Back" keeps everything. The step is in the URL
 //    (?step=), so the browser's back button goes to the previous step.
 //  - The tab's draft (lib/client/sell-draft.ts): text, choices and upload ids, saved on every
@@ -20,6 +20,7 @@ import {
   browserStore,
   loadDraft,
   removeDraft,
+  SELL_DRAFT_VERSION,
   saveDraft,
   setSharedDevice,
   sharedDevice,
@@ -38,10 +39,9 @@ import { Price } from "../ui/Display";
 import { Stepper } from "../ui/Stepper";
 import { SubmitButton } from "../ui/SubmitButton";
 import { ListingImages } from "./ListingImages";
-import { DetailsStep, PlaceStep, PriceStep, ReviewStep, stepTitle } from "./Steps";
+import { DetailsStep, PriceStep, ReviewStep, stepTitle } from "./Steps";
 import { useListingImages, type RestoredImage, type ServerProblem } from "./useListingImages";
 import {
-  AGREEMENT,
   buildPayload,
   controlIdOf,
   EMPTY_FIELDS,
@@ -189,7 +189,7 @@ function Wizard({ owner, catalog }: SellWizardProps) {
   useEffect(() => {
     if (shared || published !== null) return;
     saveDraft(store, {
-      v: 1,
+      v: SELL_DRAFT_VERSION,
       owner,
       step,
       fields,
@@ -226,7 +226,7 @@ function Wizard({ owner, catalog }: SellWizardProps) {
 
   // Private previews live 60 seconds: new links when the images are shown again.
   useEffect(() => {
-    if (step === 1 || step === 5) refreshPreviews();
+    if (step === 1 || step === 4) refreshPreviews();
   }, [step, refreshPreviews]);
 
   const change = useCallback((next: Partial<SellDraftFields>) => {
@@ -236,7 +236,7 @@ function Wizard({ owner, catalog }: SellWizardProps) {
   const firstCondition = enums.Condition[0];
 
   function focusField(field: SellField): void {
-    focusTarget.current = controlIdOf(field, firstCondition, AGREEMENT);
+    focusTarget.current = controlIdOf(field, firstCondition);
   }
 
   function goTo(next: SellStep): void {
@@ -263,7 +263,7 @@ function Wizard({ owner, catalog }: SellWizardProps) {
 
   async function submitListing(): Promise<void> {
     // Every step again: one may have been reached through the browser's history.
-    for (const candidate of [1, 2, 3, 4] as const) {
+    for (const candidate of [1, 2, 3] as const) {
       const found = stepErrors(candidate, fields, summaries(), catalog);
       if (Object.keys(found).length > 0) {
         goTo(candidate);
@@ -332,7 +332,7 @@ function Wizard({ owner, catalog }: SellWizardProps) {
   function onSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
     if (submitting) return;
-    if (step === 5) {
+    if (step === 4) {
       void submitListing();
       return;
     }
@@ -458,13 +458,10 @@ function Wizard({ owner, catalog }: SellWizardProps) {
         )}
         {step === 3 && <PriceStep fields={fields} errors={errors} onChange={change} />}
         {step === 4 && (
-          <PlaceStep fields={fields} errors={errors} onChange={change} catalog={catalog} />
-        )}
-        {step === 5 && (
           <ReviewStep fields={fields} catalog={catalog} images={images.items} onEdit={goTo} />
         )}
       </section>
-      {step === 5 && failureBox}
+      {step === 4 && failureBox}
       <div className={styles.nav}>
         {step > 1 && (
           <Button
@@ -478,7 +475,7 @@ function Wizard({ owner, catalog }: SellWizardProps) {
           </Button>
         )}
         <SubmitButton loading={submitting} loadingLabel={t("sell.review.publishing")}>
-          {step === 5 ? t("sell.review.publish") : t("sell.nav.next")}
+          {step === 4 ? t("sell.review.publish") : t("sell.nav.next")}
         </SubmitButton>
       </div>
     </form>

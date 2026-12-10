@@ -1,6 +1,6 @@
 // «بطاقة الإعلان» (plan/screens.md, task 4.3): a 4:3 image or «الصور قيد التجهيز», the price or
-// «مجاني», the condition, «قابل للتفاوض», the title (the link to the listing, FR06), the meeting
-// point or «حسب الاتفاق» (DEC28), a relative date and the student badge. Task 4.5: the favorite
+// «مجاني», the condition, «قابل للتفاوض», the title (the link to the listing, FR06), a relative
+// date (no meeting place since DEC96) and the student badge. Task 4.5: the favorite
 // control over the image, outside the title link (it does not open the listing). The whole card
 // is the link's target area, so its border is a control border (CLAUDE.md, interactive
 // boundaries).
@@ -92,7 +92,6 @@ export function ListingCard({
           {card.seller_student_badge && <StudentBadge />}
         </p>
         <p className={styles.meta}>
-          <span>{card.location?.label_ar ?? t("listing.location.byAgreement")}</span>
           <RelativeDate value={card.created_at} now={now} />
         </p>
       </div>
