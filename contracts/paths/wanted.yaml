@@ -9,7 +9,7 @@ wanted:
       يفرّق بين ميزانية غير محددة (null) وطلب غرض مجاني (صفر). النشط الآن فقط (expires_at في
       المستقبل)، غير المخفي، لصاحب ظاهر. البحث بقواعد DEC84 (DEC87): «مطابقة» ثم «قريبة» بتشابه
       0.5، والأحدث داخل كل منهما، ثم المعرّف، وmatch في كل بطاقة مع q. urgent=true للعاجل فقط،
-      وfalse لغير العاجل. مكان لقاء غير نشط 400 بالرمز unavailable. المؤشر مربوط بالفلاتر.
+      وfalse لغير العاجل. المؤشر مربوط بالفلاتر.
     x-spec-ids: [API042, FR25, DEC87, TC11, TC37]
     x-access: public
     x-rate-limit: [RL04]
@@ -21,11 +21,6 @@ wanted:
         required: false
         schema:
           $ref: '../components/schemas.yaml#/CategoryKey'
-      - name: location
-        in: query
-        required: false
-        schema:
-          $ref: '../components/schemas.yaml#/Uuid'
       - name: urgent
         in: query
         required: false
@@ -47,7 +42,7 @@ wanted:
     description: >-
       انتهاء أولي بعد 60 يوماً (DEC18). RL05: 5 في الساعة و20 في اليوم مع الإعلانات، بنفس العدادين
       (429)، و20 طلباً نشطاً للعضو (422 LIMIT_REACHED). نفس Idempotency-Key بنفس الحمولة يرجع نفس
-      الطلب (200)، وبحمولة أخرى 409 IDEMPOTENCY_CONFLICT. الفئة أو مكان اللقاء غير النشط 422
+      الطلب (200)، وبحمولة أخرى 409 IDEMPOTENCY_CONFLICT. الفئة غير النشطة 422
       بالرمز unavailable. الرد OwnerWanted.
     x-spec-ids: [API045, FR26, BR37, DEC18, TC11, TC37]
     x-access: member

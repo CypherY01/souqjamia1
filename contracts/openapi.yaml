@@ -2,10 +2,10 @@ openapi: 3.1.0
 
 info:
   title: سوق الجامعة — واجهة المرحلة الأولى
-  version: 0.5.17-phase1
+  version: 0.6.0-phase1
   summary: عقد REST للمرحلة الأولى حسب docs/addendum-v3.1.md وdocs/spec-v3-en.md.
   description: >-
-    معتمد من المالك في 18 نوفمبر 2026، مع القرارات حتى DEC66 وإضافات المهمة 1.6، وDEC69 وDEC74 وإضافات المهمة 3.2 (الإصدار 0.5.1)، وDEC76 وإضافات المهمة 3.3 (الإصدار 0.5.2)، وإضافات المهمة 3.4 (الإصدار 0.5.3)، وDEC78 وإضافات المهمة 3.5 (الإصدار 0.5.4)، وDEC79 وإضافات المهمة 3.6 (الإصدار 0.5.5)، وDEC81 وإضافات المهمة 3.7 (الإصدار 0.5.6)، وإضافات المهمة 4.2 (الإصدار 0.5.7)، وDEC84 وإضافات المهمة 4.3 (الإصدار 0.5.8)، وDEC85 وإضافات المهمة 4.4 (الإصدار 0.5.9)، وDEC86 وإضافات المهمة 4.5 (الإصدار 0.5.10)، وDEC87 وإضافات المهمة 4.6 (الإصدار 0.5.11)، وDEC89 وإضافات المهمة 5.1 (الإصدار 0.5.13)، وDEC90 وإضافات المهمة 5.2 (الإصدار 0.5.14)، وDEC91 وإضافات المهمة 5.3 (الإصدار 0.5.15)، وDEC92 وإضافات المهمة 5.4 (الإصدار 0.5.16). تغطي 99 عملية للمرحلة الأولى.
+    معتمد من المالك في 18 نوفمبر 2026، مع القرارات حتى DEC66 وإضافات المهمة 1.6، وDEC69 وDEC74 وإضافات المهمة 3.2 (الإصدار 0.5.1)، وDEC76 وإضافات المهمة 3.3 (الإصدار 0.5.2)، وإضافات المهمة 3.4 (الإصدار 0.5.3)، وDEC78 وإضافات المهمة 3.5 (الإصدار 0.5.4)، وDEC79 وإضافات المهمة 3.6 (الإصدار 0.5.5)، وDEC81 وإضافات المهمة 3.7 (الإصدار 0.5.6)، وإضافات المهمة 4.2 (الإصدار 0.5.7)، وDEC84 وإضافات المهمة 4.3 (الإصدار 0.5.8)، وDEC85 وإضافات المهمة 4.4 (الإصدار 0.5.9)، وDEC86 وإضافات المهمة 4.5 (الإصدار 0.5.10)، وDEC87 وإضافات المهمة 4.6 (الإصدار 0.5.11)، وDEC89 وإضافات المهمة 5.1 (الإصدار 0.5.13)، وDEC90 وإضافات المهمة 5.2 (الإصدار 0.5.14)، وDEC91 وإضافات المهمة 5.3 (الإصدار 0.5.15)، وDEC92 وإضافات المهمة 5.4 (الإصدار 0.5.16)، وDEC95 وإضافات المهمة 5.7 (الإصدار 0.5.17)، وDEC96 الذي ألغى اللقاءات ونقاط اللقاء (الإصدار 0.6.0). تغطي 98 عملية للمرحلة الأولى.
     العمليات المستبعدة وأسبابها في x-phase1-excluded أدناه. الاتفاقات المشتركة، ومستويات الوصول،
     ورموز الأخطاء في contracts/README.md. عقد التحديث الفوري في contracts/realtime.md.
     الامتدادات x-spec-ids وx-access وx-rate-limit وx-open-question وx-phase1-excluded موثقة في README.
@@ -23,7 +23,7 @@ tags:
   - name: account
     description: الحساب والملف الشخصي والسياسات
   - name: catalog
-    description: الفئات والكليات ونقاط اللقاء
+    description: الفئات والكليات
   - name: listings
     description: الإعلانات
   - name: favorites
@@ -36,8 +36,6 @@ tags:
     description: المحادثات والرسائل
   - name: offers
     description: عروض السعر
-  - name: meetups
-    description: اقتراحات اللقاء
   - name: blocks
     description: الحظر بين الأعضاء
   - name: deals
@@ -68,6 +66,10 @@ x-phase1-excluded:
     reason: أُلغي توثيق البريد الجامعي (القسم 4.1)
   - id: API025
     reason: أُلغي توثيق البريد الجامعي (القسم 4.1)
+  - id: API059
+    reason: أُلغيت اقتراحات اللقاء من المرحلة الأولى (DEC96)
+  - id: API060
+    reason: أُلغيت اقتراحات اللقاء من المرحلة الأولى (DEC96)
   - id: API061
     reason: إفادات الحضور، المرحلة الثانية
   - id: API065
@@ -192,7 +194,7 @@ paths:
   /api/me/wanted:
     $ref: paths/wanted.yaml#/myWanted
 
-  # المحادثات والعروض واللقاءات والحظر
+  # المحادثات والعروض والحظر
   /api/conversations:
     $ref: paths/conversations.yaml#/conversations
   /api/conversations/{id}:
@@ -203,14 +205,10 @@ paths:
     $ref: paths/conversations.yaml#/read
   /api/conversations/{id}/offers:
     $ref: paths/conversations.yaml#/offersCreate
-  /api/conversations/{id}/meetups:
-    $ref: paths/conversations.yaml#/meetupsCreate
   /api/offers/{id}:
     $ref: paths/conversations.yaml#/offer
   /api/me/offers:
     $ref: paths/conversations.yaml#/myOffers
-  /api/meetups/{id}:
-    $ref: paths/conversations.yaml#/meetup
   /api/blocks/{user_id}:
     $ref: paths/conversations.yaml#/block
   /api/me/blocks:

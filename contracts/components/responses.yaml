@@ -214,7 +214,7 @@ PolicyVersionsOk:
 # ---------- السوق ----------
 
 CatalogOk:
-  description: الفئات والكليات ونقاط اللقاء النشطة.
+  description: الفئات والكليات النشطة.
   content:
     application/json:
       schema:
@@ -488,17 +488,6 @@ OfferPage:
               $ref: 'schemas.yaml#/OfferListItem'
           meta:
             $ref: 'schemas.yaml#/PageMeta'
-
-MeetupOk:
-  description: اقتراح اللقاء بحالته الحالية.
-  content:
-    application/json:
-      schema:
-        type: object
-        required: [data]
-        properties:
-          data:
-            $ref: 'schemas.yaml#/Meetup'
 
 BlockPage:
   description: قائمة حظر المستخدم الخاصة.

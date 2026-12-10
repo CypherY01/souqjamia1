@@ -4,12 +4,11 @@ catalog:
   get:
     operationId: api030GetCatalog
     tags: [catalog]
-    summary: الفئات والكليات ونقاط اللقاء النشطة
+    summary: الفئات والكليات النشطة
     description: >-
-      نقاط اللقاء اقتراحات لأماكن عامة داخل الجامعة وفي المدينة (DEC28)، والقائمة قد تكون فارغة
-      حتى يضيفها المالك (G02)، فيبقى «حسب الاتفاق» وحده. الصفوف النشطة فقط، بترتيب العرض. الرد
+      الصفوف النشطة فقط، بترتيب العرض. نقاط اللقاء أُلغيت من المرحلة الأولى (DEC96). الرد
       يحمل Cache-Control: public, max-age=300 (المهمة 4.2)، والنشر يعيد فحص المرجع على أي حال.
-    x-spec-ids: [API030, FR08, FR20, FR55, BR03, DEC28]
+    x-spec-ids: [API030, FR08, FR20, FR55, BR03, DEC96]
     x-access: public
     security: []
     responses:
@@ -30,7 +29,7 @@ listings:
       بلا مسافات، ثم close بتشابه pg_trgm (word_similarity) لا يقل عن 0.5. الترتيب: exact قبل close،
       ثم sort داخل كل منهما، ثم المعرّف (FR11). ومع q تحمل كل بطاقة match.
       رموز 400: q بالرمز too_big (أكثر من 100 محرف بعد التطبيع، أو 400 قبله)، وcategory وcondition
-      وsort بالرمز invalid_value، وlocation بالرمز invalid_format أو unavailable (نقطة غير نشطة)،
+      وsort بالرمز invalid_value،
       وlimit بالرمز invalid_type أو out_of_range، وINVALID_CURSOR لمؤشر مزوّر أو لفلاتر تغيّرت.
       RL04: 120 في الدقيقة للجلسة (معرّف العضو أو كوكي الزائر، DEC84) و1200 للعنوان، ثم 429 مع
       Retry-After. الرد Cache-Control: no-store.
@@ -50,12 +49,6 @@ listings:
         required: false
         schema:
           $ref: '../components/schemas.yaml#/Condition'
-      - name: location
-        in: query
-        required: false
-        description: معرّف نقطة لقاء نشطة. يرجع الإعلانات المرتبطة بها فقط (FR10، DEC28).
-        schema:
-          $ref: '../components/schemas.yaml#/Uuid'
       - name: sort
         in: query
         required: false
@@ -80,13 +73,13 @@ listings:
       IDEMPOTENCY_CONFLICT. والمحاولة التي فشلت لا تحجز المفتاح. بلا Idempotency-Key: 400.
       أخطاء الحقول ترجع في field_errors ليعود المعالج لخطوتها (القسم 6.3):
       title وdescription: required وtoo_small وtoo_big وinvalid_format (بنقاط الترميز بعد NFC والقص).
-      category_id وlocation_id: invalid_format، وunavailable لمرجع معطّل أو غير موجود.
+      category_id: invalid_format، وunavailable لفئة معطّلة أو غير موجودة.
       condition: invalid_value. price_minor: too_small وtoo_big. is_negotiable: not_allowed مع السعر صفر (BR08).
       media_ids: too_small وtoo_big وduplicate، وmedia_ids.<n> (من الصفر) مع MEDIA_INVALID
       (صورة غير موجودة أو لعضو آخر أو بغرض آخر أو مرتبطة أو مرفوضة أو منتهية) أو MEDIA_NOT_READY.
       RL05: 5 في الساعة و20 في اليوم مع طلبات الشراء (429)، و200 إعلان نشط (LIMIT_REACHED).
       الرد OwnerListing، وimage فيه null حتى تُنسخ المقاسات العامة بعد النشر (SEC08).
-    x-spec-ids: [API034, FR16, FR17, FR18, FR19, FR20, FR21, FR22, BR05, BR06, BR07, BR08, DEC28, TC07, TC08, TC09, TC25, TC64, TC65]
+    x-spec-ids: [API034, FR16, FR17, FR18, FR19, FR20, FR21, FR22, BR05, BR06, BR07, BR08, DEC96, TC07, TC08, TC09, TC25, TC64, TC65]
     x-access: member
     x-rate-limit: [RL05]
     security:
@@ -152,7 +145,7 @@ listing:
       لصاحب الإعلان فقط، والإعلان نشط وغير مخفي إدارياً. الحقول المرسلة وحدها تتغير، وcreated_at ثابت.
       إعلان عضو آخر أو غير موجود 404 NOT_FOUND بلا كشف لوجوده (TC10). المخفي إدارياً 403 FORBIDDEN
       لكل إجراء حتى قرار المشرف (TC35). غير النشط أو expected_version قديم 409 STATE_CONFLICT.
-      رموز الحقول كما في API034، وBR08 على الإعلان بعد الدمج. الفئة أو نقطة اللقاء المعطّلة تبقى ما لم
+      رموز الحقول كما في API034، وBR08 على الإعلان بعد الدمج. الفئة المعطّلة تبقى ما لم
       تتغير، واختيارها الآن unavailable. media_ids القائمة الكاملة بالترتيب: الباقية من صور الإعلان،
       والجديدة بقواعد API034، والمفصولة تُحذف بعد 24 ساعة ما لم تُرفق ثانية (RET01)، ونسخها العامة
       تُزال (SEC08). طلب لا يغيّر شيئاً يرجع 200 بلا زيادة النسخة ولا يُعدّ. حد DEC85: 30 تعديلاً ناجحاً

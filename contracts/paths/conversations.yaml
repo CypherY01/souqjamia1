@@ -1,4 +1,4 @@
-# المحادثات والرسائل والعروض واللقاءات والحظر.
+# المحادثات والرسائل والعروض والحظر.
 # الكتابة تتبع ترتيب الأقفال في الفصل 07، والأحداث الفورية تُنشر بعد نجاح المعاملة فقط (contracts/realtime.md).
 
 conversations:
@@ -306,94 +306,13 @@ myOffers:
       '403':
         $ref: '../components/responses.yaml#/Forbidden'
 
-meetupsCreate:
-  post:
-    operationId: api059ProposeMeetup
-    tags: [meetups]
-    summary: اقتراح لقاء
-    description: >-
-      نقطة لقاء مقترحة أو نص حر قصير (DEC28). الموعد بعد 30 دقيقة إلى 30 يوماً، يُخزَّن UTC
-      ويُعرض بتوقيت الرياض (BR14). إعادة الجدولة اقتراح جديد مرتبط بالسابق (BR34).
-      أربعة لقاءات مستقبلية غير ملغاة كحد أقصى لكل محادثة (RL08).
-    x-spec-ids: [API059, FR37, FR38, FR42, BR10, BR14, BR34, DEC15, DEC28, DEC44, TC16, TC46]
-    x-access: participant
-    x-rate-limit: [RL08]
-    security:
-      - sessionCookie: []
-        csrfToken: []
-    parameters:
-      - $ref: '../components/parameters.yaml#/Id'
-      - $ref: '../components/parameters.yaml#/IdempotencyKey'
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            $ref: '../components/schemas.yaml#/MeetupInput'
-    responses:
-      '201':
-        $ref: '../components/responses.yaml#/MeetupOk'
-      '200':
-        $ref: '../components/responses.yaml#/MeetupOk'
-      '400':
-        $ref: '../components/responses.yaml#/BadRequest'
-      '401':
-        $ref: '../components/responses.yaml#/Unauthorized'
-      '403':
-        $ref: '../components/responses.yaml#/Forbidden'
-      '404':
-        $ref: '../components/responses.yaml#/NotFound'
-      '409':
-        $ref: '../components/responses.yaml#/Conflict'
-      '422':
-        $ref: '../components/responses.yaml#/Unprocessable'
-      '429':
-        $ref: '../components/responses.yaml#/TooManyRequests'
-
-meetup:
-  patch:
-    operationId: api060RespondToMeetup
-    tags: [meetups]
-    summary: قبول اقتراح لقاء أو رفضه أو إلغاؤه
-    description: >-
-      المستلم يقبل أو يرفض قبل الموعد. أي طرف يلغي المقترح أو المقبول، والإلغاء في الساعة الأخيرة
-      أو بعدها يُعلَّم متأخراً (BR34، TC47). الإلغاء مسموح حتى مع الحظر. سبب الإلغاء
-      by_proposer أو by_recipient يحدده الخادم من المتصل (DEC39).
-    x-spec-ids: [API060, FR39, FR65, BR34, DEC39, TC16, TC47]
-    x-access: participant
-    security:
-      - sessionCookie: []
-        csrfToken: []
-    parameters:
-      - $ref: '../components/parameters.yaml#/Id'
-      - $ref: '../components/parameters.yaml#/IdempotencyKey'
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            $ref: '../components/schemas.yaml#/MeetupAction'
-    responses:
-      '200':
-        $ref: '../components/responses.yaml#/MeetupOk'
-      '401':
-        $ref: '../components/responses.yaml#/Unauthorized'
-      '403':
-        $ref: '../components/responses.yaml#/Forbidden'
-      '404':
-        $ref: '../components/responses.yaml#/NotFound'
-      '409':
-        $ref: '../components/responses.yaml#/Conflict'
-      '422':
-        $ref: '../components/responses.yaml#/Unprocessable'
-
 block:
   put:
     operationId: api062BlockUser
     tags: [blocks]
     summary: حظر عضو تعرفه من سياق مسموح
     description: >-
-      يمنع التواصل الجديد في الاتجاهين، ويلغي العروض المعلّقة واللقاءات المستقبلية بسبب مسجّل،
+      يمنع التواصل الجديد في الاتجاهين، ويلغي العروض المعلّقة بسبب مسجّل،
       تحت أقفال الزوج المرتبة (BR30، FR79). لا يُشعَر المحظور. لا يلغي الصفقة المعلّقة، ويبقى
       تأكيدها مسموحاً (DEC12، DEC39). DEC95: الطرف الآخر في محادثة مشتركة فقط، وغيره ومعرّف مجهول
       أو غير صالح 404، والمتصل نفسه 422 SELF_ACTION. التكرار لا يغيّر شيئاً ولا يُحسب، و30 تغييراً

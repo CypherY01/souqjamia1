@@ -45,7 +45,6 @@
 | --- | --- | --- |
 | `message.created` | `conversation_id`، `message_seq` | يجلب من آخر تسلسل لديه عبر API054 |
 | `offer.changed` | `conversation_id`، `offer_id`، `status`، `version` | يحدّث بطاقة العرض بجلب الرسائل أو المحادثة |
-| `meetup.changed` | `conversation_id`، `meetup_id`، `status`، `version` | يحدّث بطاقة اللقاء |
 | `deal.changed` | `conversation_id`، `deal_id`، `status`، `version` | يجلب الصفقة عبر API068 |
 | `context.changed` | `conversation_id` | يجلب المحادثة عبر API053 (بيع، إغلاق، إخفاء) |
 
@@ -61,7 +60,7 @@
 
 - **5.4:** `message.created` و`inbox.changed` (عند كل رسالة)، و`read.changed` (حين يتقدم مؤشر القارئ)، و`notifications.changed` (إشعار جديد أو مقروء). تصدر من مُشغّلات في نفس معاملة الكتابة (`app.realtime_notify`).
 - **5.5:** `offer.changed` (عند إنشاء العرض وكل تغيير حالة، من مُشغّل على `public.offer`، بلا مبلغ)، و`context.changed` (عند تغيير سعر الإعلان أو تفاوضه أو حالته أو إخفائه، وميزانية الطلب أو حالته أو إخفائه، من مُشغّلين على الجدولين). صفحة المحادثة تجلب عند `offer.changed` آخر صفحة رسائل (API054) لتحديث البطاقات، وتعيد قراءة جزئها من الخادم (القدرات وبطاقة السياق) عند الحدثين.
-- **5.6:** `meetup.changed` (عند الاقتراح وكل تغيير حالة، من مُشغّل على `public.meetup`، بلا مكان ولا وقت ولا ملاحظة). والصفحة تفعل عنده ما تفعله عند `offer.changed`.
+- **5.6:** كان `meetup.changed`، وأُلغي مع اللقاءات (DEC96).
 - **6.1:** `deal.changed` بنفس الدالة.
 - **صفحة المحادثة** تجلب الفجوة عبر API054 عند كل انضمام وكل `message.created` تسلسله أكبر من آخر تسلسل لديها. **صندوق المحادثات** يُحدَّث عند `inbox.changed` و`read.changed` وهو مفتوح فقط، و**عداد الإشعارات** في الرأس عند `notifications.changed`. زر «تحديث» يبقى، وبلا استطلاع دوري (DEC92).
 

@@ -165,7 +165,7 @@ accountAction:
     summary: تحذير أو إيقاف أو حظر حساب
     description: >-
       الإيقاف يمنع العمليات الخاصة فوراً ويخفي محتوى الحساب من الصفحات العامة (FR78).
-      الإيقاف والحظر يلغيان صفقات الحساب وعروضه ولقاءاته المعلّقة بالسبب account_restricted (DEC39).
+      الإيقاف والحظر يلغيان صفقات الحساب وعروضه المعلّقة بالسبب account_restricted (DEC39).
       رفع الإيقاف للمالك والمشرف، والحظر ورفعه للمالك فقط (DEC53). مدة الإيقاف 7 أو 30 يوماً (DEC57).
     x-spec-ids: [API088, FR77, FR78, FR79, BR16, BR36, DEC39, DEC53, DEC57, TC57, TC67]
     x-access: staff_reauth
@@ -370,8 +370,8 @@ catalogKind:
     operationId: api094ListCatalogEntries
     tags: [admin, catalog]
     summary: عناصر نوع مرجعي
-    description: صلاحيات مدير القوائم مدمجة في المالك (DEC29). النوع meeting_point بدل location (DEC28).
-    x-spec-ids: [API094, FR55, DEC28, DEC29]
+    description: صلاحيات مدير القوائم مدمجة في المالك (DEC29). النوعان category وcollege فقط (نقاط اللقاء أُلغيت بـ DEC96).
+    x-spec-ids: [API094, FR55, DEC29, DEC96]
     x-access: platform_owner
     parameters:
       - $ref: '../components/parameters.yaml#/CatalogKindPath'

@@ -35,7 +35,7 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
   - `X-CSRF-Token` لكل طلب يغيّر الحالة، مع فحص Origin وFetch Metadata (SEC05). الرمز من API013، ومربوط برقم جلسة العضو أو بكوكي الزائر `__Host-souq-guest`. يتغير عند الدخول والخروج وتغيير الحساب، فتطلب الواجهة رمزاً جديداً بعدها.
   - `X-Trace-Id` في كل رد، ويساوي `trace_id` في جسم الخطأ (NFR13).
   - `Vary: Origin` في ردود API، ولا ترويسة `Access-Control-Allow-*` في أي رد، فلا CORS خارج الموقع نفسه (SEC04).
-  - `Idempotency-Key` لإنشاء المحتوى والرسائل والعروض واللقاءات والصفقات والتقييمات والبلاغات وطلبات التوثيق، ولقرارات العروض واللقاءات (BR32).
+  - `Idempotency-Key` لإنشاء المحتوى والرسائل والعروض والصفقات والتقييمات والبلاغات وطلبات التوثيق، ولقرارات العروض (BR32).
   - `Retry-After` مع 429 و503، ومع 202 عندما يكون الطلب نفسه قيد المعالجة.
 - **الصفحات:** `cursor` و`limit`، الافتراضي 20 والأقصى 50. تعليم الإشعارات يقبل حتى 100 معرّف.
 - **الأموال:** هللات كأعداد صحيحة. **الوقت:** RFC3339، والخادم يخزن UTC.
@@ -64,7 +64,7 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
 | `member_reauth` | `member` مع إعادة تحقق خلال خمس دقائق (DEC38) |
 | `account_reauth` | `member_reauth` بلا شرط الإقرار بالنسخة الحالية من الشروط، لطلب حذف الحساب فقط (DEC81) |
 | `resource_owner` | `member` يملك المورد |
-| `participant` | `member` طرف في المحادثة أو العرض أو اللقاء أو الصفقة |
+| `participant` | `member` طرف في المحادثة أو العرض أو الصفقة |
 | `participant_or_staff` | `participant`، أو `staff` لصور البطاقة الجامعية (DEC55) وصور أدلة البلاغ (DEC43) فقط |
 | `role_holder`، `role_holder_reauth` | صاحب دور إداري قبل رفع الجلسة إلى aal2 |
 | `staff`، `staff_reauth` | المالك أو المشرف بجلسة aal2، ومع إعادة تحقق في الثانية |
@@ -290,3 +290,9 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
 79. **الحظر في أي اتجاه:** بدء محادثة جديدة 422 `BLOCKED`، وكذلك الرسالة والصورة والعرض والقبول واقتراح اللقاء وقبوله. القراءة والسحب والرفض وإلغاء اللقاء يدوياً تبقى، والانضمام إلى قناة المحادثة مرفوض (DEC92).
 80. **ConversationDetail:** `blocked_by_me` حقل جديد للحاظر وحده، والطرفان يريان السبب `blocked` نفسه في `capabilities` (DEC95 ب). وصفحتا الإعلان والطلب تعطلان التواصل بالسبب `blocked` لمن لا محادثة له على السياق (DEC95 ج).
 81. **BlockedUser:** `available` حقل جديد مثل `other_party_available` (DEC89).
+
+### إضافات المهمة م1 (DEC96)
+
+اعتمدها المالك في 10 ديسمبر 2026 مع تفاصيل المهمة م1 (البند أ). إصدار العقد 0.6.0، وأُزيلت عمليتان.
+
+82. **DEC96، اللقاءات ونقاط اللقاء خارج المرحلة الأولى:** API059 وAPI060 في `x-phase1-excluded`. أُزيلت المخططات `Meetup` و`MeetupInput` و`MeetupAction` و`MeetupNote` و`PlaceText` و`MeetupStatus` و`MeetupCancelReason` و`MeetingPointKind` و`MeetingPointRef` والرد `MeetupOk` والوسم `meetups`، والقيمة `meetup` من `MessageType` و`NotificationContextType`، و`meetup_limit_reached` من `DisabledReason`، و`can_propose_meetup` و`disabled_reasons.meetup` من `ConversationCapabilities`، و`Message.meetup`، و`EmailGroups.meetups`، و`Catalog.meeting_points` (API030 للفئات والكليات)، والحقلان `location` و`location_id` من بطاقات الإعلان والطلب ومدخلاتهما وتعديلاتهما، والمعامل `location` من API031 وAPI042، والنوع `meeting_point` من `CatalogKind` و`kind` من `CatalogEntry` (المهمة 7.7). البنود 9 و16 و41 وذكر اللقاءات في 40 و77 و79 تاريخية. والحدث `meetup.changed` أُزيل من `realtime.md`.

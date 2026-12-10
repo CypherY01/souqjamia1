@@ -97,16 +97,6 @@ ReviewComment:
   type: string
   maxLength: 500
 
-MeetupNote:
-  type: string
-  maxLength: 500
-
-PlaceText:
-  type: string
-  minLength: 1
-  maxLength: 120
-  description: مكان لقاء بنص حر (DEC28). لا يُكتب عنوان سكن أو غرفة (BR10).
-
 ReportDetails:
   type: string
   maxLength: 2000
@@ -156,18 +146,6 @@ OfferCancelReason:
   type: string
   enum: [context_closed, price_changed, made_free_or_fixed, blocked, account_restricted]
   description: account_restricted عند الإيقاف أو الحظر الإداري أو طلب الحذف (DEC39).
-
-MeetupStatus:
-  type: string
-  enum: [proposed, accepted, rejected, cancelled, expired]
-
-MeetupCancelReason:
-  type: string
-  enum: [by_proposer, by_recipient, blocked, account_restricted, context_closed]
-  description: >-
-    قائمة جديدة في DEC39. by_proposer وby_recipient يحددهما الخادم من المتصل،
-    وblocked عند الحظر (UC16)، وaccount_restricted عند التقييد الإداري أو طلب الحذف، وcontext_closed
-    لاقتراح لم يُجب حين يُباع الإعلان أو يُؤرشف أو يُغلق الطلب أو ينتهي أو يُخفى (DEC94).
 
 DealStatus:
   type: string
@@ -229,13 +207,9 @@ ImageMime:
   type: string
   enum: [image/jpeg, image/png, image/webp]
 
-MeetingPointKind:
-  type: string
-  enum: [campus, city]
-
 MessageType:
   type: string
-  enum: [text, image, offer, meetup, system]
+  enum: [text, image, offer, system]
 
 AccountStatus:
   type: string
@@ -267,7 +241,7 @@ ContextType:
 
 CatalogKind:
   type: string
-  enum: [category, college, meeting_point]
+  enum: [category, college]
 
 ListingSort:
   type: string
@@ -276,12 +250,12 @@ ListingSort:
 
 DisabledReason:
   type: string
-  enum: [sign_in_required, own_content, context_closed, blocked, account_restricted, free_item, not_negotiable, no_budget, pending_offer_exists, not_buyer, not_seller, deal_exists, meetup_limit_reached, party_unavailable]
+  enum: [sign_in_required, own_content, context_closed, blocked, account_restricted, free_item, not_negotiable, no_budget, pending_offer_exists, not_buyer, not_seller, deal_exists, party_unavailable]
   description: سبب تعطيل إجراء يُعرض للمستخدم (الفصل 02). party_unavailable للطرف الآخر المخفي في المحادثة (DEC89).
 
 NotificationContextType:
   type: string
-  enum: [conversation, offer, meetup, deal, review, report, listing, wanted, account, student_verification]
+  enum: [conversation, offer, deal, review, report, listing, wanted, account, student_verification]
 
 # ---------- الأخطاء والصفحات ----------
 
@@ -386,15 +360,6 @@ CatalogRef:
       type: string
     label_en:
       type: [string, 'null']
-
-MeetingPointRef:
-  allOf:
-    - $ref: '#/CatalogRef'
-    - type: object
-      required: [kind]
-      properties:
-        kind:
-          $ref: '#/MeetingPointKind'
 
 RatingSummary:
   type: object
@@ -639,8 +604,6 @@ EmailGroups:
   properties:
     offers:
       type: boolean
-    meetups:
-      type: boolean
     deals:
       type: boolean
     reviews:
@@ -807,7 +770,7 @@ PolicyVersions:
 
 Catalog:
   type: object
-  required: [categories, colleges, meeting_points]
+  required: [categories, colleges]
   properties:
     categories:
       type: array
@@ -817,16 +780,12 @@ Catalog:
       type: array
       items:
         $ref: '#/CatalogRef'
-    meeting_points:
-      type: array
-      items:
-        $ref: '#/MeetingPointRef'
 
 # ---------- الإعلانات ----------
 
 ListingCard:
   type: object
-  required: [id, title, price_minor, is_negotiable, condition, category, location, primary_image, status, seller_student_badge, created_at]
+  required: [id, title, price_minor, is_negotiable, condition, category, primary_image, status, seller_student_badge, created_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -840,11 +799,6 @@ ListingCard:
       $ref: '#/Condition'
     category:
       $ref: '#/CatalogRef'
-    location:
-      anyOf:
-        - $ref: '#/MeetingPointRef'
-        - type: 'null'
-      description: القيمة null تُعرض «حسب الاتفاق» (DEC28).
     primary_image:
       anyOf:
         - $ref: '#/ImageSet'
@@ -968,11 +922,6 @@ ListingInput:
       $ref: '#/Uuid'
     condition:
       $ref: '#/Condition'
-    location_id:
-      anyOf:
-        - $ref: '#/Uuid'
-        - type: 'null'
-      description: اختياري (DEC28). null يعني «حسب الاتفاق».
     price_minor:
       $ref: '#/Halalas'
     is_negotiable:
@@ -1003,10 +952,6 @@ ListingPatch:
       $ref: '#/Uuid'
     condition:
       $ref: '#/Condition'
-    location_id:
-      anyOf:
-        - $ref: '#/Uuid'
-        - type: 'null'
     price_minor:
       $ref: '#/Halalas'
     is_negotiable:
@@ -1052,7 +997,7 @@ FavoriteItem:
 
 WantedCard:
   type: object
-  required: [id, title, description, category, location, budget_minor, urgent, status, requester_student_badge, created_at]
+  required: [id, title, description, category, budget_minor, urgent, status, requester_student_badge, created_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1062,10 +1007,6 @@ WantedCard:
       type: string
     category:
       $ref: '#/CatalogRef'
-    location:
-      anyOf:
-        - $ref: '#/MeetingPointRef'
-        - type: 'null'
     budget_minor:
       anyOf:
         - $ref: '#/Halalas'
@@ -1147,10 +1088,6 @@ WantedInput:
       $ref: '#/WantedDescription'
     category_id:
       $ref: '#/Uuid'
-    location_id:
-      anyOf:
-        - $ref: '#/Uuid'
-        - type: 'null'
     budget_minor:
       anyOf:
         - $ref: '#/Halalas'
@@ -1169,10 +1106,6 @@ WantedPatch:
       $ref: '#/WantedDescription'
     category_id:
       $ref: '#/Uuid'
-    location_id:
-      anyOf:
-        - $ref: '#/Uuid'
-        - type: 'null'
     budget_minor:
       anyOf:
         - $ref: '#/Halalas'
@@ -1352,13 +1285,11 @@ ConversationContext:
 
 ConversationCapabilities:
   type: object
-  required: [can_message, can_offer, can_propose_meetup, can_create_deal, disabled_reasons]
+  required: [can_message, can_offer, can_create_deal, disabled_reasons]
   properties:
     can_message:
       type: boolean
     can_offer:
-      type: boolean
-    can_propose_meetup:
       type: boolean
     can_create_deal:
       type: boolean
@@ -1368,8 +1299,6 @@ ConversationCapabilities:
         message:
           $ref: '#/DisabledReason'
         offer:
-          $ref: '#/DisabledReason'
-        meetup:
           $ref: '#/DisabledReason'
         deal:
           $ref: '#/DisabledReason'
@@ -1415,7 +1344,7 @@ ConversationSummary:
         - $ref: '#/MessageType'
         - type: 'null'
       description: >-
-        نوع آخر رسالة، أو null بلا رسائل. بطاقة اللقاء تُعرض «اقتراح لقاء» بلا مكان ولا وقت (DEC94).
+        نوع آخر رسالة، أو null بلا رسائل.
     last_seq:
       $ref: '#/Seq'
     unread_count:
@@ -1521,54 +1450,9 @@ OfferListItem:
         other_party:
           $ref: '#/PublicProfileSummary'
 
-Meetup:
-  type: object
-  required: [id, conversation_id, message_id, proposer_id, recipient_id, location, place_text, scheduled_at, timezone, note, status, replaces_id, cancelled_at, cancel_reason, late_cancel, version]
-  properties:
-    id:
-      $ref: '#/Uuid'
-    conversation_id:
-      $ref: '#/Uuid'
-    message_id:
-      $ref: '#/Uuid'
-    proposer_id:
-      $ref: '#/Uuid'
-    recipient_id:
-      $ref: '#/Uuid'
-    location:
-      anyOf:
-        - $ref: '#/MeetingPointRef'
-        - type: 'null'
-    place_text:
-      type: [string, 'null']
-    scheduled_at:
-      $ref: '#/Timestamp'
-    timezone:
-      const: Asia/Riyadh
-    note:
-      type: [string, 'null']
-    status:
-      $ref: '#/MeetupStatus'
-    replaces_id:
-      anyOf:
-        - $ref: '#/Uuid'
-        - type: 'null'
-    cancelled_at:
-      anyOf:
-        - $ref: '#/Timestamp'
-        - type: 'null'
-    cancel_reason:
-      anyOf:
-        - $ref: '#/MeetupCancelReason'
-        - type: 'null'
-    late_cancel:
-      type: boolean
-    version:
-      type: integer
-
 Message:
   type: object
-  required: [id, message_seq, sender_id, type, body, attachments, offer, meetup, created_at]
+  required: [id, message_seq, sender_id, type, body, attachments, offer, created_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1591,10 +1475,6 @@ Message:
     offer:
       anyOf:
         - $ref: '#/Offer'
-        - type: 'null'
-    meetup:
-      anyOf:
-        - $ref: '#/Meetup'
         - type: 'null'
     client_message_id:
       anyOf:
@@ -1684,42 +1564,6 @@ OfferAction:
     action:
       type: string
       enum: [accept, reject, withdraw]
-    expected_version:
-      $ref: '#/ExpectedVersion'
-
-MeetupInput:
-  type: object
-  additionalProperties: false
-  required: [scheduled_at, timezone]
-  description: >-
-    نقطة لقاء مقترحة أو نص حر، واحد منهما بالضبط (DEC44).
-    الموعد بعد 30 دقيقة على الأقل و30 يوماً على الأكثر بتوقيت الخادم (BR14).
-  oneOf:
-    - required: [location_id]
-    - required: [place_text]
-  properties:
-    location_id:
-      $ref: '#/Uuid'
-    place_text:
-      $ref: '#/PlaceText'
-    scheduled_at:
-      $ref: '#/Timestamp'
-    timezone:
-      const: Asia/Riyadh
-    note:
-      $ref: '#/MeetupNote'
-    replaces_id:
-      $ref: '#/Uuid'
-      description: اقتراح سابق من نفس المحادثة لإعادة الجدولة (BR34).
-
-MeetupAction:
-  type: object
-  additionalProperties: false
-  required: [action, expected_version]
-  properties:
-    action:
-      type: string
-      enum: [accept, reject, cancel]
     expected_version:
       $ref: '#/ExpectedVersion'
 
@@ -2288,9 +2132,6 @@ CatalogEntry:
       type: string
     label_en:
       type: [string, 'null']
-    kind:
-      $ref: '#/MeetingPointKind'
-      description: لنقاط اللقاء فقط.
     display_order:
       type: integer
     is_active:
@@ -2304,7 +2145,7 @@ CatalogEntryInput:
   type: object
   additionalProperties: false
   required: [key, label_ar, display_order]
-  description: لا أسماء مرافق مخترعة (FR55). kind مطلوب لنقاط اللقاء.
+  description: لا أسماء مرافق مخترعة (FR55).
   properties:
     key:
       type: string
@@ -2317,8 +2158,6 @@ CatalogEntryInput:
       type: string
       minLength: 1
       maxLength: 120
-    kind:
-      $ref: '#/MeetingPointKind'
     display_order:
       type: integer
     source_ref:
