@@ -51,7 +51,7 @@
 
 ## البيانات المرجعية (المهمة 2.3)
 
-- **الفئات السبع في الهجرة،** والكليات ونقاط اللقاء ونسخ السياسات التجريبية في `supabase/seed.sql` فقط. لا يصل `seed.sql` لأي قاعدة مستضافة.
+- **الفئات السبع في الهجرة،** والكليات ونسخ السياسات التجريبية (لا نقاط لقاء منذ DEC96) في `supabase/seed.sql` فقط. لا يصل `seed.sql` لأي قاعدة مستضافة.
 - **قيمة مستخدمة لا تُحذف:** كل جدول يشير إلى قائمة مرجعية يضع مفتاحاً أجنبياً عادياً (بلا CASCADE)، والتعطيل بـ `is_active`.
 - **التسميات فريدة بعد `app.search_normalize`** (DEC67)، بفهرس فريد على التعبير نفسه.
 - **الصفوف المعطّلة تُقرأ،** وقوائم الاختيار تصفّي `is_active`.
@@ -170,7 +170,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | `app.deletion_recovery_pending(email)` | لـ `souq_web` (API027): هل يُرسل رابط استرجاع لهذا البريد. الجواب لا يغادر الخادم |
 | `app.recover_account_deletion()` | لـ `souq_web` (API028): بالجلسة المحدودة من رابط الاسترجاع فقط (DEC73)، والجلسة العادية `FORBIDDEN`. حساب ليس بانتظار الحذف `LINK_INVALID_OR_EXPIRED`، وبعد المهلة `DEADLINE_PASSED`. التدقيق `account.deletion_recovered` والإشعار |
 
-- **قاعدة DEC39 للمهام القادمة:** 5.5 (العروض) و5.6 (اللقاءات) و6.1 (الصفقات) تستبدل `app.cancel_pending_for_account` بـ `create or replace`، بدءاً من آخر نسخة لها، وتضيف إلغاء جدولها بالسبب `account_restricted`. تقفل صفوفها بعد قفل `account_control` الذي أخذه المستدعي، بترتيب الفصل 07. و7.4 تستدعيها للإيقاف والحظر النهائي.
+- **قاعدة DEC39 للمهام القادمة:** 5.5 (العروض) و6.1 (الصفقات) (5.6 أُلغيت بـ DEC96) تستبدل `app.cancel_pending_for_account` بـ `create or replace`، بدءاً من آخر نسخة لها، وتضيف إلغاء جدولها بالسبب `account_restricted`. تقفل صفوفها بعد قفل `account_control` الذي أخذه المستدعي، بترتيب الفصل 07. و7.4 تستدعيها للإيقاف والحظر النهائي.
 - **رابط الاسترجاع** رابط دخول من Supabase (`magic_link`)، وهو ورابط استعادة كلمة المرور في خانة واحدة (`recovery_token`). يُعاد فحص ذلك عند كل ترقية لـ Supabase (`ops/runbooks/supabase-upgrade.md`).
 
 ## الإشعارات وبريدها (المهمة 3.8)
@@ -186,7 +186,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | `app.my_notifications(before_created, before_id, limit)` | لـ `souq_web` (API078): إشعارات العضو خلال 90 يوماً، الأحدث أولاً، حتى 51 صفاً |
 | `app.unread_notification_count()` | لـ `souq_web` (API115): عدد غير المقروء خلال 90 يوماً |
 | `app.mark_notifications_read(ids)` | لـ `souq_web` (API079): يعلّم ما للعضو فقط، ويتجاهل الباقي بلا كشف |
-| `app.update_notification_preferences(expected_version, groups)` | لـ `souq_web` (API029): المجموعات الخمس فقط، وأي مفتاح آخر `BAD_REQUEST`. النسخة القديمة `STATE_CONFLICT`، وطلب بلا تغيير يُبقي النسخة |
+| `app.update_notification_preferences(expected_version, groups)` | لـ `souq_web` (API029): المجموعات الأربع فقط (لا «اللقاءات» منذ DEC96)، وأي مفتاح آخر `BAD_REQUEST`. النسخة القديمة `STATE_CONFLICT`، وطلب بلا تغيير يُبقي النسخة |
 
 - **حدث جديد في مهمة قادمة:** صف في `app.notification_event` في هجرتها، والصف نفسه في `packages/domain/src/notifications.ts` (اختبار التكامل يطابقهما)، ونصه داخل الموقع في `packages/i18n/src/ar/notifications.json`، ووجهته في `apps/web/lib/notifications/events.ts`. حدث `required` يحتاج بريده في `packages/email/src/notifications.ts`، والاختياري يستعمل بريد مجموعته.
 - **لا نص حر في البريد (BR38):** دوال العرض لا تأخذ نص عضو أصلاً. البريد الاختياري يقول إن شيئاً تغيّر، ويفتح `/notifications`.
@@ -218,9 +218,9 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | الكائن | العمل |
 | --- | --- |
 | `pg_trgm` | في schema `extensions`. مع `search_path = ''` تُكتب دواله ومشغّلاته بمخططها (`extensions.gin_trgm_ops`، و`operator(extensions.%)`)، و`ILIKE` يستعمل الفهرس بلا ذلك |
-| `public.listing` | RLS مفعّلة وبلا منح ولا سياسات. النص محفوظ بعد NFC والقص (قيد مثل `display_name`)، والعنوان سطر واحد، والوصف يحفظ LF وTAB. `search_text` عمود محسوب من `app.search_normalize(title \|\| ' ' \|\| description)` (DEC67) بفهرس GIN. `location_id` الفارغ «حسب الاتفاق» (DEC28). قيد `listing_free_not_negotiable` (BR08) |
+| `public.listing` | RLS مفعّلة وبلا منح ولا سياسات. النص محفوظ بعد NFC والقص (قيد مثل `display_name`)، والعنوان سطر واحد، والوصف يحفظ LF وTAB. `search_text` عمود محسوب من `app.search_normalize(title \|\| ' ' \|\| description)` (DEC67) بفهرس GIN. قيد `listing_free_not_negotiable` (BR08) |
 | `public.listing_image` | الموضع من 1 إلى 10 (الأول الرئيسية)، والصورة في إعلان واحد (`listing_image_media_once`). وصورة واحدة على الأقل لكل إعلان عند الالتزام: المُشغّل المؤجل `listing_images_required` |
-| `app.active_categories()` و`app.active_meeting_points()` | لـ `souq_web` (API030): الصفوف النشطة بترتيب العرض. قائمة النقاط قد تكون فارغة (G02) |
+| `app.active_categories()` | لـ `souq_web` (API030): الصفوف النشطة بترتيب العرض (و`app.active_meeting_points()` حُذفت بـ DEC96) |
 | `app.publish_listing(key, input)` | لـ `souq_web` (API034). بالترتيب: `assert_active_member`، والبنية (`BAD_REQUEST`)، و`idempotency_claim`، وRL05 (`RL05:hour` و`RL05:day`، مشتركان مع طلبات الشراء في 4.6)، وقفل صف `profile` للبائع ثم حد 200 (`LIMIT_REACHED`)، والحقول، والصور مقفلة بترتيب المعرّف (`MEDIA_INVALID` و`MEDIA_NOT_READY` بالحقل `media_ids.<n>`)، ثم الإدراج و`expires_at` فارغ للصور ومهمة `media.publish`. ترجع `(listing_id, created)` |
 | `app.owner_listing(id)` و`app.owner_listing_images(id)` | لـ `souq_web`: إعلان العضو نفسه وصوره، و`public_ready` حين توجد المقاسات العامة الثلاثة |
 | `app.media_publish_files(listing)` و`app.media_published(listing)` | لـ `souq_worker` (`media.publish`، SEC08): المقاسات الخاصة لإعلان نشط غير مخفي، ثم تسجيل صفوف `public` بعد النسخ تحت قفل الإعلان، أو مفاتيح النسخ التي تُحذف إن لم يعد مؤهلاً. الأصل لا يُنسخ أبداً |
@@ -236,7 +236,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | الكائن | العمل |
 | --- | --- |
 | فهارس السوق | جزئية على `status = 'active' and moderation_hidden_at is null`: `listing_market_newest` (`created_at desc, id desc`)، و`listing_market_price` (`price_minor, id`، للاتجاهين)، و`listing_market_category_newest`، و`listing_search_compact_trgm` (GIN على `replace(search_text, ' ', '')`) |
-| `app.market_listings(q, category, condition, location, sort, after_tier, after_value, after_id, limit)` | لـ `souq_web` (API031، والرئيسية، و`/market`). النشط فقط (المباع لا يظهر، DEC84)، بلا المخفي، وصاحبه غير مخفي ولا محذوف. `match_tier` 1 «مطابقة» (كل كلمة جزء من `search_text`، أو العبارة بلا مسافات جزء منه بلا مسافات) و2 «قريبة» (`<%` بحد 0.5 مضبوط على الدالة). الترتيب: المجموعة، ثم `sort`، ثم المعرّف. `force_custom_plan` حتى يرى المخطط المعاملات فتسقط فروع الفلتر الغائب. أخطاء الحقول `q` و`sort` و`limit` و`location` (`unavailable` لنقطة غير نشطة)، و`INVALID_CURSOR` |
+| `app.market_listings(q, category, condition, sort, after_tier, after_value, after_id, limit)` | لـ `souq_web` (API031، والرئيسية، و`/market`). النشط فقط (المباع لا يظهر، DEC84)، بلا المخفي، وصاحبه غير مخفي ولا محذوف. `match_tier` 1 «مطابقة» (كل كلمة جزء من `search_text`، أو العبارة بلا مسافات جزء منه بلا مسافات) و2 «قريبة» (`<%` بحد 0.5 مضبوط على الدالة). الترتيب: المجموعة، ثم `sort`، ثم المعرّف. `force_custom_plan` حتى يرى المخطط المعاملات فتسقط فروع الفلتر الغائب. أخطاء الحقول `q` و`sort` و`limit`، و`INVALID_CURSOR` |
 | `app.public_listing(id)` و`app.public_listing_images(id)` | لـ `souq_web` (API032). النشط أو المباع، بلا المخفي والمؤرشف وإعلان الحساب المقيّد: وإلا لا صف (404 عامة). القدرات من هوية المعاملة بأول سبب: `sign_in_required` ثم `own_content` ثم `account_restricted` ثم `context_closed`، ثم للعرض `free_item` و`not_negotiable`. حقول البائع القادمة ثابتة: الشارة `false` حتى 7.6، والتقييمات صفر حتى 6.2 |
 | `app.public_viewer()` و`app.public_listing_visible(id)` | داخليتان بلا منح: قارئ الصفحة العامة (الجلسة المنتهية أو المحدودة زائر، بلا خطأ)، وما يظهر للعامة من إعلان |
 
@@ -411,7 +411,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | `app.decide_offer(offer, action, expected_version, key)` | API058 لـ `souq_web`: `Idempotency-Key`، والبائع يقبل أو يرفض والمشتري يسحب (`FORBIDDEN`)، ونفس الأقفال ثم العرض FOR UPDATE، وتحديث شرطي واحد (معلّق، والنسخة، وقبل `expires_at`) وإلا `STATE_CONFLICT`. القبول وحده يشترط سياقاً مفتوحاً وطرفاً ظاهراً. مكان فحص الحظر معلَّم |
 | `app.cancel_offer_rows(ids, reason, cause)` | داخلية: تلغي المعلّق منها بالسبب (والمنتهي يُكتب منتهياً)، وتُشعر الطرف الذي لم يتسبب |
 | `listing_offer_effects` و`wanted_offer_effects` | مُشغّلان بعد تحديث السعر أو التفاوض أو الميزانية أو الحالة أو الإخفاء: `price_changed` و`made_free_or_fixed` و`context_closed` (BR41، DEC46)، و`context.changed` لكل محادثات السياق. يعملان تحت قفل صف السياق، فكل طريق يغيّره (API035، API036، API046، API047، `wanted.expire`، وإخفاء 7.5) يلغي العروض في نفس المعاملة |
-| `app.cancel_pending_for_account()` | DEC39: تلغي عروض الحساب المعلّقة بائعاً ومشترياً بالسبب `account_restricted`. 5.6 و6.1 تضيفان اللقاءات والصفقات إليها |
+| `app.cancel_pending_for_account()` | DEC39: تلغي عروض الحساب المعلّقة بائعاً ومشترياً بالسبب `account_restricted`. و6.1 تضيف الصفقات إليها |
 | `app.expire_offers(limit)` | `offer.expire` لـ `souq_worker` كل 15 دقيقة: تكتب `expired` وتُشعر الطرفين داخل الموقع (`offer.expired`، بلا بريد) |
 | القراءات | `app.conversation_offers()` (بطاقات API054)، و`app.offer_detail()` (رد API058)، و`app.my_offers()` (API113)، لطرفي المحادثة فقط. و`app.conversation_rows()` تضيف `has_pending_offer` (القدرة) و`last_message_offer_amount` (معاينة الصندوق، DEC93 ح) |
 | الأحداث | `offer.received` و`offer.accepted` و`offer.rejected` و`offer.cancelled` (بريد مجموعة «العروض» الاختيارية)، و`offer.withdrawn` و`offer.expired` (داخل الموقع فقط). النص ثابت بلا اسم ولا مبلغ (BR38). و`offer.changed` على قناة المحادثة بحقول العقد فقط |
@@ -419,26 +419,20 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **5.7 (الحظر):** `app.cancel_offer_rows(ids, 'blocked', blocker)` لعروض محادثات الزوج المعلّقة، والفحص في مواضع BR30 المعلّمة في `app.send_offer` و`app.decide_offer`.
 - **أدوات الاختبار:** `pastOffer` في `tests/integration/offers.test.ts` يكتب عرضاً مضت ساعاته الـ 72 مع رسالته. وأي اختبار يغيّر سعر إعلان له عروض معلّقة يلغيها (المُشغّل).
 
-## اقتراح اللقاء (المهمة 5.6، DEC94)
+## إلغاء اقتراح اللقاء ونقاط اللقاء (DEC96، المهمة م1)
 
-`20261202090000_meetup_cancel_reason.sql` (القيمة `context_closed` في `meetup_cancel_reason`، في هجرة وحدها لأن القيمة الجديدة لا تُستعمل في معاملة إضافتها) و`20261202090100_meetups.sql`، وتفاصيلهما في `plan/task-5.6.md`. **اللقاء تنسيق فقط:** لا دفع ولا تسليم ولا حضور (الحضور من المرحلة الثانية، DEC47).
+`20261210090000_remove_meetups.sql` يلغي ما بنته المهمة 5.6 (DEC94) ونقاط اللقاء (DEC28) بهجرة أمامية، والهجرتان القديمتان باقيتان بلا تعديل:
 
-| الكائن | العمل |
+| ما حُذف | التفاصيل |
 | --- | --- |
-| `public.meetup` | بطاقة لقاء لرسالة من نوع `meetup` (بلا نص) في محادثتها. RLS بلا صلاحية للمتصفح (DEC77). القيود: **مكان واحد بالضبط** (`location_id` أو `place_text` 1 إلى 120 في سطر واحد، DEC44)، والملاحظة حتى 500، و`timezone = Asia/Riyadh`، والموعد من 30 دقيقة إلى 30 يوماً بعد الإنشاء (BR14)، والإلغاء بوقته وسببه معاً، و`late_cancel` للملغى فقط. المُشغّل `meetup_binding` يربطه برسالة المقترح في محادثته والطرفين، و`meetup_transition_guard` يسمح بانتقال واحد كل مرة (proposed إلى accepted أو rejected أو cancelled أو expired، وaccepted إلى cancelled) مع `version + 1` ولا يغيّر الشروط |
-| `app.meetup_status_at()` و`app.meetup_cancellable()` | DEC94 ب وج: المقترح بعد موعده منتهٍ، والمقترح يُلغى حتى موعده والمقبول حتى 24 ساعة بعده |
-| `app.propose_meetup(conversation, key, input)` | API059 لـ `souq_web`: `Idempotency-Key`، والمدخل (المكان والموعد بساعة القاعدة والملاحظة)، وترتيب الفصل 07، والطرف الآخر ظاهر، والسياق مفتوح (`CONTEXT_CLOSED`)، ونقطة نشطة، وإعادة الجدولة بـ `replaces_id` تلغي القديم في نفس المعاملة، ثم أربعة لقاءات مستقبلية (`LIMIT_REACHED`) وRL08 من عدّادي العروض. مكان فحص الحظر معلَّم |
-| `app.decide_meetup(meetup, action, expected_version, key)` | API060: المستلم يقبل أو يرفض قبل الموعد، وأي طرف يلغي (مسموح مع الحظر والطرف المخفي، UC14)، والسبب من المتصل، والإلغاء من ساعة قبل الموعد متأخر (TC47) |
-| `app.cancel_meetup_rows(ids, reason, cause)` | داخلية: تلغي ما يُلغى منها (والمقترح الماضي يُكتب منتهياً)، وتُشعر من لم يتسبب (الطرفين عند الإلغاء التلقائي) |
-| مُشغّلا السياق | `listing_offer_effects` و`wanted_offer_effects` (من 5.5) يلغيان الآن الاقتراحات غير المجابة عند الإغلاق بـ `context_closed`، والمقبولة تبقى |
-| `app.cancel_pending_for_account()` | DEC39: العروض واللقاءات المقترحة والمقبولة المستقبلية بـ `account_restricted`. و6.1 تضيف الصفقات |
-| `app.expire_meetups(limit)` و`app.meetup_reminders(limit)` | لـ `souq_worker`: `meetup.expire` كل 15 دقيقة (بلا إشعار)، و`meetup.remind` كل 5 دقائق: تذكير للطرفين قبل اللقاء المقبول بساعتين، مرة، فقط إن قُبل قبل ذلك |
-| القراءات | `app.conversation_meetups()` (بطاقات API054)، و`app.meetup_detail()` (رد API060)، لطرفي المحادثة فقط. و`app.conversation_rows()` تضيف `future_meetup_count` (القدرة) و`last_message_type` (معاينة «اقتراح لقاء») |
-| الأحداث | `meetup.proposed` و`meetup.accepted` و`meetup.rejected` و`meetup.cancelled` و`meetup.reminder` (بريد مجموعة «اللقاءات» الاختيارية)، بنص ثابت بلا اسم ولا مكان ولا وقت. و`meetup.changed` على قناة المحادثة بحقول العقد فقط |
+| الجداول | `public.meetup` و`public.meeting_point`، وعمودا `location_id` في `public.listing` و`public.wanted_request`، وعمود `meetups` في `public.notification_preference` |
+| الدوال والمشغّلات | كل دالة `meetup` (الاقتراح والقرار والإلغاء والانتهاء والتذكير والقراءات) و`app.active_meeting_points()`، ومشغّلات اللقاء الأربعة |
+| الأنواع | `meetup_status` و`meetup_cancel_reason` و`meeting_point_kind`، والقيمة `meetup` من `message_type` و`notification_context_type` (أُعيد بناء النوعين، فأُسقطت `app.notify` و`app.my_notifications` وأُعيد إنشاؤهما) |
+| البيانات | رسائل `meetup` وبطاقاتها، وإشعاراتها ورسائل بريدها في الطابور، ومهام `meetup.expire` و`meetup.remind`، وسجلات التكرار لمساراتها، وأحداث `meetup.*` في `app.notification_event` ومجموعة البريد `meetups` |
+| ما أُعيد إنشاؤه | دوال القراءة والكتابة التي كانت تقرأ المكان (النشر والتعديل والسوق وصفحات الإعلان والطلب وملفات الأعضاء والمفضلة، و`app.me()` وتفضيلات الإشعارات وغيرها) بنفس الصلاحيات وبلا المكان، ودوال الحظر والإلغاء بلا فرع اللقاء |
 
-- **الخصوصية:** نص المكان والملاحظة نص عضو: لا يصلان إلى إشعار ولا بريد ولا حدث ولا سجل ولا تدقيق. ولا إحداثيات (BR10).
-- **5.7 (الحظر):** `app.cancel_meetup_rows(ids, 'blocked', blocker)` للمقترحة والمقبولة المستقبلية، والإلغاء اليدوي يبقى مسموحاً، والفحص في مواضع BR30 المعلّمة في `app.propose_meetup` و`app.decide_meetup`.
-- **أدوات الاختبار:** `fixtureMeetup` في `tests/integration/meetups.test.ts` يكتب لقاءً بحالة ووقت في الماضي أو المستقبل مع رسالته. والاختبارات لا تضيف نقاط لقاء: توقف نقطة من البذرة ثم تعيدها.
+- **صفحة المحادثة:** سطر سلامة واحد (`conversations.safety`) بدل بطاقات اللقاء.
+- **اختبار:** `DEC96 no meetup or meeting-point object remains` في `tests/integration/catalog.test.ts` يفحص `pg_catalog`.
 
 ## الحظر (المهمة 5.7، DEC95)
 
@@ -451,12 +445,12 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | `app.block_member(user)` | API062 لـ `souq_web`: الطرف الآخر في محادثة مشتركة فقط (`NOT_FOUND`)، والنفس `SELF_ACTION`، ثم أقفال الحسابات ثم `app.lock_pair`، والتكرار بلا حساب، ثم `DEC95:hour` (30)، ثم الإدراج وإلغاء العروض المعلّقة واللقاءات المقترحة والمقبولة المستقبلية بالسبب `blocked` تحت قفل المحادثات، بلا إشعار (DEC95 هـ)، ثم `context.changed` |
 | `app.unblock_member(user)` | API063: يحذف حظر المتصل فقط، بنفس الأقفال والحد، ولا يعيد ما أُلغي |
 | `app.my_blocks(after_key, after_id, limit)` | API064: قائمة المتصل وحده، الأحدث أولاً، والمخفي بالاسم فقط |
-| `app.refuse_blocked_pair()` | مُشغّل `BLOCKED` (422) على إدراج المحادثة، والرسالة من عضو، وصورة المحادثة، وانتقال العرض واللقاء إلى `accepted`. يعمل بعد أقفال الدالة، فالسباق محكوم بقفل الزوج |
+| `app.refuse_blocked_pair()` | مُشغّل `BLOCKED` (422) على إدراج المحادثة، والرسالة من عضو، وصورة المحادثة، وانتقال العرض إلى `accepted`. يعمل بعد أقفال الدالة، فالسباق محكوم بقفل الزوج |
 | `app.contact_blocked(listing, wanted)` | DEC95 ج: هل يعطّل الحظر «تواصل» للعضو على هذا السياق (لا محادثة له عليه بعد). false للزائر |
 | `app.conversation_detail()` | `blocked` للطرفين و`blocked_by_me` للحاظر وحده |
 | `app.realtime_topic_allowed()` | يرفض قناة المحادثة ما دام الحظر قائماً في أي اتجاه (DEC92) |
 
-- **ما يبقى مسموحاً (UC14):** القراءة ومؤشر القراءة، وسحب العرض ورفضه، وإلغاء اللقاء يدوياً. ورسالة النظام لا تُفحص.
+- **ما يبقى مسموحاً (UC14):** القراءة ومؤشر القراءة، وسحب العرض ورفضه. ورسالة النظام لا تُفحص.
 - **6.1 (الصفقات):** إنشاء الصفقة يُفحص بـ `app.pair_blocked`، وتأكيد الصفقة الموجودة يبقى مسموحاً (DEC12، DEC39).
 - **7.2 (البلاغات):** البلاغ لا يفحص الحظر (UC15).
 - **لا تدقيق ولا إشعار** للحظر ولا لإلغاءاته (DEC95 هـ وو).
