@@ -26,11 +26,12 @@ export async function sql<T extends object>(text: string, params: unknown[] = []
   }
 }
 
-/** A word no other listing has, Latin letters only. */
+/**
+ * A word no other listing has: 14 random Latin letters with no shared prefix, so DEC84's
+ * "close" tier never matches another test's word (the TC29 flake; tests/integration/_harness/market.ts).
+ */
 export function uniqueWord(): string {
-  return `zq${randomBytes(5)
-    .toString("hex")
-    .replace(/[0-9]/g, (digit) => "abcdefghij"[Number(digit)] ?? "x")}`;
+  return Array.from(randomBytes(14), (byte) => String.fromCharCode(97 + (byte % 26))).join("");
 }
 
 export interface E2eListing {

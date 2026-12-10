@@ -21,11 +21,14 @@ import { trace } from "./storage.ts";
 /** A cursor key built at run time (never a secret-like constant in the repository). */
 export const TEST_APP_SECRET = randomBytes(32).toString("base64url");
 
-/** A word no other listing has: a few Latin letters, so it never looks like Arabic text. */
+/**
+ * A word no other listing has: 14 random Latin letters, so it never looks like Arabic text.
+ * TC29 flake: the old words shared a "zq" prefix over ten letters, so a third of their trigrams
+ * matched often enough that DEC84's "close" tier (word_similarity >= 0.5) found other tests'
+ * listings. With no shared prefix and all 26 letters, two words share a trigram almost never.
+ */
 export function uniqueWord(): string {
-  return `zq${randomBytes(5)
-    .toString("hex")
-    .replace(/[0-9]/g, (digit) => "abcdefghij"[Number(digit)] ?? "x")}`;
+  return Array.from(randomBytes(14), (byte) => String.fromCharCode(97 + (byte % 26))).join("");
 }
 
 export interface FixtureListing {
