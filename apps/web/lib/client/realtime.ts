@@ -175,13 +175,27 @@ export function subscribe(
   };
 }
 
-/** FR49, TC56: closes every channel and the connection and forgets the token. */
-export function closeRealtime(): void {
+/** The longest a session change waits for the connection's close to complete (FR49). */
+export const CLOSE_WAIT_MS = 2_000;
+
+/**
+ * FR49, TC56: closes every channel and the connection and forgets the token. Resolves once the
+ * close is complete (the server acknowledged it), or after CLOSE_WAIT_MS at most. A caller that
+ * leaves the page awaits it first: a page load started while the close is still in progress
+ * tears the socket down without a completed close (the TC56 flake, plan/phase-1.md).
+ */
+export async function closeRealtime(): Promise<void> {
   const current = client;
   client = null;
   tokens.clear();
-  if (current !== null) {
-    // At once: removeAllChannels() waits for each leave to be acknowledged first.
-    void current.disconnect();
-  }
+  if (current === null) return;
+  // disconnect(), not removeAllChannels(): that one waits for each leave to be acknowledged.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    current.disconnect().catch(() => undefined),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, CLOSE_WAIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
 }

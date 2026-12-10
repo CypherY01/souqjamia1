@@ -108,8 +108,9 @@ export function LoginForm({ siteKey, next }: LoginFormProps) {
       api.resetCsrfToken();
       // TC82 (task 4.2): the tab's wizard draft never outlives the session that wrote it.
       clearSellDraft();
-      // Task 5.4 (FR49, TC56): the session changed, so the Realtime channels close.
-      closeRealtime();
+      // Task 5.4 (FR49, TC56): the session changed, so the Realtime channels close, before the
+      // page is left (a load during the close leaves it incomplete).
+      await closeRealtime();
       window.location.assign(result.data.next);
       return;
     }

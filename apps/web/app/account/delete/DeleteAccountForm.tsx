@@ -53,7 +53,7 @@ export function DeleteAccountForm({ siteKey, reauthUntil, blockedReason }: Delet
       // TC82 (task 4.2): the tab's wizard draft never outlives the session that wrote it.
       clearSellDraft();
       // Task 5.4 (FR49, TC56): the session changed, so the Realtime channels close.
-      closeRealtime();
+      await closeRealtime();
       setDone(true);
       return;
     }
