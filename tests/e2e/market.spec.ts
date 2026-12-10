@@ -246,7 +246,8 @@ test("FR13 TC31 TC81 the listing page: text as written, safe links only, and its
   expect(await text.locator("p").innerText()).toContain("\n");
   await expect(page.getByText("الصور قيد التجهيز")).toBeVisible();
   await expect(page.getByText("بائع جديد")).toBeVisible();
-  await expect(page.getByText("حسب الاتفاق")).toBeVisible();
+  // DEC96: no meeting place on the listing page.
+  await expect(page.getByText("حسب الاتفاق")).toHaveCount(0);
 
   // TC81: the same link opens the same listing for anyone.
   const guest = await browser.newContext();

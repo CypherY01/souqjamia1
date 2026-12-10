@@ -122,9 +122,9 @@ test("/account/notifications: optional groups off, required email shown, one gro
   const required = page.getByRole("region", { name: "بريد الأمان والإدارة" });
   await expect(required).toContainText("إلزامي");
   await expect(required.getByRole("checkbox")).toHaveCount(0);
-  // DEC49, DEC65: the five optional groups, all off.
+  // DEC49, DEC65: the four optional groups (no meetups since DEC96), all off.
   const groups = page.getByRole("group", { name: "مجموعات البريد الاختيارية" });
-  await expect(groups.getByRole("checkbox")).toHaveCount(5);
+  await expect(groups.getByRole("checkbox")).toHaveCount(4);
   for (const box of await groups.getByRole("checkbox").all()) await expect(box).not.toBeChecked();
   await rtlAndAxe(page);
 
@@ -136,7 +136,7 @@ test("/account/notifications: optional groups off, required email shown, one gro
   await expect(page.locator(":focus")).toContainText("حُفظت التفضيلات.");
   const { me } = await meOf(page);
   expect(me?.preferences).toEqual({
-    email_groups: { offers: true, meetups: false, deals: false, reviews: false, reports: false },
+    email_groups: { offers: true, deals: false, reviews: false, reports: false },
     version: 2,
   });
   await page.reload();

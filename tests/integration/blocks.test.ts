@@ -1,10 +1,10 @@
 // Task 5.7 (plan/task-5.7.md, DEC95): blocks between members, with the real server code
-// (lib/blocks/blocks.ts, the conversation, message, offer, meetup and upload paths) and the real
+// (lib/blocks/blocks.ts, the conversation, message, offer and upload paths, DEC96) and the real
 // database. FR44, FR63, FR79, BR16, BR30, DEC12, DEC39, DEC92, DEC95, API062, API063, API064,
 // TC17, TC45, TC49, DEC77.
 // Needs `pnpm db:start` and applied migrations; run with `pnpm test:integration`.
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
 import type { Identity } from "../../apps/web/lib/auth/identity.ts";
 import {
   blockMember,
@@ -25,7 +25,6 @@ import {
   sendMessage,
   type MessagesContext,
 } from "../../apps/web/lib/conversations/messages.ts";
-import { decideMeetup, proposeMeetup, type Meetup } from "../../apps/web/lib/meetups/meetups.ts";
 import { decideOffer, sendOffer, type Offer } from "../../apps/web/lib/offers/offers.ts";
 import { jsonRequest, outcome, type Outcome } from "./_harness/auth-flow.ts";
 import { closeDb, dbPool, scalar } from "./_harness/db.ts";
@@ -51,23 +50,12 @@ async function newMember(name?: string): Promise<Member> {
   return { id: member.id, identity };
 }
 
-let point: string;
-
-const HOUR = 3_600_000;
-
 const SUSPEND =
   "update public.account_control set status = 'suspended', suspended_until = now() + interval '7 days' where user_id = $1";
 const UNSUSPEND =
   "update public.account_control set status = 'active', suspended_until = null where user_id = $1";
 const HIDE = "update public.account_control set deletion_requested_at = now() where user_id = $1";
 const UNHIDE = "update public.account_control set deletion_requested_at = null where user_id = $1";
-
-beforeAll(async () => {
-  point = await scalar<string>(
-    dbPool(),
-    "select id::text from public.meeting_point where is_active order by kind, display_order limit 1",
-  );
-});
 
 afterAll(async () => {
   await dbPool().query(
@@ -159,38 +147,18 @@ function offerOutcome(member: Member, id: string, amount = 30_000): Promise<Outc
   });
 }
 
-function decide(member: Member, path: "offers" | "meetups", id: string, body: object) {
+function decide(member: Member, id: string, body: object) {
   return outcome(async () => {
-    const request = new Request(`http://localhost:3000/api/${path}/${id}`, {
+    const request = new Request(`http://localhost:3000/api/offers/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json", "idempotency-key": randomUUID() },
       body: JSON.stringify(body),
     });
-    return Response.json(
-      path === "offers"
-        ? await decideOffer(request, ctx(member.identity), id)
-        : await decideMeetup(request, ctx(member.identity), id),
-    );
+    return Response.json(await decideOffer(request, ctx(member.identity), id));
   });
 }
 
-function proposeOutcome(member: Member, id: string): Promise<Outcome> {
-  return outcome(async () => {
-    const request = new Request(`http://localhost:3000/api/conversations/${id}/meetups`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "idempotency-key": randomUUID() },
-      body: JSON.stringify({
-        location_id: point,
-        scheduled_at: new Date(Date.now() + 3 * HOUR).toISOString(),
-        timezone: "Asia/Riyadh",
-      }),
-    });
-    const result = await proposeMeetup(request, ctx(member.identity), id);
-    return Response.json(result.meetup, { status: result.created ? 201 : 200 });
-  });
-}
-
-async function rowOf(table: "offer" | "meetup", id: string) {
+async function rowOf(table: "offer", id: string) {
   const result = await dbPool().query<{ status: string; cancel_reason: string | null }>(
     `select status::text as status, cancel_reason::text as cancel_reason
        from public.${table} where id = $1`,
@@ -211,32 +179,15 @@ function notificationsSince(recipients: string[], since: Date): Promise<string> 
 }
 
 describe("API062: blocking a member (TC17, BR30, DEC95)", () => {
-  it("TC17 a block cancels pending offers and future meetups and stops every new action both ways", async () => {
+  it("TC17 a block cancels pending offers and stops every new action both ways", async () => {
     const { seller, buyer, id } = await pair();
     expect((await send(buyer, id)).status).toBe(201);
     const pending = await offerOutcome(buyer, id);
     expect(pending.status).toBe(201);
-    const proposed = await proposeOutcome(seller, id);
-    expect(proposed.status).toBe(201);
-    const accepted = await proposeOutcome(buyer, id);
-    const acceptedId = (accepted.body as Meetup).id;
-    expect(
-      (await decide(seller, "meetups", acceptedId, { action: "accept", expected_version: 1 }))
-        .status,
-    ).toBe(200);
-
     const since = await scalar<Date>(dbPool(), "select clock_timestamp()");
     expect((await block(buyer, seller.id)).status).toBe(204);
 
     expect(await rowOf("offer", (pending.body as Offer).id)).toEqual({
-      status: "cancelled",
-      cancel_reason: "blocked",
-    });
-    expect(await rowOf("meetup", (proposed.body as Meetup).id)).toEqual({
-      status: "cancelled",
-      cancel_reason: "blocked",
-    });
-    expect(await rowOf("meetup", acceptedId)).toEqual({
       status: "cancelled",
       cancel_reason: "blocked",
     });
@@ -245,7 +196,6 @@ describe("API062: blocking a member (TC17, BR30, DEC95)", () => {
 
     for (const member of [buyer, seller]) {
       expect((await send(member, id)).code).toBe("BLOCKED");
-      expect((await proposeOutcome(member, id)).code).toBe("BLOCKED");
     }
     expect((await offerOutcome(buyer, id)).code).toBe("BLOCKED");
     const image = await outcome(async () =>
@@ -294,8 +244,7 @@ describe("API062: blocking a member (TC17, BR30, DEC95)", () => {
       expect(detail.capabilities).toMatchObject({
         can_message: false,
         can_offer: false,
-        can_propose_meetup: false,
-        disabled_reasons: { message: "blocked", offer: "blocked", meetup: "blocked" },
+        disabled_reasons: { message: "blocked", offer: "blocked" },
       });
     }
   });
@@ -411,7 +360,7 @@ describe("races under the pair lock (TC45, TC49)", () => {
       const sent = await offerOutcome(buyer, id);
       const offerId = (sent.body as Offer).id;
       const [accepted, blocked] = await Promise.all([
-        decide(seller, "offers", offerId, { action: "accept", expected_version: 1 }),
+        decide(seller, offerId, { action: "accept", expected_version: 1 }),
         block(buyer, seller.id),
       ]);
       expect(blocked.status).toBe(204);

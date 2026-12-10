@@ -466,7 +466,6 @@ describe("API053 the conversation (FR28, FR32, DEC11, DEC89)", () => {
     expect(started.capabilities).toMatchObject({
       can_message: true,
       can_offer: true,
-      can_propose_meetup: true,
       can_create_deal: false,
       disabled_reasons: { deal: "not_seller" },
     });
@@ -482,13 +481,12 @@ describe("API053 the conversation (FR28, FR32, DEC11, DEC89)", () => {
       status: "sold",
       available: true,
     });
-    // DEC11: a closed context keeps the text open and stops offers and meetups.
+    // DEC11: a closed context keeps the text open and stops offers.
     expect(later.capabilities).toEqual({
       can_message: true,
       can_offer: false,
-      can_propose_meetup: false,
       can_create_deal: false,
-      disabled_reasons: { offer: "context_closed", meetup: "context_closed", deal: "not_seller" },
+      disabled_reasons: { offer: "context_closed", deal: "not_seller" },
     });
   });
 
@@ -530,12 +528,10 @@ describe("API053 the conversation (FR28, FR32, DEC11, DEC89)", () => {
       expect(later.capabilities).toMatchObject({
         can_message: false,
         can_offer: false,
-        can_propose_meetup: false,
         can_create_deal: false,
         disabled_reasons: {
           message: "party_unavailable",
           offer: "party_unavailable",
-          meetup: "party_unavailable",
         },
       });
       const listed = (await inbox(member.identity)).items.find((item) => item.id === started.id);

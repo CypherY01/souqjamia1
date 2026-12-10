@@ -117,9 +117,10 @@ describe("section 6.3: a server error goes back to the step of the wrong field",
     expect(stepOfField("condition")).toBe(2);
     expect(stepOfField("price_minor")).toBe(3);
     expect(stepOfField("is_negotiable")).toBe(3);
+    // DEC96: no place step; anything else (location_id included) is the review, step 4.
     expect(stepOfField("location_id")).toBe(4);
-    expect(stepOfField("something_else")).toBe(5);
-    expect(firstStepOf(["location_id", "description", "price_minor"])).toBe(2);
-    expect(firstStepOf([])).toBe(5);
+    expect(stepOfField("something_else")).toBe(4);
+    expect(firstStepOf(["something_else", "description", "price_minor"])).toBe(2);
+    expect(firstStepOf([])).toBe(4);
   });
 });

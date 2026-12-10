@@ -1,5 +1,5 @@
 // Task 4.2 (plan/task-4.2.md): API030, the public pick lists, through the server's own code
-// (lib/catalog.ts) as souq_web. FR08, FR20, FR55, BR03, DEC28, DEC77.
+// (lib/catalog.ts) as souq_web. FR08, FR20, BR03, DEC77, DEC96.
 // Needs `pnpm db:start` and applied migrations; run with `pnpm test:integration`.
 import { afterAll, describe, expect, it } from "vitest";
 import { enums } from "@souq/domain";
@@ -23,47 +23,14 @@ function asCaller(identity: Identity | null, sql: string): Promise<unknown[]> {
 }
 
 const CATEGORIES = "select id, key, label_ar, label_en from app.active_categories()";
-const POINTS = "select id, key, kind, label_ar, label_en from app.active_meeting_points()";
 
-describe("API030: the active categories, colleges and meeting points", () => {
+describe("API030: the active categories and colleges (DEC96: no meeting points)", () => {
   it("BR03 the seven categories are there in every environment, in display order", async () => {
     const catalog = await loadCatalog(db, trace());
     expect(catalog.categories.map((category) => category.key)).toEqual([...enums.CategoryKey]);
     expect(catalog.categories[0]).toMatchObject({ label_ar: "الكتب والدراسة" });
-    // The local fixtures (seed.sql): campus points first, then city points (DEC28).
-    const kinds = catalog.meeting_points.map((point) => point.kind);
-    expect(kinds).toEqual([...kinds].sort());
+    expect(Object.keys(catalog).sort()).toEqual(["categories", "colleges"]);
     expect(catalog.colleges.length).toBeGreaterThan(0);
-  });
-
-  it("FR55 an inactive meeting point is not offered, and the list may be empty (G02)", async () => {
-    // Fixtures of seed.sql, deactivated for this test only and restored after it (the files run
-    // one at a time, and reference-data.test.ts checks that seed.sql's rows are the only ones).
-    const active = await dbPool().query<{ id: string; key: string }>(
-      "select id::text, key from public.meeting_point where is_active order by key",
-    );
-    const one = active.rows[0];
-    if (one === undefined) throw new Error("seed.sql has no active meeting point");
-    try {
-      await dbPool().query("update public.meeting_point set is_active = false where id = $1", [
-        one.id,
-      ]);
-      const without = await loadCatalog(db, trace());
-      expect(without.meeting_points.map((point) => point.id)).not.toContain(one.id);
-      expect(without.meeting_points).toHaveLength(active.rows.length - 1);
-      await dbPool().query(
-        "update public.meeting_point set is_active = false where id = any($1::uuid[])",
-        [active.rows.map((row) => row.id)],
-      );
-      const empty = await loadCatalog(db, trace());
-      expect(empty.meeting_points).toEqual([]);
-      expect(empty.categories).toHaveLength(enums.CategoryKey.length);
-    } finally {
-      await dbPool().query(
-        "update public.meeting_point set is_active = true where id = any($1::uuid[])",
-        [active.rows.map((row) => row.id)],
-      );
-    }
   });
 
   it("DEC77 app.active_categories(): a member gets the same public rows as a guest", async () => {
@@ -83,17 +50,50 @@ describe("API030: the active categories, colleges and meeting points", () => {
     );
   });
 
-  it("DEC77 app.active_meeting_points(): a member gets the same public rows as a guest", async () => {
-    const member = await signUpMember();
-    const { identity } = await memberIdentity(member);
-    expect(await asCaller(identity, POINTS)).toEqual(await asCaller(null, POINTS));
-  });
-
-  it("DEC77 app.active_meeting_points(): a guest reads the active meeting points only", async () => {
-    const rows = (await asCaller(null, POINTS)) as { id: string }[];
-    const active = await dbPool().query<{ id: string }>(
-      "select id from public.meeting_point where is_active",
-    );
-    expect(rows.map((row) => row.id).sort()).toEqual(active.rows.map((row) => row.id).sort());
+  it("DEC96 no meetup or meeting-point object remains", async () => {
+    // pg_catalog (not information_schema, which hides what the role may not use).
+    const names = async (sql: string) =>
+      (await dbPool().query<{ name: string }>(sql)).rows.map((row) => row.name);
+    expect(
+      await names(
+        `select n.nspname || '.' || c.relname as name
+           from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+          where c.relname in ('meetup', 'meeting_point')`,
+      ),
+    ).toEqual([]);
+    expect(
+      await names(
+        `select c.relname || '.' || a.attname as name
+           from pg_catalog.pg_attribute a join pg_catalog.pg_class c on c.oid = a.attrelid
+          where c.oid in ('public.listing'::regclass, 'public.wanted_request'::regclass)
+            and a.attname = 'location_id' and not a.attisdropped`,
+      ),
+    ).toEqual([]);
+    expect(
+      await names(
+        `select t.typname || '.' || e.enumlabel as name
+           from pg_catalog.pg_enum e join pg_catalog.pg_type t on t.oid = e.enumtypid
+          where t.typname in ('message_type', 'notification_context_type')
+            and e.enumlabel = 'meetup'`,
+      ),
+    ).toEqual([]);
+    expect(
+      await names(
+        `select typname as name from pg_catalog.pg_type
+          where typname in ('meetup_status', 'meetup_cancel_reason', 'meeting_point_kind')`,
+      ),
+    ).toEqual([]);
+    expect(
+      await names(
+        `select n.nspname || '.' || p.proname as name
+           from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+          where p.proname like '%meetup%' or p.proname like '%meeting_point%'`,
+      ),
+    ).toEqual([]);
+    expect(
+      await names(
+        "select event_type as name from app.notification_event where event_type like 'meetup.%'",
+      ),
+    ).toEqual([]);
   });
 });

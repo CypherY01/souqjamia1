@@ -65,7 +65,9 @@ describe("FR48 and SEC11: the events", () => {
     const sql = migrationsSql();
     const notified = new Set<string>();
     for (const match of sql.matchAll(/app\.notify\(\s*[^,]+,\s*'([^']+)'/g)) {
-      if (match[1] !== undefined) notified.add(match[1]);
+      // DEC96: the meetup events of task 5.6 left with their functions (migration
+      // 20261210090000_remove_meetups.sql); the older migrations still name them.
+      if (match[1] !== undefined && !match[1].startsWith("meetup.")) notified.add(match[1]);
     }
     const listed = new Set<string>();
     for (const match of sql.matchAll(

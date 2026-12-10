@@ -1,10 +1,10 @@
-// Task 4.2 (FR16 to FR20, BR06, BR08, DEC28, section 6.3): the wizard's rules per step and its
+// Task 4.2 (FR16 to FR20, BR06, BR08, DEC96, section 6.3): the wizard's rules per step and its
 // payload (apps/web/components/sell/wizard.ts), and the restored uploads (followUpload, TC33).
 import { describe, expect, it } from "vitest";
 import type { ApiClient, ApiResult } from "../../apps/web/lib/client/api.ts";
 import { followUpload, type UploadState } from "../../apps/web/lib/client/upload.ts";
+import { SELL_STEPS } from "@souq/domain";
 import {
-  AGREEMENT,
   buildPayload,
   controlIdOf,
   EMPTY_FIELDS,
@@ -15,7 +15,6 @@ import {
 
 const catalog: SellCatalog = {
   categories: [{ id: "cat-1", label: "الكتب والدراسة" }],
-  points: [{ id: "point-1", kind: "campus", label: "نقطة لقاء تجريبية 1" }],
 };
 
 const ready = [
@@ -31,7 +30,6 @@ const fields = {
   condition: "good",
   priceText: "٣٥٠",
   negotiable: true,
-  place: AGREEMENT,
 };
 
 describe("FR16: each step checks its own fields before Next", () => {
@@ -72,33 +70,23 @@ describe("FR16: each step checks its own fields before Next", () => {
     });
   });
 
-  it("DEC28 step 4 takes «حسب الاتفاق» or an offered point, even with no point at all", () => {
+  it("DEC96 four steps: the place step is gone and the review (step 4) checks nothing more", () => {
+    expect(SELL_STEPS).toEqual([1, 2, 3, 4]);
     expect(stepErrors(4, fields, ready, catalog)).toEqual({});
-    expect(stepErrors(4, { ...fields, place: "point-1" }, ready, catalog)).toEqual({});
-    expect(stepErrors(4, { ...fields, place: "" }, ready, catalog).location_id).toBe(
-      "اختر مكاناً أو «حسب الاتفاق».",
-    );
-    // Owner note 1 on task 4.2: no suggested places yet (G02).
-    expect(stepErrors(4, fields, ready, { ...catalog, points: [] })).toEqual({});
-    expect(
-      stepErrors(4, { ...fields, place: "point-1" }, ready, { ...catalog, points: [] }),
-    ).toHaveProperty("location_id");
   });
 });
 
 describe("the payload is the contract's ListingInput", () => {
-  it("FR19 DEC28 the text is normalized, the price in halalas, «حسب الاتفاق» is null", () => {
+  it("FR19 DEC96 the text is normalized, the price in halalas, no place", () => {
     expect(buildPayload(fields, ready)).toEqual({
       title: "مكتب خشبي",
       description: "مكتب بحالة جيدة\nمع درج",
       category_id: "cat-1",
       condition: "good",
-      location_id: null,
       price_minor: 35_000,
       is_negotiable: true,
       media_ids: ["m1", "m2"],
     });
-    expect(buildPayload({ ...fields, place: "point-1" }, ready)?.location_id).toBe("point-1");
     expect(buildPayload({ ...fields, priceText: "0" }, ready)?.is_negotiable).toBe(false);
     expect(buildPayload(fields, [{ phase: "uploading", uploadId: null }])).toBeNull();
   });
@@ -109,13 +97,11 @@ describe("section 6.3: the server's field errors in the wizard's words", () => {
     expect(fieldErrorText("category_id", "unavailable")).toBe(
       "هذه الفئة لم تعد متاحة. اختر غيرها.",
     );
-    expect(fieldErrorText("location_id", "unavailable")).toContain("حسب الاتفاق");
     expect(fieldErrorText("price_minor", "too_big")).toBe("السعر 50,000 ريال على الأكثر.");
     expect(fieldErrorText("media_ids", "too_big")).toBe("10 صور على الأكثر.");
     expect(fieldErrorText("condition", "invalid_value")).toBe("اختر حالة الغرض.");
     expect(fieldErrorText("title", "made_up")).toBe("راجع هذا الحقل.");
-    expect(controlIdOf("condition", "new_boxed", AGREEMENT)).toBe("sell-condition-new_boxed");
-    expect(controlIdOf("location_id", "new_boxed", AGREEMENT)).toBe("sell-place-agreement");
+    expect(controlIdOf("condition", "new_boxed")).toBe("sell-condition-new_boxed");
   });
 });
 

@@ -27,12 +27,6 @@ export const STORED_ENUMS: readonly StoredEnum[] = [
     values: enums.OfferReferenceKind,
     contract: ["Offer", "properties", "reference_kind"],
   },
-  { db: "meetup_status", values: enums.MeetupStatus, contract: ["MeetupStatus"] },
-  {
-    db: "meetup_cancel_reason",
-    values: enums.MeetupCancelReason,
-    contract: ["MeetupCancelReason"],
-  },
   { db: "message_type", values: enums.MessageType, contract: ["MessageType"] },
   { db: "deal_status", values: enums.DealStatus, contract: ["DealStatus"] },
   { db: "deal_cancel_reason", values: enums.DealCancelReason, contract: ["DealCancelReason"] },
@@ -56,7 +50,6 @@ export const STORED_ENUMS: readonly StoredEnum[] = [
     values: enums.MediaRejectionReason,
     contract: ["MediaRejectionReason"],
   },
-  { db: "meeting_point_kind", values: enums.MeetingPointKind, contract: ["MeetingPointKind"] },
   {
     db: "student_verification_status",
     values: enums.StudentVerificationStatus,

@@ -292,9 +292,6 @@ export async function seedReviewListings(
       { url: stack.apiUrl, secretKey: stack.secretKey },
       new AbortController().signal,
     );
-    const points = await db.query<{ id: string }>(
-      "select id::text as id from public.meeting_point where is_active order by kind, display_order, id",
-    );
     const categories = await db.query<{ id: string; key: Category }>(
       "select id::text as id, key::text as key from public.category",
     );
@@ -326,8 +323,6 @@ export async function seedReviewListings(
           );
         }
       }
-      const location =
-        index % 2 === 0 ? (points.rows[index % Math.max(points.rows.length, 1)]?.id ?? null) : null;
       await db.query("begin");
       try {
         await db.query(
@@ -362,15 +357,14 @@ export async function seedReviewListings(
         }
         const listing = await db.query<{ id: string }>(
           `insert into public.listing
-             (seller_id, category_id, location_id, title, description, condition, price_minor,
+             (seller_id, category_id, title, description, condition, price_minor,
               is_negotiable, created_at, updated_at)
-           values ($1, $2, $3, $4, $5, $6, $7, $8,
-                   app.app_now() - make_interval(hours => $9), app.app_now() - make_interval(hours => $9))
+           values ($1, $2, $3, $4, $5, $6, $7,
+                   app.app_now() - make_interval(hours => $8), app.app_now() - make_interval(hours => $8))
            returning id::text as id`,
           [
             sellerId,
             categoryId.get(item.category),
-            location,
             item.title,
             `${DESCRIPTION_LEAD}\n${item.detail}`,
             item.condition,
@@ -492,24 +486,18 @@ export async function seedReviewWanted(
     );
     const memberId = existing.rows[0]?.id;
     if (memberId === undefined || existing.rows[0]?.wanted !== "0") return 0;
-    const points = await db.query<{ id: string }>(
-      "select id::text as id from public.meeting_point where is_active order by kind, display_order, id",
-    );
     for (const [index, item] of REVIEW_WANTED.entries()) {
       await db.query(
         `insert into public.wanted_request
-           (requester_id, category_id, location_id, title, description, budget_minor, urgent,
+           (requester_id, category_id, title, description, budget_minor, urgent,
             expires_at, created_at, updated_at)
-         select $1, c.id, $3, $4, $5, $6, $7, t.at + interval '60 days', t.at, t.at
+         select $1, c.id, $3, $4, $5, $6, t.at + interval '60 days', t.at, t.at
            from public.category c,
-                (select app.app_now() - make_interval(hours => $8) as at) t
+                (select app.app_now() - make_interval(hours => $7) as at) t
           where c.key = $2::public.category_key`,
         [
           memberId,
           item.category,
-          index % 3 === 0
-            ? (points.rows[index % Math.max(points.rows.length, 1)]?.id ?? null)
-            : null,
           item.title,
           `طلب تجريبي للمراجعة المحلية، لا يمثّل حاجة حقيقية.\n${item.detail}`,
           item.budgetMinor,

@@ -29,7 +29,6 @@ describe("conversationCapabilities (owner item c)", () => {
     expect(conversationCapabilities(listingBuyer)).toEqual({
       can_message: true,
       can_offer: true,
-      can_propose_meetup: true,
       can_create_deal: false,
       disabled_reasons: { deal: "not_seller" },
     });
@@ -39,7 +38,6 @@ describe("conversationCapabilities (owner item c)", () => {
     expect(conversationCapabilities({ ...listingBuyer, role: "seller" })).toEqual({
       can_message: true,
       can_offer: false,
-      can_propose_meetup: true,
       can_create_deal: true,
       disabled_reasons: { offer: "not_buyer" },
     });
@@ -66,17 +64,15 @@ describe("conversationCapabilities (owner item c)", () => {
     );
   });
 
-  it("DEC11 a closed context keeps the text open and stops offers, meetups and the deal", () => {
+  it("DEC11 a closed context keeps the text open and stops offers and the deal", () => {
     expect(
       conversationCapabilities({ ...listingBuyer, role: "seller", contextOpen: false }),
     ).toEqual({
       can_message: true,
       can_offer: false,
-      can_propose_meetup: false,
       can_create_deal: false,
       disabled_reasons: {
         offer: "context_closed",
-        meetup: "context_closed",
         deal: "context_closed",
       },
     });
@@ -86,12 +82,10 @@ describe("conversationCapabilities (owner item c)", () => {
     expect(conversationCapabilities({ ...listingBuyer, otherAvailable: false })).toEqual({
       can_message: false,
       can_offer: false,
-      can_propose_meetup: false,
       can_create_deal: false,
       disabled_reasons: {
         message: "party_unavailable",
         offer: "party_unavailable",
-        meetup: "party_unavailable",
         deal: "party_unavailable",
       },
     });
@@ -101,12 +95,10 @@ describe("conversationCapabilities (owner item c)", () => {
     expect(conversationCapabilities({ ...listingBuyer, blocked: true })).toEqual({
       can_message: false,
       can_offer: false,
-      can_propose_meetup: false,
       can_create_deal: false,
       disabled_reasons: {
         message: "blocked",
         offer: "blocked",
-        meetup: "blocked",
         deal: "blocked",
       },
     });

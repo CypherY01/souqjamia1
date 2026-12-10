@@ -146,7 +146,7 @@ describe("R11 Arabic search quality (DEC67, DEC84)", () => {
       for (const [query] of EXPECTED) {
         const result = await client.query<{ listing_id: string; match_tier: number }>(
           `select listing_id, match_tier
-             from app.market_listings($1, null, null, null, 'newest', null, null, null, 51)`,
+             from app.market_listings($1, null, null, 'newest', null, null, null, 51)`,
           [query],
         );
         const tier = (wanted: number) =>
@@ -171,7 +171,7 @@ describe("R11 Arabic search quality (DEC67, DEC84)", () => {
       const numbers = await onlyFixtures(client);
       const result = await client.query<{ listing_id: string; match_tier: number }>(
         `select listing_id, match_tier
-           from app.market_listings('لابتوب ديل', null, null, null, 'price_asc', null, null, null, 51)`,
+           from app.market_listings('لابتوب ديل', null, null, 'price_asc', null, null, null, 51)`,
       );
       expect(result.rows.map((row) => row.match_tier)).toEqual([1, 2, 2, 2]);
       expect(numbers.get(result.rows[0]?.listing_id ?? "")).toBe(2);
@@ -270,7 +270,7 @@ describe("R11 Arabic search quality of wanted requests (DEC67, DEC84, DEC87)", (
       for (const [query] of WANTED_EXPECTED) {
         const result = await client.query<{ wanted_id: string; match_tier: number }>(
           `select wanted_id, match_tier
-             from app.wanted_list($1, null, null, null, null, null, null, 51)`,
+             from app.wanted_list($1, null, null, null, null, null, 51)`,
           [query],
         );
         const tier = (wanted: number) =>

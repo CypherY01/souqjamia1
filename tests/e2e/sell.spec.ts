@@ -1,6 +1,6 @@
 // Task 4.2 (plan/task-4.2.md): the publication wizard (/sell) with real uploads to the local
 // Storage, the real API034 and the worker of playwright.config.ts. FR16 to FR22, FR60, TC07,
-// TC09, TC24, TC33, TC64, TC68, TC82, section 6.3, owner note 1 (no meeting points).
+// TC09, TC24, TC33, TC64, TC68, TC82, section 6.3. DEC96: four steps, no meeting place.
 // Item 1 of the owner's decisions: the layout and axe of every step at the three widths; the
 // functional flows at 360 only (the rules themselves are tested in integration).
 import AxeBuilder from "@axe-core/playwright";
@@ -86,7 +86,7 @@ async function fillDetails(page: Page, title = "مكتب دراسة خشبي"): 
     .fill("مكتب بحالة جيدة مع درج واحد.\nالمقاس 120 في 60.");
 }
 
-/** From step 1 with one ready image to the review step, «حسب الاتفاق». */
+/** From step 1 with one ready image to the review step (DEC96: no place step). */
 async function toReview(page: Page, title?: string): Promise<void> {
   await next(page);
   await expectStep(page, "المواصفات");
@@ -94,9 +94,6 @@ async function toReview(page: Page, title?: string): Promise<void> {
   await next(page);
   await expectStep(page, "السعر");
   await page.getByLabel("السعر بالريال").fill("٣٥٠");
-  await next(page);
-  await expectStep(page, "مكان اللقاء");
-  await page.getByRole("radio", { name: /حسب الاتفاق/ }).check();
   await next(page);
   await expectStep(page, "المراجعة والنشر");
 }
@@ -119,7 +116,7 @@ test("TC24 TC68 FR16 every step is right to left, without horizontal scrolling o
   baseURL,
 }) => {
   const { userId } = await openWizard(page, playwright, baseURL, "sell-layout");
-  await expect(page.getByText("الخطوة 1 من 5")).toBeVisible();
+  await expect(page.getByText("الخطوة 1 من 4")).toBeVisible();
   await rtlAndAxe(page);
   await addImage(page);
   await rtlAndAxe(page);
@@ -147,14 +144,6 @@ test("TC24 TC68 FR16 every step is right to left, without horizontal scrolling o
   await rtlAndAxe(page);
   await page.getByLabel("السعر بالريال").fill("٣٥٠");
   await page.getByLabel("السعر قابل للتفاوض").check();
-  await next(page);
-
-  await expectStep(page, "مكان اللقاء");
-  await expect(
-    page.getByText("التقيا في مكان عام، ولا تكتب عنوان سكنك أو رقم غرفتك."),
-  ).toBeVisible();
-  await rtlAndAxe(page);
-  await page.getByRole("radio", { name: /حسب الاتفاق/ }).check();
   await next(page);
 
   await expectStep(page, "المراجعة والنشر");
@@ -216,8 +205,8 @@ test.describe("at one width", () => {
     await page.goBack();
     await expectStep(page, "المراجعة والنشر");
     await page.getByRole("button", { name: "السابق" }).click();
-    await expectStep(page, "مكان اللقاء");
-    await expect(page.getByRole("radio", { name: /حسب الاتفاق/ })).toBeChecked();
+    await expectStep(page, "السعر");
+    await expect(page.getByLabel("السعر بالريال")).toHaveValue("٣٥٠");
     await next(page);
     await page.getByRole("button", { name: "انشر الإعلان" }).dblclick();
     await published(page);
@@ -380,9 +369,9 @@ test.describe("at one width", () => {
   });
 });
 
-// These two change the meeting points every page reads, so they run one after the other.
-test.describe("at one width, the meeting points", () => {
-  test.describe.configure({ mode: "serial" });
+// DEC96: the meeting points are gone, so the server's field error is answered by a route stub (no
+// shared reference row changes while other tests run in parallel).
+test.describe("at one width, a server field error", () => {
   test.beforeEach(() => {
     test.skip(test.info().project.name !== ONE_WIDTH, "the flows run at 360 only (item 1)");
   });
@@ -392,65 +381,25 @@ test.describe("at one width, the meeting points", () => {
     playwright,
     baseURL,
   }) => {
-    await openWizard(page, playwright, baseURL, "sell-error");
+    const { userId } = await openWizard(page, playwright, baseURL, "sell-error");
     await addImage(page);
-    await next(page);
-    await fillDetails(page);
-    await next(page);
-    await page.getByLabel("السعر بالريال").fill("120");
-    await next(page);
-    await page.getByRole("radio", { name: /نقطة لقاء تجريبية 1/ }).check();
-    await next(page);
-    await expectStep(page, "المراجعة والنشر");
-    await expect(page.getByText("نقطة لقاء تجريبية 1")).toBeVisible();
-    await sql("update public.meeting_point set is_active = false where key = 'test_point_1'");
-    try {
-      await page.getByRole("button", { name: "انشر الإعلان" }).click();
-      await expectStep(page, "مكان اللقاء");
-      await expect(
-        page.getByText("هذا المكان لم يعد متاحاً. اختر غيره أو «حسب الاتفاق»."),
-      ).toBeVisible();
-      await expect(page.getByRole("radio", { name: /حسب الاتفاق/ })).toBeFocused();
-    } finally {
-      await sql("update public.meeting_point set is_active = true where key = 'test_point_1'");
-    }
-  });
-
-  test("owner note 1: with no suggested place, «حسب الاتفاق» alone, no error, and the listing publishes", async ({
-    page,
-    playwright,
-    baseURL,
-  }) => {
-    const active = await sql<{ id: string }>(
-      "update public.meeting_point set is_active = false where is_active returning id::text as id",
-    );
-    try {
-      const { userId } = await openWizard(page, playwright, baseURL, "sell-no-points");
-      await addImage(page);
-      await next(page);
-      await fillDetails(page);
-      await next(page);
-      await page.getByLabel("السعر بالريال").fill("0");
-      await next(page);
-      await expectStep(page, "مكان اللقاء");
-      await expect(
-        page.getByText(
-          "لا توجد أماكن مقترحة بعد. اختر «حسب الاتفاق»، واتفقا على المكان في المحادثة.",
-        ),
-      ).toBeVisible();
-      await expect(page.getByRole("radio")).toHaveCount(1);
-      await expect(page.getByText("اختر مكاناً أو «حسب الاتفاق».")).toHaveCount(0);
-      await rtlAndAxe(page);
-      await page.getByRole("radio", { name: /حسب الاتفاق/ }).check();
-      await next(page);
-      await expect(page.getByText("مجاني", { exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "انشر الإعلان" }).click();
-      await published(page);
-      expect(await listingsOf(userId)).toBe(1);
-    } finally {
-      await sql("update public.meeting_point set is_active = true where id = any($1::uuid[])", [
-        active.map((row) => row.id),
-      ]);
-    }
+    await toReview(page);
+    await page.route("**/api/listings", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      return route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({
+          code: "VALIDATION_FAILED",
+          field_errors: [{ field: "category_id", code: "unavailable" }],
+          trace_id: "00000000000000000000000000000000",
+        }),
+      });
+    });
+    await page.getByRole("button", { name: "انشر الإعلان" }).click();
+    await expectStep(page, "المواصفات");
+    await expect(page.getByText("هذه الفئة لم تعد متاحة. اختر غيرها.")).toBeVisible();
+    await expect(page.getByLabel("الفئة", { exact: true })).toBeFocused();
+    expect(await listingsOf(userId)).toBe(0);
   });
 });

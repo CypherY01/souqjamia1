@@ -140,6 +140,7 @@ describe("FR25: the filters of /wanted and API042", () => {
       new URLSearchParams({
         q: " لابتوب ",
         category: "electronics",
+        // DEC96: the meeting-point filter is gone; an old link with it is still read.
         location: "0B3B2D00-0000-4000-8000-000000000001",
         urgent: "true",
       }),
@@ -149,7 +150,6 @@ describe("FR25: the filters of /wanted and API042", () => {
       filters: {
         q: "لابتوب",
         category: "electronics",
-        location: "0b3b2d00-0000-4000-8000-000000000001",
         urgent: true,
       },
     });
@@ -158,7 +158,6 @@ describe("FR25: the filters of /wanted and API042", () => {
         new URLSearchParams({
           q: "لابتوب",
           category: "electronics",
-          location: "0b3b2d00-0000-4000-8000-000000000001",
           urgent: "true",
         }).toString(),
       );
@@ -167,13 +166,10 @@ describe("FR25: the filters of /wanted and API042", () => {
       ok: true,
       filters: { urgent: false },
     });
-    expect(
-      parseWantedParams(new URLSearchParams({ category: "x", location: "y", urgent: "yes" })),
-    ).toEqual({
+    expect(parseWantedParams(new URLSearchParams({ category: "x", urgent: "yes" }))).toEqual({
       ok: false,
       errors: [
         { field: "category", code: "invalid_value" },
-        { field: "location", code: "invalid_format" },
         { field: "urgent", code: "invalid_value" },
       ],
     });

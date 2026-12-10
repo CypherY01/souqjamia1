@@ -62,7 +62,6 @@ export async function listingInput(
     description: "مكتب بحالة جيدة مع درج واحد.\nالمقاس 120 في 60.",
     category_id: await categoryId(),
     condition: "good",
-    location_id: null,
     price_minor: 35_000,
     is_negotiable: true,
     media_ids: [...mediaIds],

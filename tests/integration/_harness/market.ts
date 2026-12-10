@@ -38,7 +38,6 @@ export interface FixtureListing {
   condition?: "new_boxed" | "like_new" | "good" | "fair" | "used";
   priceMinor?: number;
   negotiable?: boolean;
-  locationId?: string | null;
   status?: "active" | "sold" | "archived";
   hidden?: boolean;
   createdAt?: Date;
@@ -56,21 +55,20 @@ export async function fixtureListing(sellerId: string, item: FixtureListing): Pr
     const created = item.createdAt ?? new Date();
     await client.query(
       `insert into public.listing
-         (id, seller_id, category_id, location_id, title, description, condition, price_minor,
+         (id, seller_id, category_id, title, description, condition, price_minor,
           is_negotiable, status, sold_at, previous_status, archive_reason, archived_at,
           moderation_hidden_at, created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::public.listing_status,
-               case when $10::public.listing_status = 'sold' then $11::timestamptz end,
-               case when $10::public.listing_status = 'archived' then 'active'::public.listing_status end,
-               case when $10::public.listing_status = 'archived' then 'owner'::public.archive_reason end,
-               case when $10::public.listing_status = 'archived' then $11::timestamptz end,
-               case when $12::boolean then $11::timestamptz end,
-               $11::timestamptz, $11::timestamptz)`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::public.listing_status,
+               case when $9::public.listing_status = 'sold' then $10::timestamptz end,
+               case when $9::public.listing_status = 'archived' then 'active'::public.listing_status end,
+               case when $9::public.listing_status = 'archived' then 'owner'::public.archive_reason end,
+               case when $9::public.listing_status = 'archived' then $10::timestamptz end,
+               case when $11::boolean then $10::timestamptz end,
+               $10::timestamptz, $10::timestamptz)`,
       [
         id,
         sellerId,
         await categoryId(item.category ?? "books_study"),
-        item.locationId ?? null,
         item.title,
         item.description ?? "وصف تجريبي لإعلان اختبار السوق.",
         item.condition ?? "good",
@@ -144,7 +142,7 @@ export function readContext(
 }
 
 export function filtersOf(overrides: Partial<MarketFilters> = {}): MarketFilters {
-  return { q: null, category: null, condition: null, location: null, sort: "newest", ...overrides };
+  return { q: null, category: null, condition: null, sort: "newest", ...overrides };
 }
 
 /** Every page of a search, following the cursor: the ids in order and the page sizes. */
@@ -172,15 +170,4 @@ export function publicListing(
   claims: Readonly<Record<string, unknown>> | null = null,
 ) {
   return readPublicListing(readContext(db, claims), id);
-}
-
-/** An active seed meeting point (task 2.3); tests deactivate seed rows, never add any. */
-export async function activeMeetingPoint(): Promise<string> {
-  const result = await dbPool().query<{ id: string }>(
-    "select id::text as id from public.meeting_point where is_active order by display_order, id limit 1",
-  );
-  const id = result.rows[0]?.id;
-  if (id === undefined)
-    throw new Error("no active seed meeting point (packages/db/supabase/seed.sql)");
-  return id;
 }

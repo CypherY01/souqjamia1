@@ -17,7 +17,7 @@ interface Party {
   email: string;
 }
 
-const NEUTRAL = "لا يمكن إرسال رسائل أو عروض أو مقترحات لقاء في هذه المحادثة.";
+const NEUTRAL = "لا يمكن إرسال رسائل أو عروض في هذه المحادثة.";
 
 async function party(
   playwright: Playwright,
@@ -140,7 +140,7 @@ test("FR63 TC49 DEC95 the blocked member sees the neutral line only, then the bl
   await page.goto("/account/blocks");
   await page.getByRole("button", { name: "رفع الحظر" }).click();
   const dialog = page.getByRole("dialog", { name: "رفع الحظر عن هذا العضو؟" });
-  await expect(dialog).toContainText("رفع الحظر لا يعيد العروض أو اللقاءات التي أُلغيت.");
+  await expect(dialog).toContainText("رفع الحظر لا يعيد العروض التي أُلغيت.");
   await dialog.getByRole("button", { name: "ارفع الحظر" }).click();
   await expect(page.getByText("رُفع الحظر.")).toBeVisible();
   await expect(page.getByText("لم تحظر أحداً.")).toBeVisible();

@@ -125,7 +125,6 @@ describe("API015 and app.me(): the private account fields (DEC58, DEC77)", () =>
       preferences: {
         email_groups: {
           offers: false,
-          meetups: false,
           deals: false,
           reviews: false,
           reports: false,

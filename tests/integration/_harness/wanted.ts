@@ -103,7 +103,7 @@ export async function myWanted(
 }
 
 export function wantedFilters(overrides: Partial<WantedFilters> = {}): WantedFilters {
-  return { q: null, category: null, location: null, urgent: null, ...overrides };
+  return { q: null, category: null, urgent: null, ...overrides };
 }
 
 export function searchWantedAs(

@@ -77,11 +77,6 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.active_categories(): a member gets the same public rows as a guest",
     guest: "DEC77 app.active_categories(): a guest reads the active categories only",
   },
-  "app.active_meeting_points()": {
-    reads: "API030: the active suggested meeting points, public (task 4.2, DEC28)",
-    thirdParty: "DEC77 app.active_meeting_points(): a member gets the same public rows as a guest",
-    guest: "DEC77 app.active_meeting_points(): a guest reads the active meeting points only",
-  },
   "app.owner_listing(uuid)": {
     reads: "API034: the session member's own listing (OwnerListing, task 4.2)",
     thirdParty:
@@ -99,13 +94,12 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.my_listings(): another member's session reads only its own listings",
     guest: "DEC77 app.my_listings(): a guest is UNAUTHENTICATED",
   },
-  "app.market_listings(text, category_key, item_condition, uuid, text, smallint, text, uuid, integer)":
-    {
-      reads:
-        "API031: public market cards (active, not hidden, visible seller), with the DEC84 match tier (task 4.3)",
-      thirdParty: "DEC77 app.market_listings(): a member gets the same public cards as a guest",
-      guest: "DEC77 app.market_listings(): a guest reads public cards only",
-    },
+  "app.market_listings(text, category_key, item_condition, text, smallint, text, uuid, integer)": {
+    reads:
+      "API031: public market cards (active, not hidden, visible seller), with the DEC84 match tier (task 4.3)",
+    thirdParty: "DEC77 app.market_listings(): a member gets the same public cards as a guest",
+    guest: "DEC77 app.market_listings(): a guest reads public cards only",
+  },
   "app.public_listing(uuid)": {
     reads:
       "API032: a public listing, its seller's public fields and the reader's capabilities (task 4.3)",
@@ -131,7 +125,7 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.favorite_flags(): another member's session reads only its own saves",
     guest: "DEC77 app.favorite_flags(): a guest reads no row",
   },
-  "app.wanted_list(text, category_key, uuid, boolean, smallint, text, uuid, integer)": {
+  "app.wanted_list(text, category_key, boolean, smallint, text, uuid, integer)": {
     reads:
       "API042: public wanted cards (active now, not hidden, visible requester), with the DEC87 match tier (task 4.6)",
     thirdParty: "DEC77 app.wanted_list(): a member gets the same public cards as a guest",
@@ -260,18 +254,6 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     reads: "API113: the member's sent or received offers (task 5.5)",
     thirdParty: "DEC77 app.my_offers(): a third party reads only their own offers",
     guest: "DEC77 app.my_offers(): a guest is UNAUTHENTICATED",
-  },
-  "app.conversation_meetups(uuid, uuid[])": {
-    reads:
-      "API054: the meetup cards of a conversation's messages for one of its parties (task 5.6)",
-    thirdParty:
-      "DEC77 app.conversation_meetups(): a third party reads no meetup of another pair's conversation",
-    guest: "DEC77 app.conversation_meetups(): a guest is UNAUTHENTICATED",
-  },
-  "app.meetup_detail(uuid)": {
-    reads: "API060: one meetup of a conversation of the reader (task 5.6)",
-    thirdParty: "DEC77 app.meetup_detail(): a third party reads no meetup of another pair",
-    guest: "DEC77 app.meetup_detail(): a guest is UNAUTHENTICATED",
   },
   "app.my_blocks(text, uuid, integer)": {
     reads:

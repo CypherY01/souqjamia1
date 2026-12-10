@@ -120,6 +120,13 @@ test("FR29 «تواصل» on a listing opens the conversation, and again the sam
   await expect(article.getByText(title)).toBeVisible();
   await expect(article.getByText("بائع التواصل")).toBeVisible();
   await expect(page.getByText(/الدفع والتسليم يتمان بينكما خارج الموقع/)).toBeVisible();
+  // DEC96: the conversation page's one safety line, and no meetup control.
+  await expect(
+    page.getByText("للسلامة: قابِل في مكان عام ولا تحوّل مبلغاً قبل أن ترى الغرض.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /لقاء/ })).toHaveCount(0);
 
   await page.goto("/messages");
   await page.getByRole("link", { name: new RegExp(title) }).click();

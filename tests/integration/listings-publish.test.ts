@@ -4,7 +4,7 @@
 // listing-public-copies.test.ts, API030 in catalog.test.ts.
 // Needs `pnpm db:start` (with Storage) and applied migrations; run with `pnpm test:integration`.
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   LISTING_ACTIVE_MAX,
   LISTING_DESCRIPTION_MAX,
@@ -17,7 +17,6 @@ import {
   RL05_PER_HOUR,
 } from "@souq/domain";
 import type { Identity } from "../../apps/web/lib/auth/identity.ts";
-import { readOwnerListing } from "../../apps/web/lib/listings/owner.ts";
 import { closeDb, dbPool, rolledBack, scalar } from "./_harness/db.ts";
 import {
   categoryId,
@@ -105,7 +104,6 @@ describe("API034: a published listing, as its seller sees it", () => {
       price_minor: 35_000,
       is_negotiable: true,
       status: "active",
-      location: null,
       primary_image: null,
       seller_student_badge: false,
       moderation_hidden: false,
@@ -311,7 +309,6 @@ describe("TC08: the exact boundaries are accepted, overflow and extra precision 
       [{ price_minor: 0, is_negotiable: true }, "is_negotiable", "not_allowed"],
       [{ condition: "broken" }, "condition", "invalid_value"],
       [{ category_id: randomUUID() }, "category_id", "unavailable"],
-      [{ location_id: randomUUID() }, "location_id", "unavailable"],
       [{ media_ids: [image, image] }, "media_ids", "duplicate"],
     ];
     for (const [override, field, code] of cases) {
@@ -323,6 +320,10 @@ describe("TC08: the exact boundaries are accepted, overflow and extra precision 
       code: "BAD_REQUEST",
     });
     expect(await call(await listingInput([image], { price_minor: "350" }))).toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    // DEC96: no meeting point, so location_id is an unknown field like any other.
+    expect(await call(await listingInput([image], { location_id: null }))).toMatchObject({
       code: "BAD_REQUEST",
     });
     expect(await listingCount(member.id)).toBe("0");
@@ -610,76 +611,17 @@ describe("RL05: publications per hour and day, and active listings", () => {
   });
 });
 
-describe("DEC28: the meeting point is optional", () => {
-  it("DEC28 a suggested point is kept, an inactive one is unavailable", async () => {
-    const member = await newMember();
-    const [first] = await readyImages(db, member.identity, 1);
-    // A fixture of seed.sql, deactivated for this test only (the files run one at a time, and
-    // reference-data.test.ts checks that seed.sql's rows are the only ones).
-    const key = "test_point_1";
-    const point = await scalar<string>(
-      dbPool(),
-      "select id::text from public.meeting_point where key = $1",
-      [key],
-    );
-    const label = await scalar<string>(
-      dbPool(),
-      "select label_ar from public.meeting_point where id = $1",
-      [point],
-    );
-    try {
-      const { listing } = await publish(
-        db,
-        member.identity,
-        await listingInput([first ?? ""], { location_id: point }),
-      );
-      expect(listing.location).toMatchObject({ id: point, key, kind: "campus" });
-      await dbPool().query("update public.meeting_point set is_active = false where id = $1", [
-        point,
-      ]);
-      const refused = await publishOutcome(
-        db,
-        member.identity,
-        await listingInput([spare], { location_id: point }),
-      );
-      expect(refused.fieldErrors).toEqual([{ field: "location_id", code: "unavailable" }]);
-      // TC80: the listing that used it keeps its label.
-      const kept = await db.withActor(member.identity.claims, trace(), (tx) =>
-        readOwnerListing(tx, listing.id, inject("stack").apiUrl),
-      );
-      expect(kept?.location?.label_ar).toBe(label);
-    } finally {
-      await dbPool().query("update public.meeting_point set is_active = true where id = $1", [
-        point,
-      ]);
-    }
-  });
-
-  it("owner note 1 on task 4.2: with no active meeting point, «حسب الاتفاق» publishes", async () => {
+describe("DEC96: no meeting point", () => {
+  it("DEC96 a listing with location_id is refused before the database", async () => {
     const member = await newMember();
     const image = await readyImage(db, member.identity);
-    const active = await dbPool().query<{ id: string }>(
-      "update public.meeting_point set is_active = false where is_active returning id",
+    const refused = await publishOutcome(
+      db,
+      member.identity,
+      await listingInput([image], { location_id: null }),
     );
-    try {
-      const points = await db.withActor(
-        null,
-        trace(),
-        async (tx) => (await tx.query("select id from app.active_meeting_points()")).rows,
-      );
-      expect(points).toEqual([]);
-      const { listing } = await publish(
-        db,
-        member.identity,
-        await listingInput([image], { location_id: null }),
-      );
-      expect(listing.location).toBeNull();
-    } finally {
-      await dbPool().query(
-        "update public.meeting_point set is_active = true where id = any($1::uuid[])",
-        [active.rows.map((row) => row.id)],
-      );
-    }
+    expect(refused.status).toBe(400);
+    expect(await listingCount(member.id)).toBe("0");
   });
 });
 

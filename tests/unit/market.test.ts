@@ -13,13 +13,11 @@ import {
 import { formatMonth } from "@souq/i18n";
 import { SafeText } from "../../apps/web/components/text/SafeText.tsx";
 
-const POINT = "0f2b6c1e-8d3a-4b5c-9e7f-112233445566";
-
 describe("FR07 to FR12: the market URL", () => {
   it("no parameter is the default view: every filter empty, newest first (FR12)", () => {
     expect(parseMarketParams(new URLSearchParams())).toEqual({
       ok: true,
-      filters: { q: null, category: null, condition: null, location: null, sort: "newest" },
+      filters: { q: null, category: null, condition: null, sort: "newest" },
     });
   });
 
@@ -28,7 +26,8 @@ describe("FR07 to FR12: the market URL", () => {
       q: "  طاولة  دراسة ",
       category: "room_furniture",
       condition: "good",
-      location: POINT.toUpperCase(),
+      // DEC96: the meeting-point filter is gone; an old link with it still opens the market.
+      location: "0f2b6c1e-8d3a-4b5c-9e7f-112233445566",
       sort: "price_desc",
     });
     expect(parseMarketParams(params)).toEqual({
@@ -37,7 +36,6 @@ describe("FR07 to FR12: the market URL", () => {
         q: "طاولة  دراسة",
         category: "room_furniture",
         condition: "good",
-        location: POINT,
         sort: "price_desc",
       },
     });
@@ -49,7 +47,7 @@ describe("FR07 to FR12: the market URL", () => {
     );
     expect(parsed).toEqual({
       ok: true,
-      filters: { q: null, category: null, condition: null, location: null, sort: "newest" },
+      filters: { q: null, category: null, condition: null, sort: "newest" },
     });
   });
 
@@ -60,7 +58,6 @@ describe("FR07 to FR12: the market URL", () => {
           q: "ب".repeat(MARKET_QUERY_RAW_MAX + 1),
           category: "cars",
           condition: "broken",
-          location: "12",
           sort: "relevance",
         }),
       ),
@@ -70,7 +67,6 @@ describe("FR07 to FR12: the market URL", () => {
         { field: "q", code: "too_big" },
         { field: "category", code: "invalid_value" },
         { field: "condition", code: "invalid_value" },
-        { field: "location", code: "invalid_format" },
         { field: "sort", code: "invalid_value" },
       ],
     });
@@ -86,7 +82,6 @@ describe("FR07 to FR12: the market URL", () => {
       q: "لابتوب",
       category: null,
       condition: "like_new" as const,
-      location: null,
       sort: "newest" as const,
     };
     expect(marketSearchParams(filters).toString()).toBe(

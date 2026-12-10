@@ -34,7 +34,7 @@ function memoryStore(): DraftStore & { data: Map<string, string> } {
 
 function draft(overrides: Partial<SellDraft> = {}): SellDraft {
   return {
-    v: 1,
+    v: 2,
     owner: OWNER,
     step: 3,
     fields: {
@@ -44,7 +44,6 @@ function draft(overrides: Partial<SellDraft> = {}): SellDraft {
       condition: "good",
       priceText: "٣٥٠",
       negotiable: true,
-      place: "agreement",
     },
     images: [
       { mediaId: MEDIA, fileName: "desk.jpg" },

@@ -18,7 +18,7 @@ import type { Identity } from "../../apps/web/lib/auth/identity.ts";
 import type { OwnerWanted } from "../../apps/web/lib/wanted/manage.ts";
 import { closeDb, dbPool, scalar } from "./_harness/db.ts";
 import { resetRl05 } from "./_harness/listings.ts";
-import { activeMeetingPoint, uniqueWord } from "./_harness/market.ts";
+import { uniqueWord } from "./_harness/market.ts";
 import { limitedSession, memberIdentity } from "./_harness/sessions.ts";
 import { signUpMember } from "./_harness/users.ts";
 import {
@@ -253,36 +253,10 @@ describe("API045: publish a wanted request (FR26, UC08, DEC18, RL05)", () => {
     }
   });
 
-  it("FR26 an inactive category or meeting point is unavailable, a missing place is null", async () => {
-    const point = await activeMeetingPoint();
-    const placed = await publish(owner, { location_id: point });
-    expect(placed.location?.id).toBe(point);
-    const unplaced = await publish(owner, {});
-    expect(unplaced.location).toBeNull();
-    await dbPool().query("update public.meeting_point set is_active = false where id = $1", [
-      point,
-    ]);
-    try {
-      await resetRl05(owner.id);
-      const result = await createOutcome(
-        db,
-        owner.identity,
-        await wantedBody({ location_id: point }),
-      );
-      expect(result).toMatchObject({ status: 422, code: "VALIDATION_FAILED" });
-      expect(result.fieldErrors).toEqual([{ field: "location_id", code: "unavailable" }]);
-      // A stored one that is not changed stays (an edit of another field).
-      expect(
-        await editWantedOutcome(db, owner.identity, placed.id, {
-          urgent: true,
-          expected_version: placed.version,
-        }),
-      ).toMatchObject({ status: 200 });
-    } finally {
-      await dbPool().query("update public.meeting_point set is_active = true where id = $1", [
-        point,
-      ]);
-    }
+  it("DEC96 a request with location_id is refused: no meeting place any more", async () => {
+    await resetRl05(owner.id);
+    const result = await createOutcome(db, owner.identity, await wantedBody({ location_id: null }));
+    expect(result).toMatchObject({ status: 400, code: "BAD_REQUEST" });
   });
 
   it("RL05 the hour's counter is the listings' one, and 20 active requests is LIMIT_REACHED", async () => {
@@ -709,9 +683,8 @@ describe("API042 to API044: what the public and the requester read (FR25, FR27)"
     expect(await publicWanted(db, b)).toBeNull();
   });
 
-  it("FR25 filters intersect, pages follow the cursor, and a bad cursor or place is refused", async () => {
+  it("FR25 filters intersect, pages follow the cursor, and a bad cursor is refused", async () => {
     const word = uniqueWord();
-    const point = await activeMeetingPoint();
     const ids: string[] = [];
     for (let index = 0; index < 3; index += 1) {
       ids.unshift(
@@ -736,19 +709,6 @@ describe("API042 to API044: what the public and the requester read (FR25, FR27)"
     // No query: no match field.
     const all = await searchWantedAs(db, wantedFilters({ category: "books_study" }), null, null, 1);
     expect(all.cards[0]).not.toHaveProperty("match");
-    // An inactive meeting point is not a filter.
-    await dbPool().query("update public.meeting_point set is_active = false where id = $1", [
-      point,
-    ]);
-    try {
-      await expect(searchWantedAs(db, wantedFilters({ location: point }))).rejects.toMatchObject({
-        code: "BAD_REQUEST",
-      });
-    } finally {
-      await dbPool().query("update public.meeting_point set is_active = true where id = $1", [
-        point,
-      ]);
-    }
     await expect(myWanted(db, owner.identity, { status: "sold" })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
@@ -778,7 +738,6 @@ describe("API042 to API044: what the public and the requester read (FR25, FR27)"
         "created_at",
         "description",
         "id",
-        "location",
         "match",
         "requester_student_badge",
         "status",

@@ -30,7 +30,7 @@ const READABLE: Record<string, { anon: string[]; authenticated: string[] }> = {
   },
   notification_preference: {
     anon: [],
-    authenticated: ["deals", "meetups", "offers", "reports", "reviews", "user_id", "version"],
+    authenticated: ["deals", "offers", "reports", "reviews", "user_id", "version"],
   },
 };
 
@@ -444,7 +444,6 @@ function patchPreferences(identity: Identity | null, body: unknown): Promise<Out
 
 interface PreferenceRow {
   offers: boolean;
-  meetups: boolean;
   deals: boolean;
   reports: boolean;
   reviews: boolean;
@@ -453,7 +452,7 @@ interface PreferenceRow {
 
 async function preferencesOf(id: string): Promise<PreferenceRow> {
   const result = await dbPool().query<PreferenceRow>(
-    `select offers, meetups, deals, reports, reviews, version
+    `select offers, deals, reports, reviews, version
        from public.notification_preference where user_id = $1`,
     [id],
   );
@@ -468,7 +467,6 @@ describe("FR68, BR38, DEC49 and DEC65: API029", () => {
     const { identity } = await memberIdentity(member);
     expect(await preferencesOf(member.id)).toEqual({
       offers: false,
-      meetups: false,
       deals: false,
       reports: false,
       reviews: false,
@@ -483,7 +481,6 @@ describe("FR68, BR38, DEC49 and DEC65: API029", () => {
       data: {
         email_groups: {
           offers: true,
-          meetups: false,
           deals: false,
           reviews: false,
           reports: false,
@@ -563,11 +560,11 @@ describe("FR68, BR38, DEC49 and DEC65: API029", () => {
 describe("DEC49 and DEC65: email preferences", () => {
   it("a new member gets a row with the five optional groups off", async () => {
     const res = await rest(
-      `/notification_preference?select=offers,meetups,deals,reports,reviews,version&user_id=eq.${a.id}`,
+      `/notification_preference?select=offers,deals,reports,reviews,version&user_id=eq.${a.id}`,
       { token: a.accessToken },
     );
     expect(await res.json()).toEqual([
-      { offers: false, meetups: false, deals: false, reports: false, reviews: false, version: 1 },
+      { offers: false, deals: false, reports: false, reviews: false, version: 1 },
     ]);
     expect(
       await (

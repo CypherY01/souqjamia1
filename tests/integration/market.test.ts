@@ -30,7 +30,6 @@ import {
   runMediaPublish,
 } from "./_harness/listings.ts";
 import {
-  activeMeetingPoint,
   allPages,
   filtersOf,
   fixtureListing,
@@ -104,7 +103,7 @@ describe("task 4.3: the limits are the same in the database and @souq/domain", (
   it("app.market_listings() checks MARKET_QUERY_MAX, pages of MAX_LIMIT + 1 and MATCH_THRESHOLD", async () => {
     const result = await dbPool().query<{ source: string; config: string[] }>(
       `select prosrc as source, proconfig as config from pg_proc
-        where oid = 'app.market_listings(text, public.category_key, public.item_condition, uuid, text, smallint, text, uuid, integer)'::regprocedure`,
+        where oid = 'app.market_listings(text, public.category_key, public.item_condition, text, smallint, text, uuid, integer)'::regprocedure`,
     );
     const row = result.rows[0];
     expect(row?.source).toContain(`char_length(v_query) > ${String(MARKET_QUERY_MAX)}`);
@@ -116,10 +115,9 @@ describe("task 4.3: the limits are the same in the database and @souq/domain", (
 });
 
 describe("API031: filters, order and pages (FR06 to FR12, NFR14)", () => {
-  it("TC04 combined filters intersect: query, category, condition and meeting point", async () => {
+  it("TC04 combined filters intersect: query, category and condition (DEC96: no meeting point)", async () => {
     const word = uniqueWord();
-    const point = await activeMeetingPoint();
-    const base = { category: "electronics", condition: "good" as const, locationId: point };
+    const base = { category: "electronics", condition: "good" as const };
     const ago = (seconds: number) => new Date(Date.now() - seconds * 1000);
     const match = await fixtureListing(seller.id, {
       ...base,
@@ -138,16 +136,10 @@ describe("API031: filters, order and pages (FR06 to FR12, NFR14)", () => {
       title: `كتاب ${word}`,
       createdAt: ago(20),
     });
-    const byAgreement = await fixtureListing(seller.id, {
-      ...base,
-      locationId: null,
-      title: `حاسوب بلا نقطة ${word}`,
-      createdAt: ago(10),
-    });
 
     const page = await searchListings(
       readContext(db),
-      filtersOf({ q: word, category: "electronics", condition: "good", location: point }),
+      filtersOf({ q: word, category: "electronics", condition: "good" }),
       null,
       20,
     );
@@ -155,7 +147,6 @@ describe("API031: filters, order and pages (FR06 to FR12, NFR14)", () => {
     expect(page.cards[0]).toMatchObject({
       match: "exact",
       category: { key: "electronics" },
-      location: { id: point },
       status: "active",
       primary_image: null,
       seller_student_badge: false,
@@ -164,8 +155,7 @@ describe("API031: filters, order and pages (FR06 to FR12, NFR14)", () => {
 
     // Reset (FR12): only the query, so every one of them, newest first.
     const all = await searchListings(readContext(db), filtersOf({ q: word }), null, 20);
-    expect(all.cards.map((card) => card.id)).toEqual([byAgreement, book, used, match]);
-    expect(all.cards.find((card) => card.id === byAgreement)?.location).toBeNull();
+    expect(all.cards.map((card) => card.id)).toEqual([book, used, match]);
     expect(marketRequest(new URLSearchParams())).toEqual({
       filters: filtersOf(),
       cursor: null,
@@ -268,35 +258,14 @@ describe("API031: filters, order and pages (FR06 to FR12, NFR14)", () => {
 
   it("FR08 to FR11 every bad parameter at once, with its field code", () => {
     const error = thrown(() =>
-      marketRequest(
-        new URLSearchParams("category=nope&condition=broken&location=abc&sort=popular"),
-      ),
+      marketRequest(new URLSearchParams("category=nope&condition=broken&sort=popular")),
     );
     expect(error?.code).toBe("BAD_REQUEST");
     expect(error?.fieldErrors).toEqual([
       { field: "category", code: "invalid_value" },
       { field: "condition", code: "invalid_value" },
-      { field: "location", code: "invalid_format" },
       { field: "sort", code: "invalid_value" },
     ]);
-  });
-
-  it("FR10 an inactive meeting point is BAD_REQUEST with location unavailable", async () => {
-    const point = await activeMeetingPoint();
-    await dbPool().query("update public.meeting_point set is_active = false where id = $1", [
-      point,
-    ]);
-    try {
-      const error = await failure(
-        searchListings(readContext(db), filtersOf({ location: point }), null, 1),
-      );
-      expect(error?.code).toBe("BAD_REQUEST");
-      expect(error?.fieldErrors).toEqual([{ field: "location", code: "unavailable" }]);
-    } finally {
-      await dbPool().query("update public.meeting_point set is_active = true where id = $1", [
-        point,
-      ]);
-    }
   });
 });
 
@@ -551,7 +520,7 @@ describe("DEC77: the public read functions of task 4.3", () => {
   }
 
   const CARDS =
-    "select listing_id, title, match_tier from app.market_listings($1, null, null, null, 'newest', null, null, null, 20)";
+    "select listing_id, title, match_tier from app.market_listings($1, null, null, 'newest', null, null, null, 20)";
 
   it("DEC77 app.market_listings(): a member gets the same public cards as a guest", async () => {
     const word = uniqueWord();

@@ -23,7 +23,6 @@ const CATEGORY_LABELS: Record<string, [string, string]> = {
 const READABLE: Record<string, string[]> = {
   category: ["display_order", "id", "is_active", "key", "label_ar", "label_en"],
   college: ["display_order", "id", "is_active", "key", "label_ar", "label_en"],
-  meeting_point: ["display_order", "id", "is_active", "key", "kind", "label_ar", "label_en"],
 };
 
 describe("BR03: the seven stable categories", () => {
@@ -109,14 +108,11 @@ describe("item 2: duplicate labels are detected after DEC67 normalization", () =
     ["teh marbuta", "college", "كليه تجريبيه 1", null],
     ["a shadda", "college", "كلية تجريبيّة 1", null],
     ["Latin case in label_en", "college", "x", "TEST COLLEGE 1"],
-    ["teh marbuta in a meeting point", "meeting_point", "نقطه لقاء تجريبيه 3", null],
-  ])("refuses a label that differs only by %s", async (_name, table, labelAr, labelEn) => {
+  ])("refuses a label that differs only by %s", async (_name, _table, labelAr, labelEn) => {
     const error = await rolledBack((client) =>
       dbError(
         client,
-        table === "college"
-          ? "insert into public.college (key, label_ar, label_en) values ('dup_check', $1, $2)"
-          : "insert into public.meeting_point (key, kind, label_ar, label_en) values ('dup_check', 'city', $1, $2)",
+        "insert into public.college (key, label_ar, label_en) values ('dup_check', $1, $2)",
         [labelAr, labelEn],
       ),
     );
@@ -192,7 +188,6 @@ describe("item 3: who reads what", () => {
       for (const [path, body] of [
         ["/category", { key: "other", label_ar: "x" }],
         ["/college", { key: "x_college", label_ar: "كلية" }],
-        ["/meeting_point", { key: "x_point", kind: "city", label_ar: "نقطة" }],
       ] as const) {
         const write = await rest(path, { method: "POST", token, body });
         expect(write.status, path).toBeGreaterThanOrEqual(400);
@@ -209,22 +204,18 @@ describe("item 3: who reads what", () => {
 });
 
 describe("item 5: seed.sql holds marked fixtures only", () => {
-  it("every college and meeting point is a test fixture, two per meeting point kind", async () => {
+  it("every college is a test fixture (DEC96: no meeting points)", async () => {
     const rows = await rolledBack(async (client) => {
-      const result = await client.query<{ label_ar: string; source_ref: string; kind: string }>(
-        `select label_ar, source_ref, 'college' as kind from public.college
-         union all
-         select label_ar, source_ref, kind::text from public.meeting_point`,
+      const result = await client.query<{ label_ar: string; source_ref: string }>(
+        "select label_ar, source_ref from public.college",
       );
       return result.rows;
     });
-    expect(rows.length).toBe(7);
+    expect(rows.length).toBe(3);
     for (const row of rows) {
       expect(row.label_ar).toContain("تجريبية");
       expect(row.source_ref).toBe("fixture");
     }
-    expect(rows.filter((row) => row.kind === "campus").length).toBe(2);
-    expect(rows.filter((row) => row.kind === "city").length).toBe(2);
   });
 
   it("draft-1 of the terms and the privacy policy is published", async () => {
