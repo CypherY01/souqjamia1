@@ -55,6 +55,7 @@ const textPairs: [string, string][] = [
   ["primary", "surface-muted"],
   ["text", "bubble-mine"],
   ["text-muted", "bubble-mine"], // a message's time
+  ["primary", "bubble-mine"], // a link in a message
   ["text", "bubble-other"],
   ["text-muted", "bubble-other"],
   ["warning-text", "warning-bg"],

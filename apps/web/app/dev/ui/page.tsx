@@ -284,7 +284,6 @@ export default function DevUiPage() {
             id="dev-terms"
             label={t("auth.signup.terms.label")}
             error={t("auth.fields.terms.required")}
-            extra={<a href={routes.terms}>{t("auth.signup.terms.link")}</a>}
           />
         </div>
       </Section>

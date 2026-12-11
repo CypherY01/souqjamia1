@@ -31,7 +31,7 @@
 
   /* DEC103 (task m2): muted surfaces and chat bubbles. */
   --color-surface-muted: #f3f4f6;
-  --color-bubble-mine: #eaf2ee;
+  --color-bubble-mine: #c8e2d3; /* owner, m2 phase A item 5: clearly green beside white */
   --color-bubble-other: #ffffff;
 
   /* DEC103, item ق8: item condition chips, a light background with dark text, always with an

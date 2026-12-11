@@ -256,29 +256,19 @@ export function SignupForm({ siteKey, policies: initialPolicies, colleges }: Sig
         optional
       />
 
+      {/* Owner, m2 phase A item 2: the links to the terms and the privacy policy come back with
+          their pages in task 7.8 (they would open 404); the consent text stays. */}
       <Checkbox
         id="signup-terms"
         name="accept_terms"
         label={t("auth.signup.terms.label")}
         error={errors.accept_terms}
-        extra={
-          <a href={routes.terms} target="_blank" rel="noopener">
-            {t("auth.signup.terms.link")}
-            <span className="visually-hidden"> {t("ui.newTab")}</span>
-          </a>
-        }
       />
       <Checkbox
         id="signup-privacy"
         name="acknowledge_privacy"
         label={t("auth.signup.privacy.label")}
         error={errors.acknowledge_privacy}
-        extra={
-          <a href={routes.privacy} target="_blank" rel="noopener">
-            {t("auth.signup.privacy.link")}
-            <span className="visually-hidden"> {t("ui.newTab")}</span>
-          </a>
-        }
       />
 
       <Turnstile ref={captcha} siteKey={siteKey} onToken={setToken} />
