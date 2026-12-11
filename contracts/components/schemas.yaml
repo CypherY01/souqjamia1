@@ -18,13 +18,15 @@ Halalas:
   type: integer
   minimum: 0
   maximum: 5000000
-  description: مبلغ بالهللات كعدد صحيح (BR07). الصفر يعني مجاناً (BR08).
+  multipleOf: 100
+  description: مبلغ بالهللات كعدد صحيح (BR07). الصفر يعني مجاناً (BR08). ريالات صحيحة فقط، مضاعفات 100 (DEC98).
 
 OfferHalalas:
   type: integer
   minimum: 100
   maximum: 5000000
-  description: مبلغ عرض السعر بالهللات (BR09، TC73).
+  multipleOf: 100
+  description: مبلغ عرض السعر بالهللات (BR09، TC73). ريالات صحيحة فقط، مضاعفات 100 (DEC98).
 
 ExpectedVersion:
   type: integer
@@ -785,7 +787,7 @@ Catalog:
 
 ListingCard:
   type: object
-  required: [id, title, price_minor, is_negotiable, condition, category, primary_image, status, seller_student_badge, created_at]
+  required: [id, title, price_minor, is_negotiable, condition, category, primary_image, has_images, status, seller_student_badge, created_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -803,13 +805,20 @@ ListingCard:
       anyOf:
         - $ref: '#/ImageSet'
         - type: 'null'
+    has_images:
+      type: boolean
+      description: >-
+        false لإعلان نُشر بلا صور (DEC97)، فتُعرض أيقونة فئته. وtrue مع primary_image فارغة تعني أن
+        الصور قيد التجهيز.
     status:
       $ref: '#/ListingStatus'
     seller_student_badge:
       type: boolean
     is_favorite:
       type: boolean
-      description: للعضو المسجّل فقط، في API031 وAPI032 وAPI048 (المهمة 4.5). لا يُرسل للزائر.
+      description: >-
+        للعضو المسجّل فقط، في API031 وAPI032 وAPI048 (المهمة 4.5). لا يُرسل للزائر، ولا على إعلان
+        العضو نفسه فلا يُعرض عليه زر المفضلة (DEC102).
     match:
       type: string
       enum: [exact, close]
@@ -929,10 +938,10 @@ ListingInput:
       description: يُرفض true إذا كان السعر صفراً (BR08).
     media_ids:
       type: array
-      minItems: 1
+      minItems: 0
       maxItems: 10
       uniqueItems: true
-      description: صور جاهزة بغرض listing يملكها البائع وغير مرتبطة بإعلان آخر. الترتيب هو ترتيب العرض.
+      description: من 0 إلى 10 صور (DEC97). صور جاهزة بغرض listing يملكها البائع وغير مرتبطة بإعلان آخر. الترتيب هو ترتيب العرض.
       items:
         $ref: '#/Uuid'
 
@@ -958,9 +967,10 @@ ListingPatch:
       type: boolean
     media_ids:
       type: array
-      minItems: 1
+      minItems: 0
       maxItems: 10
       uniqueItems: true
+      description: من 0 إلى 10 صور (DEC97).
       items:
         $ref: '#/Uuid'
     expected_version:
@@ -1068,7 +1078,7 @@ OwnerWanted:
             - $ref: '#/Timestamp'
             - type: 'null'
           description: >-
-            آخر لحظة لإعادة الفتح الوحيدة: الأقرب من أول إغلاق + 30 يوماً والإنشاء + 90 يوماً (DEC19).
+            آخر لحظة لإعادة الفتح الوحيدة: الأقرب من أول إغلاق + 30 يوماً والإنشاء + 60 يوماً (DEC19، DEC101).
             null إذا لم تعد إعادة الفتح ممكنة: الطلب نشط، أو أُعيد فتحه من قبل، أو مضت المهلة، أو مخفي إدارياً.
         moderation_hidden:
           type: boolean

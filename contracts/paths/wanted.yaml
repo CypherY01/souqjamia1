@@ -40,11 +40,11 @@ wanted:
     tags: [wanted]
     summary: نشر طلب شراء
     description: >-
-      انتهاء أولي بعد 60 يوماً (DEC18). RL05: 5 في الساعة و20 في اليوم مع الإعلانات، بنفس العدادين
+      انتهاء أولي بعد 30 يوماً (DEC101). RL05: 5 في الساعة و20 في اليوم مع الإعلانات، بنفس العدادين
       (429)، و20 طلباً نشطاً للعضو (422 LIMIT_REACHED). نفس Idempotency-Key بنفس الحمولة يرجع نفس
       الطلب (200)، وبحمولة أخرى 409 IDEMPOTENCY_CONFLICT. الفئة غير النشطة 422
       بالرمز unavailable. الرد OwnerWanted.
-    x-spec-ids: [API045, FR26, BR37, DEC18, TC11, TC37]
+    x-spec-ids: [API045, FR26, BR37, DEC18, DEC98, DEC101, TC11, TC37]
     x-access: member
     x-rate-limit: [RL05]
     security:
@@ -108,7 +108,7 @@ wantedItem:
       لا يغيّر شيئاً يرجع نفس النسخة ولا يُعدّ. DEC87: 30 تعديلاً ناجحاً في الساعة لكل عضو (429).
       تغيير الميزانية لقيمة أخرى يلغي العروض المعلّقة بالسبب price_changed،
       وحذفها أو تصفيرها بالسبب made_free_or_fixed، في نفس المعاملة (BR41، DEC46، المهمة 5.5).
-    x-spec-ids: [API046, FR27, BR41, DEC46, DEC87, TC10]
+    x-spec-ids: [API046, FR27, BR41, DEC46, DEC87, DEC98, TC10]
     x-access: resource_owner
     security:
       - sessionCookie: []
@@ -173,14 +173,14 @@ wantedTransition:
     tags: [wanted]
     summary: تحديد كموجود أو إغلاق أو إعادة فتح
     description: >-
-      إعادة فتح واحدة خلال 30 يوماً من أول إغلاق ولا تتجاوز اليوم 90 من الإنشاء. الانتهاء الجديد
-      هو الأقرب من وقت إعادة الفتح زائد 30 يوماً ووقت الإنشاء زائد 90 يوماً (DEC19، TC38).
+      إعادة فتح واحدة خلال 30 يوماً من أول إغلاق ولا تتجاوز اليوم 60 من الإنشاء. الانتهاء الجديد
+      هو الأقرب من وقت إعادة الفتح زائد 30 يوماً ووقت الإنشاء زائد 60 يوماً (DEC19، DEC101، TC38).
       جدول DEC87: من النشط found وclose (بالسبب owner)، ومن الموجود أو المغلق reopen فقط، ولا انتقال
       بين الموجود والمغلق. الانتهاء التلقائي أول إغلاق، ووقته expires_at. إجراء غير مسموح من الحالة،
       ومنه إعادة الفتح الثانية، أو expected_version قديم: 409 STATE_CONFLICT. انتهاء المهلة: 422
       DEADLINE_PASSED. سقف 20 طلباً نشطاً عند إعادة الفتح: 422 LIMIT_REACHED. طلب عضو آخر 404،
       والمخفي إدارياً 403 FORBIDDEN. بلا حد عدد (لا RL05 ولا حد التعديل).
-    x-spec-ids: [API047, FR27, BR37, DEC19, DEC87, TC38]
+    x-spec-ids: [API047, FR27, BR37, DEC19, DEC87, DEC101, TC38]
     x-access: resource_owner
     security:
       - sessionCookie: []

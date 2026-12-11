@@ -79,7 +79,7 @@ listings:
       (صورة غير موجودة أو لعضو آخر أو بغرض آخر أو مرتبطة أو مرفوضة أو منتهية) أو MEDIA_NOT_READY.
       RL05: 5 في الساعة و20 في اليوم مع طلبات الشراء (429)، و200 إعلان نشط (LIMIT_REACHED).
       الرد OwnerListing، وimage فيه null حتى تُنسخ المقاسات العامة بعد النشر (SEC08).
-    x-spec-ids: [API034, FR16, FR17, FR18, FR19, FR20, FR21, FR22, BR05, BR06, BR07, BR08, DEC96, TC07, TC08, TC09, TC25, TC64, TC65]
+    x-spec-ids: [API034, FR16, FR17, FR18, FR19, FR20, FR21, FR22, BR05, BR06, BR07, BR08, DEC96, DEC97, DEC98, TC07, TC08, TC09, TC25, TC64, TC65]
     x-access: member
     x-rate-limit: [RL05]
     security:
@@ -151,7 +151,7 @@ listing:
       تُزال (SEC08). طلب لا يغيّر شيئاً يرجع 200 بلا زيادة النسخة ولا يُعدّ. حد DEC85: 30 تعديلاً ناجحاً
       في الساعة لكل عضو. تغيير السعر يلغي العروض المعلّقة بالسبب price_changed، وجعله مجانياً أو غير
       قابل للتفاوض يلغيها بالسبب made_free_or_fixed (BR41، المهمة 5.5).
-    x-spec-ids: [API035, FR23, BR05, BR06, BR08, BR27, BR41, DEC85, RET01, TC10, TC35]
+    x-spec-ids: [API035, FR23, BR05, BR06, BR08, BR27, BR41, DEC85, DEC97, DEC98, RET01, TC10, TC35]
     x-access: resource_owner
     x-rate-limit: [DEC85]
     security:
@@ -285,9 +285,9 @@ favorite:
     summary: حفظ إعلان في المفضلة
     description: |-
       الحفظ المكرر لا يضيف سجلاً ثانياً ولا يغيّر وقت الحفظ (TC06).
-      إعلان لا يراه العامة 404 بلا تمييز السبب. وحفظ العضو إعلانه نفسه مسموح (DEC86).
+      إعلان لا يراه العامة 404 بلا تمييز السبب. وحفظ العضو إعلانه نفسه 422 `SELF_ACTION` (DEC102).
       DEC86: سقف 500 إعلان في المفضلة (422 `LIMIT_REACHED`)، و120 حفظاً جديداً في الساعة لكل عضو (429 `RATE_LIMITED`)؛ الحفظ المكرر لا يُعدّ.
-    x-spec-ids: [API049, FR15, TC06, DEC86]
+    x-spec-ids: [API049, FR15, TC06, DEC86, DEC102]
     x-access: member
     security:
       - sessionCookie: []

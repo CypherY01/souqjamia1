@@ -205,7 +205,7 @@ offersCreate:
       لكل محادثة كقيد في القاعدة (BR33)، وينتهي بعد 72 ساعة. client_message_id هو مفتاح منع التكرار، بلا
       Idempotency-Key (DEC93): نفس المعرّف بنفس المبلغ يرجع نفس العرض 200 بلا عدّ في RL08، وبمبلغ مختلف
       409 IDEMPOTENCY_CONFLICT. الموقع لا يستقبل أي دفع: العرض اتفاق على السعر فقط (DEC93).
-    x-spec-ids: [API057, FR33, FR34, FR42, BR09, BR30, BR33, DEC15, DEC93, TC14, TC43, TC73]
+    x-spec-ids: [API057, FR33, FR34, FR42, BR09, BR30, BR33, DEC15, DEC93, DEC98, TC14, TC43, TC73]
     x-access: participant
     x-rate-limit: [RL08]
     security:
