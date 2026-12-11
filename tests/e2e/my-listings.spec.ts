@@ -113,6 +113,11 @@ test("FR24 BR27 mark sold after the confirmation: the listing moves to «مبا�
   await expect(sold.getByText("بيع في")).toBeVisible();
   await expect(sold.getByRole("button", { name: /استرجاع/ })).toHaveCount(0);
   await expect(sold.getByRole("link", { name: /تعديل/ })).toHaveCount(0);
+  // DEC100: «انشر مثله» opens the wizard with this listing's fields.
+  await expect(sold.getByRole("link", { name: `انشر إعلاناً مثل: ${title}` })).toHaveAttribute(
+    "href",
+    /^\/sell\?from=[0-9a-f-]{36}$/,
+  );
 });
 
 test("TC34 archive then restore within the window, and a STATE_CONFLICT says to refresh", async ({
@@ -138,6 +143,8 @@ test("TC34 archive then restore within the window, and a STATE_CONFLICT says to 
   await hydrated(page);
   const archived = card(page, title);
   await expect(archived.getByText(/يمكن استرجاعه حتى/)).toBeVisible();
+  // DEC100: an archived listing can be published again as a new one.
+  await expect(archived.getByRole("link", { name: `انشر إعلاناً مثل: ${title}` })).toBeVisible();
 
   // A conflict from the server (another tab changed it): the message and the refresh link.
   await page.route("**/api/listings/*/transition", (route) =>
@@ -185,7 +192,12 @@ test("FR23 an edit is saved and shown on the listing page; a field error stays a
   await expect(title).toHaveAttribute("aria-invalid", "true");
 
   await title.fill(`طاولة بعد التعديل ${word}`);
-  await page.getByLabel("السعر بالريال").fill("120.50");
+  // DEC98: whole riyals only; the field itself refuses a dot or a comma.
+  const price = page.getByLabel("السعر بالريال");
+  await price.fill("121");
+  await price.press(".");
+  await price.press(",");
+  await expect(price).toHaveValue("121");
   await page.getByRole("button", { name: "احفظ التعديلات" }).click();
   await expect(page.getByText("حُفظت التعديلات")).toBeVisible();
 
@@ -193,5 +205,5 @@ test("FR23 an edit is saved and shown on the listing page; a field error stays a
   await expect(
     page.getByRole("heading", { level: 1, name: `طاولة بعد التعديل ${word}` }),
   ).toBeVisible();
-  await expect(page.getByText("120.50 ريال").first()).toBeVisible();
+  await expect(page.getByText("121 ريال").first()).toBeVisible();
 });

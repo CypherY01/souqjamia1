@@ -294,6 +294,12 @@ describe("API057: sending an offer (FR33, FR34, BR09)", () => {
       client_message_id: randomUUID(),
     });
     expect(tooBig.fieldErrors).toEqual([{ field: "amount_minor", code: "too_big" }]);
+    // DEC98: whole riyals, never rounded (50,000.5 riyals).
+    const fraction = await sendOutcome(buyer.identity, id, {
+      amount_minor: 4_999_950,
+      client_message_id: randomUUID(),
+    });
+    expect(fraction.fieldErrors).toEqual([{ field: "amount_minor", code: "too_many_decimals" }]);
     const low = await offer(buyer, id, 100);
     expect(low.amount_minor).toBe(100);
     expect(
@@ -307,6 +313,21 @@ describe("API057: sending an offer (FR33, FR34, BR09)", () => {
       )
       .catch((error: unknown) => (error as { code?: string }).code);
     expect(direct).toBe("VALIDATION_FAILED");
+    const directFraction = await db
+      .withActor(buyer.identity.claims, trace(), (tx) =>
+        tx.query("select * from app.send_offer($1, $2, 35050)", [id, randomUUID()]),
+      )
+      .catch((error: unknown) => error as { code?: string; fieldErrors?: unknown });
+    expect(directFraction).toMatchObject({
+      code: "VALIDATION_FAILED",
+      fieldErrors: [{ field: "amount_minor", code: "too_many_decimals" }],
+    });
+    const constraint = await scalar<string>(
+      dbPool(),
+      `select pg_get_constraintdef(oid) from pg_constraint
+        where conrelid = 'public.offer'::regclass and conname = 'offer_amount_whole_riyals'`,
+    );
+    expect(constraint).toContain("(amount_minor % 100) = 0");
   });
 
   it("DEC93 d: the same client_message_id returns the saved offer; another amount is 409", async () => {
@@ -410,7 +431,7 @@ describe("API057: sending an offer (FR33, FR34, BR09)", () => {
   it("RL08: the eleventh offer in a conversation within the hour is 429; a retry is not counted", async () => {
     const { id } = await onListing();
     for (let n = 0; n < 10; n += 1) {
-      const sent = await offer(buyer, id, 10_000 + n);
+      const sent = await offer(buyer, id, 10_000 + n * 100);
       const retry = await sendOutcome(buyer.identity, id, {
         amount_minor: sent.amount_minor,
         client_message_id: await scalar<string>(
@@ -866,7 +887,7 @@ describe("API113: the member's offers", () => {
     const ids: string[] = [];
     for (let n = 0; n < 3; n += 1) {
       const { id } = await onListing({}, lister);
-      ids.push((await offer(lister, id, 20_000 + n)).id);
+      ids.push((await offer(lister, id, 20_000 + n * 100)).id);
     }
     await decide(seller.identity, ids[0] ?? "", { action: "reject", expected_version: 1 });
     const sent = await readMyOffers(

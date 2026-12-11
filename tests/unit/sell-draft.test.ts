@@ -1,5 +1,6 @@
-// Task 4.2 (FR60, DEC07, BR25, TC33, TC82, item 3): the wizard's draft in this tab only
-// (apps/web/lib/client/sell-draft.ts), with an in-memory store in place of sessionStorage.
+// Task 4.2 (FR60, DEC07, BR25, TC33, TC82; DEC99, item د of task m1): the wizard's draft in this
+// tab only (apps/web/lib/client/sell-draft.ts), with an in-memory store in place of
+// sessionStorage. DEC99: no "shared device" choice, the draft is always saved.
 import { describe, expect, it } from "vitest";
 import {
   clearSellDraft,
@@ -7,8 +8,7 @@ import {
   removeDraft,
   saveDraft,
   SELL_DRAFT_KEY,
-  setSharedDevice,
-  sharedDevice,
+  SELL_DRAFT_VERSION,
   type DraftStore,
   type SellDraft,
 } from "../../apps/web/lib/client/sell-draft.ts";
@@ -34,7 +34,7 @@ function memoryStore(): DraftStore & { data: Map<string, string> } {
 
 function draft(overrides: Partial<SellDraft> = {}): SellDraft {
   return {
-    v: 2,
+    v: SELL_DRAFT_VERSION,
     owner: OWNER,
     step: 3,
     fields: {
@@ -43,6 +43,7 @@ function draft(overrides: Partial<SellDraft> = {}): SellDraft {
       categoryId: "c",
       condition: "good",
       priceText: "٣٥٠",
+      free: false,
       negotiable: true,
     },
     images: [
@@ -89,6 +90,9 @@ describe("FR60 DEC07: the draft lives in this tab", () => {
     for (const raw of [
       "{not json",
       JSON.stringify({ ...draft(), v: 0 }),
+      // Version 2 had no «مجاني» choice (item د): not restored.
+      JSON.stringify({ ...draft(), v: 2 }),
+      JSON.stringify({ ...draft(), fields: { ...draft().fields, free: "no" } }),
       JSON.stringify({ ...draft(), step: 9 }),
       JSON.stringify({ ...draft(), images: [{ mediaId: "not-a-uuid", fileName: "x" }] }),
       JSON.stringify({ ...draft(), publish: { key: "nope" } }),
@@ -101,15 +105,11 @@ describe("FR60 DEC07: the draft lives in this tab", () => {
     }
   });
 
-  it("item 3: a shared device removes the draft and is remembered for the tab", () => {
+  it("DEC99 item د: the «مجاني» choice is kept with the amount typed under it", () => {
     const store = memoryStore();
-    saveDraft(store, draft());
-    expect(sharedDevice(store)).toBe(false);
-    setSharedDevice(store, true);
-    expect(sharedDevice(store)).toBe(true);
-    expect(loadDraft(store, OWNER)).toBeNull();
-    setSharedDevice(store, false);
-    expect(sharedDevice(store)).toBe(false);
+    const free = draft({ fields: { ...draft().fields, free: true } });
+    expect(saveDraft(store, free)).toBe(true);
+    expect(loadDraft(store, OWNER)).toEqual(free);
   });
 
   it("a browser that refuses storage: nothing is saved, and nothing throws", () => {
@@ -126,10 +126,9 @@ describe("FR60 DEC07: the draft lives in this tab", () => {
     };
     expect(saveDraft(refusing, draft())).toBe(false);
     expect(loadDraft(refusing, OWNER)).toBeNull();
-    expect(sharedDevice(refusing)).toBe(false);
     expect(() => {
       removeDraft(refusing);
-      setSharedDevice(refusing, true);
+      clearSellDraft(refusing);
     }).not.toThrow();
     expect(saveDraft(null, draft())).toBe(false);
     expect(loadDraft(null, OWNER)).toBeNull();

@@ -10,6 +10,7 @@ import {
   LISTING_DESCRIPTION_MAX,
   LISTING_DESCRIPTION_MIN,
   LISTING_IMAGES_MAX,
+  LISTING_IMAGES_MIN,
   LISTING_PRICE_MAX_MINOR,
   LISTING_TITLE_MAX,
   LISTING_TITLE_MIN,
@@ -29,7 +30,9 @@ import {
   resetRl05,
 } from "./_harness/listings.ts";
 import { memberIdentity } from "./_harness/sessions.ts";
+import { filtersOf, readContext, uniqueWord } from "./_harness/market.ts";
 import { assertRan, runImageProcess, trace, uploadImage } from "./_harness/storage.ts";
+import { readPublicListing, searchListings } from "../../apps/web/lib/listings/public.ts";
 import { signUpMember } from "./_harness/users.ts";
 import { changeMember, webDb, withdrawAcknowledgments } from "./_harness/web.ts";
 import { png } from "../fixtures/images/index.ts";
@@ -75,6 +78,8 @@ describe("task 4.2: the limits are the same in the database and @souq/domain", (
       `char_length(description) >= ${String(LISTING_DESCRIPTION_MIN)}`,
       `char_length(description) <= ${String(LISTING_DESCRIPTION_MAX)}`,
       `price_minor <= ${String(LISTING_PRICE_MAX_MINOR)}`,
+      // DEC98: whole riyals.
+      "(price_minor % 100) = 0",
     ]) {
       expect(constraints).toContain(rule);
     }
@@ -86,6 +91,10 @@ describe("task 4.2: the limits are the same in the database and @souq/domain", (
     expect(source).toContain(`'RL05:day', v_key_hash, ${String(RL05_PER_DAY)},`);
     expect(source).toContain(`v_active >= ${String(LISTING_ACTIVE_MAX)}`);
     expect(source).toContain(`v_count > ${String(LISTING_IMAGES_MAX)}`);
+    // DEC97: no lower bound (LISTING_IMAGES_MIN is 0).
+    expect(LISTING_IMAGES_MIN).toBe(0);
+    expect(source).not.toContain("v_count < 1");
+    expect(source).toContain("% 100 <> 0");
     expect(source).toContain(`char_length(v_title) > ${String(LISTING_TITLE_MAX)}`);
     expect(source).toContain(`char_length(v_description) > ${String(LISTING_DESCRIPTION_MAX)}`);
   });
@@ -265,13 +274,16 @@ describe("TC08: the exact boundaries are accepted, overflow and extra precision 
     expect(free.listing).toMatchObject({ price_minor: 0, is_negotiable: false });
   });
 
-  it("TC08 50,000 riyals are accepted, 5,000,001 halalas and a fraction of a halala are rejected", async () => {
+  it("TC08 DEC98 1 and 50,000 riyals are accepted; 50,000.5, 0.99 and a fraction of a halala are rejected", async () => {
     const member = await newMember();
     const image = await readyImage(db, member.identity);
     for (const [price, status, code] of [
       [LISTING_PRICE_MAX_MINOR + 1, 422, "too_big"],
       [-1, 422, "too_small"],
       [100.5, 400, "invalid_type"],
+      // DEC98: whole riyals only, never rounded.
+      [LISTING_PRICE_MAX_MINOR - 50, 422, "too_many_decimals"],
+      [99, 422, "too_many_decimals"],
     ] as const) {
       const refused = await publishOutcome(
         db,
@@ -287,6 +299,30 @@ describe("TC08: the exact boundaries are accepted, overflow and extra precision 
       await listingInput([image], { price_minor: LISTING_PRICE_MAX_MINOR }),
     );
     expect(max.listing.price_minor).toBe(LISTING_PRICE_MAX_MINOR);
+    const one = await publish(
+      db,
+      member.identity,
+      await listingInput([await readyImage(db, member.identity)], { price_minor: 100 }),
+    );
+    expect(one.listing.price_minor).toBe(100);
+    await resetRl05(member.id);
+  });
+
+  it("DEC98 the CHECK refuses a price that is not whole riyals, whatever writes it", async () => {
+    const member = await newMember();
+    const published = await publish(db, member.identity, await listingInput([]));
+    const refused = await rolledBack(async (client) =>
+      client
+        .query("update public.listing set price_minor = 35050 where id = $1", [
+          published.listing.id,
+        ])
+        .then(
+          () => null,
+          (error: unknown) => (error as { constraint?: string }).constraint,
+        ),
+    );
+    expect(refused).toBe("listing_price_whole_riyals");
+    await resetRl05(member.id);
   });
 
   it("TC08 the database checks every rule again, without the server's checks", async () => {
@@ -306,6 +342,7 @@ describe("TC08: the exact boundaries are accepted, overflow and extra precision 
       [{ title: "ق".repeat(101) }, "title", "too_big"],
       [{ description: "قصير" }, "description", "too_small"],
       [{ price_minor: 5_000_001 }, "price_minor", "too_big"],
+      [{ price_minor: 35_050 }, "price_minor", "too_many_decimals"],
       [{ price_minor: 0, is_negotiable: true }, "is_negotiable", "not_allowed"],
       [{ condition: "broken" }, "condition", "invalid_value"],
       [{ category_id: randomUUID() }, "category_id", "unavailable"],
@@ -412,21 +449,54 @@ describe("TC09 FR22 NFR09: one listing per logical request", () => {
   });
 });
 
-describe("TC07 BR06: the images are checked on the server", () => {
-  it("TC07 eleven images are rejected on the server", async () => {
+describe("TC07 BR06 DEC97: the images are checked on the server", () => {
+  it("TC07 DEC97 eleven images are rejected on the server, none is accepted", async () => {
     const eleven = Array.from({ length: LISTING_IMAGES_MAX + 1 }, () => randomUUID());
     expect(await publishOutcome(db, a.identity, await listingInput(eleven))).toMatchObject({
       status: 422,
       fieldErrors: [{ field: "media_ids", code: "too_big" }],
     });
-    expect(await publishOutcome(db, a.identity, await listingInput([]))).toMatchObject({
-      status: 422,
-      fieldErrors: [{ field: "media_ids", code: "too_small" }],
-    });
     expect(await publishOutcome(db, a.identity, await listingInput([spare, spare]))).toMatchObject({
       status: 422,
       fieldErrors: [{ field: "media_ids", code: "duplicate" }],
     });
+  });
+
+  it("DEC97 a listing without images is published and read with has_images false, no media.publish", async () => {
+    const member = await newMember();
+    const word = uniqueWord();
+    const published = await publishOutcome(
+      db,
+      member.identity,
+      await listingInput([], { title: `مكتب بلا صور ${word}` }),
+    );
+    expect(published.status).toBe(201);
+    const listing = (published.body as { data: Record<string, unknown> }).data;
+    expect(listing).toMatchObject({ images: [], primary_image: null, has_images: false });
+    const id = listing.id as string;
+    // Nothing to copy (DEC97).
+    expect(
+      await scalar<string>(
+        dbPool(),
+        "select count(*)::text from app.job where kind = 'media.publish' and payload ->> 'listing_id' = $1",
+        [id],
+      ),
+    ).toBe("0");
+    // The public reads: the card and the page say there is no image (never «قيد التجهيز»).
+    const page = await searchListings(readContext(db), filtersOf({ q: word }), null, 5);
+    expect(page.cards.map((card) => [card.id, card.has_images, card.primary_image])).toEqual([
+      [id, false, null],
+    ]);
+    const detail = await readPublicListing(readContext(db), id);
+    expect(detail).toMatchObject({ has_images: false, images: [], primary_image: null });
+    // Another member reads the same.
+    expect(await readPublicListing(readContext(db, b.identity.claims), id)).toMatchObject({
+      has_images: false,
+    });
+    await db.withActor(member.identity.claims, trace(), (tx) =>
+      tx.query("select app.transition_listing($1, 'archive', 1)", [id]),
+    );
+    await resetRl05(member.id);
   });
 
   it("TC07 an image that is not processed yet is MEDIA_NOT_READY", async () => {
@@ -663,24 +733,14 @@ describe("BR06 DEC08: the constraints hold for any writer", () => {
       expect(free?.constraint).toBe("listing_free_not_negotiable");
     });
 
-    // No image at commit: the deferred check refuses the whole transaction.
-    const client = await dbPool().connect();
-    try {
-      await client.query("begin");
-      await client.query(
-        `insert into public.listing (seller_id, category_id, title, description, condition, price_minor, is_negotiable)
-         values ($1, $2, 'عنوان صحيح', 'وصف صحيح للإعلان', 'good', 100, false)`,
-        [a.id, await categoryId()],
-      );
-      const error = await client.query("commit").then(
-        () => null,
-        (caught: unknown) => caught as { constraint?: string },
-      );
-      expect(error?.constraint).toBe("listing_images_required");
-    } finally {
-      await client.query("rollback").catch(() => undefined);
-      client.release();
-    }
+    // DEC97: no image at commit is allowed; BR06's deferred check of task 4.2 is gone.
+    expect(
+      await scalar<string>(
+        dbPool(),
+        `select count(*)::text from pg_trigger
+          where tgname in ('listing_images_required_on_listing', 'listing_images_required_on_image')`,
+      ),
+    ).toBe("0");
 
     // The same image in a second listing: listing_image_media_once.
     const member = await newMember();

@@ -82,18 +82,19 @@ describe("wanted.expire (BR37, DEC71, DEC87)", () => {
   });
 
   it("DEC87 a reopened request that ends again gets a second notice, and an active one is untouched", async () => {
+    // DEC101: first end at day 30, reopened, then ended at day 60.
     const id = await fixtureWanted(requester, {
-      ageDays: 91,
-      expiresAfterDays: 90,
+      ageDays: 61,
+      expiresAfterDays: 60,
       reopenCount: 1,
-      firstClosedAfterDays: 60,
+      firstClosedAfterDays: 30,
     });
     const running = await fixtureWanted(requester, { ageDays: 1 });
     await dbPool().query(
       `insert into public.notification (recipient_id, event_type, context_type, context_id, dedupe_key)
        select $1, 'wanted.expired', 'wanted', w.id,
               'wanted.expired:' || w.id::text || ':'
-                || to_char((w.created_at + interval '60 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')
+                || to_char((w.created_at + interval '30 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')
          from public.wanted_request w where w.id = $2`,
       [requester, id],
     );
@@ -103,7 +104,7 @@ describe("wanted.expire (BR37, DEC71, DEC87)", () => {
       closed_reason: "expired",
       reopen_count: 1,
     });
-    // The first closure stays the first one (day 60), the closure is the end (day 90).
+    // The first closure stays the first one (day 30), the closure is the end (day 60).
     const row = await wantedRow(id);
     expect((row.first_closed_at as Date).getTime()).toBeLessThan((row.closed_at as Date).getTime());
     expect(await notices(id)).toHaveLength(2);

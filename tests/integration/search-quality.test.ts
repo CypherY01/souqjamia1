@@ -253,7 +253,7 @@ async function onlyWantedFixtures(client: pg.ClientBase): Promise<Map<string, nu
     const result = await client.query<{ id: string }>(
       `insert into public.wanted_request (requester_id, category_id, title, description, expires_at)
        values ($1, (select id from public.category where key = 'other'), $2, $3,
-               now() + interval '60 days')
+               now() + interval '30 days')
        returning id`,
       [sellerId, title, description],
     );

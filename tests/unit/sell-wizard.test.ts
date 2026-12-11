@@ -1,5 +1,7 @@
 // Task 4.2 (FR16 to FR20, BR06, BR08, DEC96, section 6.3): the wizard's rules per step and its
 // payload (apps/web/components/sell/wizard.ts), and the restored uploads (followUpload, TC33).
+// Task m1: DEC97 (no image needed), DEC98 (whole riyals), item د («مجاني») and DEC100 (the
+// fields «انشر مثله» copies).
 import { describe, expect, it } from "vitest";
 import type { ApiClient, ApiResult } from "../../apps/web/lib/client/api.ts";
 import { followUpload, type UploadState } from "../../apps/web/lib/client/upload.ts";
@@ -9,6 +11,7 @@ import {
   controlIdOf,
   EMPTY_FIELDS,
   fieldErrorText,
+  fieldsFromListing,
   stepErrors,
   type SellCatalog,
 } from "../../apps/web/components/sell/wizard.ts";
@@ -33,8 +36,13 @@ const fields = {
 };
 
 describe("FR16: each step checks its own fields before Next", () => {
-  it("BR06 step 1 needs one to ten images, all ready", () => {
-    expect(stepErrors(1, fields, [], catalog).media_ids).toBe("أضف صورة واحدة على الأقل.");
+  it("TC07 DEC97 step 1 takes no image to ten images, all ready", () => {
+    expect(stepErrors(1, fields, [], catalog)).toEqual({});
+    const eleven = Array.from({ length: 11 }, (_, index) => ({
+      phase: "ready",
+      uploadId: `m${String(index)}`,
+    }));
+    expect(stepErrors(1, fields, eleven, catalog).media_ids).toBe("10 صور على الأكثر.");
     expect(
       stepErrors(1, fields, [{ phase: "processing", uploadId: "m1" }], catalog).media_ids,
     ).toBe("انتظر حتى تجهز كل الصور، أو احذف الصورة التي لم تُقبل.");
@@ -57,16 +65,34 @@ describe("FR16: each step checks its own fields before Next", () => {
     });
   });
 
-  it("TC08 step 3 takes 0 to 50,000 riyals with two decimals, and a free item is not negotiable", () => {
+  it("TC08 DEC98 step 3 takes 0 to 50,000 whole riyals, and a free item is not negotiable", () => {
     expect(stepErrors(3, fields, ready, catalog)).toEqual({});
-    expect(stepErrors(3, { ...fields, priceText: "50000.01" }, ready, catalog)).toEqual({
+    for (const priceText of ["0", "1", "50000"]) {
+      expect(stepErrors(3, { ...fields, priceText, negotiable: false }, ready, catalog)).toEqual(
+        {},
+      );
+    }
+    expect(stepErrors(3, { ...fields, priceText: "50001" }, ready, catalog)).toEqual({
       price_minor: "السعر 50,000 ريال على الأكثر.",
     });
-    expect(stepErrors(3, { ...fields, priceText: "1.234" }, ready, catalog).price_minor).toBe(
-      "منزلتان عشريتان على الأكثر، مثل 350.50.",
-    );
+    for (const priceText of ["50000.5", "0.99"]) {
+      expect(stepErrors(3, { ...fields, priceText }, ready, catalog).price_minor).toBe(
+        "السعر بالريال الصحيح، بلا كسور ولا فاصلة.",
+      );
+    }
     expect(stepErrors(3, { ...fields, priceText: "0", negotiable: true }, ready, catalog)).toEqual({
       is_negotiable: "التفاوض غير متاح لغرض مجاني.",
+    });
+  });
+
+  it("item د «مجاني» is price 0, not negotiable, whatever is typed under it", () => {
+    const free = { ...fields, free: true, priceText: "12.5", negotiable: true };
+    expect(stepErrors(3, free, ready, catalog)).toEqual({});
+    expect(buildPayload(free, ready)).toMatchObject({ price_minor: 0, is_negotiable: false });
+    // Unchecked, the amount and the choice under it are back as they were.
+    expect(buildPayload({ ...free, free: false, priceText: "350" }, ready)).toMatchObject({
+      price_minor: 35_000,
+      is_negotiable: true,
     });
   });
 
@@ -89,6 +115,46 @@ describe("the payload is the contract's ListingInput", () => {
     });
     expect(buildPayload({ ...fields, priceText: "0" }, ready)?.is_negotiable).toBe(false);
     expect(buildPayload(fields, [{ phase: "uploading", uploadId: null }])).toBeNull();
+  });
+
+  it("TC07 DEC97 a listing without images has an empty media_ids", () => {
+    expect(buildPayload(fields, [])?.media_ids).toEqual([]);
+  });
+});
+
+describe("DEC100 «انشر مثله»: the fields of the copy", () => {
+  const source = {
+    title: "مكتب خشبي مباع",
+    description: "مكتب بحالة جيدة مع درج",
+    category: { id: "cat-1" },
+    condition: "good",
+    price_minor: 35_000,
+    is_negotiable: true,
+  };
+
+  it("DEC100 the text, category, condition, price and negotiability, no images", () => {
+    expect(fieldsFromListing(source)).toEqual({
+      title: "مكتب خشبي مباع",
+      description: "مكتب بحالة جيدة مع درج",
+      categoryId: "cat-1",
+      condition: "good",
+      priceText: "350",
+      free: false,
+      negotiable: true,
+    });
+    expect(buildPayload(fieldsFromListing(source), [])).toMatchObject({
+      price_minor: 35_000,
+      is_negotiable: true,
+      media_ids: [],
+    });
+  });
+
+  it("DEC100 a free listing is copied as «مجاني»", () => {
+    expect(fieldsFromListing({ ...source, price_minor: 0, is_negotiable: false })).toMatchObject({
+      priceText: "",
+      free: true,
+      negotiable: false,
+    });
   });
 });
 

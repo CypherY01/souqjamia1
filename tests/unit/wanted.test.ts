@@ -28,16 +28,21 @@ describe("TC37 wanted budgets null, zero and 50,000 and text limits", () => {
     expect(parseWantedBudget("none", "350")).toEqual({ ok: true, budget: null });
     expect(parseWantedBudget("free", "")).toEqual({ ok: true, budget: 0 });
     expect(parseWantedBudget("amount", "50000")).toEqual({ ok: true, budget: 5_000_000 });
-    expect(parseWantedBudget("amount", "٣٥٠٫٥٠")).toEqual({ ok: true, budget: 35_050 });
+    expect(parseWantedBudget("amount", "٣٥٠")).toEqual({ ok: true, budget: 35_000 });
     expect(budgetKindOf(null)).toBe("none");
     expect(budgetKindOf(0)).toBe("free");
     expect(budgetKindOf(100)).toBe("amount");
   });
 
-  it("TC37 an amount is more than zero, at most 50,000 riyals and two decimals, never rounded", () => {
+  it("TC37 DEC98 an amount is more than zero, at most 50,000 whole riyals, never rounded", () => {
     expect(parseWantedBudget("amount", "0")).toEqual({ ok: false, error: "too_small" });
-    expect(parseWantedBudget("amount", "50000.01")).toEqual({ ok: false, error: "too_large" });
-    expect(parseWantedBudget("amount", "10.505")).toEqual({
+    expect(parseWantedBudget("amount", "1")).toEqual({ ok: true, budget: 100 });
+    expect(parseWantedBudget("amount", "50001")).toEqual({ ok: false, error: "too_large" });
+    expect(parseWantedBudget("amount", "50000.5")).toEqual({
+      ok: false,
+      error: "too_many_decimals",
+    });
+    expect(parseWantedBudget("amount", "10.50")).toEqual({
       ok: false,
       error: "too_many_decimals",
     });
@@ -76,14 +81,14 @@ describe("TC37 wanted budgets null, zero and 50,000 and text limits", () => {
   });
 });
 
-describe("TC38 expiry at day 60, first and second reopening and day 90", () => {
-  it("DEC19 the window is 30 days from the first closure and never after day 90", () => {
+describe("TC38 DEC101 expiry at day 30, first and second reopening and day 60", () => {
+  it("DEC19 DEC101 the window is 30 days from the first closure and never after day 60", () => {
     expect(wantedReopenDeadline(day(10), created)).toBe(day(40));
-    expect(wantedReopenDeadline(day(60), created)).toBe(day(90));
-    expect(wantedReopenDeadline(day(75), created)).toBe(day(90));
-    // The new end is the earlier of now + 30 days and creation + 90 days.
-    expect(wantedReopenedExpiry(day(35), created)).toBe(day(65));
-    expect(wantedReopenedExpiry(day(61), created)).toBe(day(90));
+    expect(wantedReopenDeadline(day(30), created)).toBe(day(60));
+    expect(wantedReopenDeadline(day(45), created)).toBe(day(60));
+    // The new end is the earlier of now + 30 days and creation + 60 days.
+    expect(wantedReopenedExpiry(day(20), created)).toBe(day(50));
+    expect(wantedReopenedExpiry(day(31), created)).toBe(day(60));
   });
 
   it("DEC87 the actions of each state, once, and none while hidden", () => {

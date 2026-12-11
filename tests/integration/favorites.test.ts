@@ -205,12 +205,55 @@ describe("API049 and API050: save and remove (FR15, UC05, TC06)", () => {
     expect(await favoriteRows(saver.id, hidden)).toEqual([]);
   });
 
-  it("DEC86 a sold listing and the member's own listing are saved", async () => {
+  it("DEC86 a sold listing of another member is saved", async () => {
     const sold = await listing(seller.id, { status: "sold" });
     expect(await save(saver.identity, sold)).toMatchObject({ status: 204 });
+  });
+
+  it("DEC102 the member's own listing is SELF_ACTION; a third party still saves it", async () => {
     const own = await listing(seller.id);
-    expect(await save(seller.identity, own)).toMatchObject({ status: 204 });
-    expect(await favoriteRows(seller.id, own)).toHaveLength(1);
+    expect(await save(seller.identity, own)).toMatchObject({ status: 422, code: "SELF_ACTION" });
+    expect(await favoriteRows(seller.id, own)).toEqual([]);
+    const soldOwn = await listing(seller.id, { status: "sold" });
+    expect(await save(seller.identity, soldOwn)).toMatchObject({ code: "SELF_ACTION" });
+    // The database refuses it too, whatever the server sends.
+    const direct = await db
+      .withActor(seller.identity.claims, trace(), (tx) =>
+        tx.query("select app.save_favorite($1)", [own]),
+      )
+      .catch((error: unknown) => (error as { code?: string }).code);
+    expect(direct).toBe("SELF_ACTION");
+    // A third party: saved as before.
+    expect(await save(saver.identity, own)).toMatchObject({ status: 204 });
+    expect(await favoriteRows(saver.id, own)).toHaveLength(1);
+  });
+
+  it("DEC102 the cards and the page leave is_favorite out on the reader's own listing", async () => {
+    const word = uniqueWord();
+    const own = await listing(seller.id, { title: `إعلاني أنا ${word}` });
+    const page = await searchListings(
+      readContext(db, seller.identity.claims),
+      filtersOf({ q: word }),
+      null,
+      5,
+    );
+    expect(page.cards.map((card) => [card.id, "is_favorite" in card])).toEqual([[own, false]]);
+    expect(
+      await readPublicListing(readContext(db, seller.identity.claims), own),
+    ).not.toHaveProperty("is_favorite");
+    // Another member gets the flag.
+    expect(
+      (await readPublicListing(readContext(db, saver.identity.claims), own))?.is_favorite,
+    ).toBe(false);
+    // app.favorite_flags(): the reader's own listing is own, never saved.
+    const flags = await db.withActor(
+      seller.identity.claims,
+      trace(),
+      async (tx) =>
+        (await tx.query("select listing_id, own from app.favorite_flags($1::uuid[])", [[own]]))
+          .rows,
+    );
+    expect(flags).toEqual([{ listing_id: own, own: true }]);
   });
 
   it("API050 removes a listing that is unknown or no longer visible", async () => {
@@ -285,7 +328,7 @@ describe("DEC86: 500 favorites and 120 new saves an hour", () => {
     const bulkSeller = await newMember();
     const category = await categoryId();
     // FAVORITES_MAX listings hidden by moderation (never in the market), each with its image row
-    // (the listing_images_required trigger), and the member's favorites of all of them.
+    // (DEC97 allows none; kept as the market reads them), and the member's favorites of all of them.
     const client = await dbPool().connect();
     try {
       await client.query("begin");

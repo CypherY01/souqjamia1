@@ -70,14 +70,17 @@ describe("DEC04 BR05: the title and the description", () => {
   });
 });
 
-describe("DEC05 DEC50 BR07: the price in riyals, never rounded", () => {
-  it("TC08 0, 50,000 and Arabic-Indic digits are accepted; 50,000.01 and three decimals are not", () => {
+describe("DEC05 DEC50 DEC98 BR07: the price in whole riyals, never rounded", () => {
+  it("TC08 0, 1, 50,000 and Arabic-Indic digits are accepted; 50,000.5, 0.99 and 50,001 are not", () => {
     expect(parseListingPrice("0")).toEqual({ ok: true, halalas: 0 });
-    expect(parseListingPrice("50,000")).toEqual({ ok: true, halalas: 5_000_000 });
-    expect(parseListingPrice("50000.00")).toEqual({ ok: true, halalas: 5_000_000 });
-    expect(parseListingPrice("٣٥٠٫٥٠")).toEqual({ ok: true, halalas: 35_050 });
-    expect(parseListingPrice("50000.01")).toEqual({ ok: false, error: "too_large" });
-    expect(parseListingPrice("350.505")).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(parseListingPrice("1")).toEqual({ ok: true, halalas: 100 });
+    expect(parseListingPrice("50000")).toEqual({ ok: true, halalas: 5_000_000 });
+    expect(parseListingPrice("٣٥٠")).toEqual({ ok: true, halalas: 35_000 });
+    expect(parseListingPrice("50000.5")).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(parseListingPrice("0.99")).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(parseListingPrice("٣٥٠٫٥٠")).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(parseListingPrice("50,000")).toEqual({ ok: false, error: "invalid" });
+    expect(parseListingPrice("50001")).toEqual({ ok: false, error: "too_large" });
     expect(parseListingPrice("-5")).toEqual({ ok: false, error: "invalid" });
     expect(parseListingPrice("")).toEqual({ ok: false, error: "empty" });
   });

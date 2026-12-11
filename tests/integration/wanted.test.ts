@@ -141,7 +141,7 @@ describe("task 4.6: the limits are the same in the database and @souq/domain", (
 });
 
 describe("API045: publish a wanted request (FR26, UC08, DEC18, RL05)", () => {
-  it("UC08 publishes one active request for 60 days, and the same key returns the same request", async () => {
+  it("UC08 DEC101 publishes one active request for 30 days, and the same key returns the same request", async () => {
     await resetRl05(owner.id);
     const body = await wantedBody({ title: `طلب منع التكرار ${uniqueWord()}` });
     const key = randomUUID();
@@ -193,7 +193,8 @@ describe("API045: publish a wanted request (FR26, UC08, DEC18, RL05)", () => {
   });
 
   it("TC37 wanted budgets null, zero and 50,000 and text limits", async () => {
-    for (const budget of [null, 0, 1, WANTED_BUDGET_MAX_MINOR]) {
+    // DEC98: whole riyals (1 riyal is 100 halalas).
+    for (const budget of [null, 0, 100, WANTED_BUDGET_MAX_MINOR]) {
       const wanted = await publish(owner, { budget_minor: budget });
       expect(wanted.budget_minor).toBe(budget);
       expect((await wantedRow(wanted.id)).budget_minor).toBe(budget);
@@ -202,6 +203,8 @@ describe("API045: publish a wanted request (FR26, UC08, DEC18, RL05)", () => {
     for (const [budget, status] of [
       [WANTED_BUDGET_MAX_MINOR + 1, 422],
       [-1, 422],
+      [150, 422],
+      [WANTED_BUDGET_MAX_MINOR - 50, 422],
       [1.5, 400],
       ["100", 400],
     ] as const) {
@@ -243,6 +246,8 @@ describe("API045: publish a wanted request (FR26, UC08, DEC18, RL05)", () => {
       ["description", "قصير"],
       ["budget_minor", WANTED_BUDGET_MAX_MINOR + 1],
       ["budget_minor", -1],
+      // DEC98: whole riyals.
+      ["budget_minor", 150],
     ] as const) {
       await expect(
         dbPool().query(`update public.wanted_request set ${column} = $2 where id = $1`, [
@@ -471,16 +476,16 @@ describe("API046 and API047: the requester manages a request (FR27, UC09, DEC87)
     ).toMatchObject({ status: 422, code: "VALIDATION_FAILED" });
   });
 
-  it("TC38 expiry at day 60, first and second reopening and day 90", async () => {
-    // A moment before day 60: active, in the list.
+  it("TC38 DEC101 expiry at day 30, first and second reopening and day 60", async () => {
+    // A moment before day 30: active, in the list.
     const word = uniqueWord();
-    const early = await fixtureWanted(owner.id, { title: `قبل الانتهاء ${word}`, ageDays: 59.99 });
+    const early = await fixtureWanted(owner.id, { title: `قبل الانتهاء ${word}`, ageDays: 29.99 });
     expect((await searchWantedAs(db, wantedFilters({ q: word }))).cards.map((c) => c.id)).toEqual([
       early,
     ]);
 
-    // Day 61, ended at day 60 and the worker has not run: closed, expired, everywhere.
-    const id = await fixtureWanted(owner.id, { title: `منتهٍ ${word}`, ageDays: 61 });
+    // Day 31, ended at day 30 and the worker has not run: closed, expired, everywhere.
+    const id = await fixtureWanted(owner.id, { title: `منتهٍ ${word}`, ageDays: 31 });
     const stored = await wantedRow(id);
     expect(stored.status).toBe("active");
     expect((await searchWantedAs(db, wantedFilters({ q: word }))).cards.map((c) => c.id)).toEqual([
@@ -503,7 +508,7 @@ describe("API046 and API047: the requester manages a request (FR27, UC09, DEC87)
     });
     if (ended === undefined) throw new Error("the ended request is not in the closed tab");
 
-    // The first reopening, at day 61: the end is day 90 (creation + 90 is before now + 30).
+    // The first reopening, at day 31: the end is day 60 (creation + 60 is before now + 30).
     const reopened = data(await act(owner, ended, "reopen"));
     expect(reopened).toMatchObject({
       status: "active",
@@ -519,16 +524,16 @@ describe("API046 and API047: the requester manages a request (FR27, UC09, DEC87)
       code: "STATE_CONFLICT",
     });
 
-    // Closed at day 10: reopened at day 35 its end is day 65; at day 41 the window has passed.
+    // Closed at day 10: reopened at day 20 its end is day 50; at day 41 the window has passed.
     const inWindow = await fixtureWanted(owner.id, {
       status: "closed",
-      ageDays: 35,
+      ageDays: 20,
       firstClosedAfterDays: 10,
     });
     const window = data(await act(owner, { id: inWindow, version: 1 }, "reopen"));
-    const created35 = Date.parse(window.created_at);
-    // now + 30 days, and now is day 35 (to the time the test takes).
-    expect(Math.abs(Date.parse(window.expires_at) - created35 - 65 * DAY)).toBeLessThan(60_000);
+    const created20 = Date.parse(window.created_at);
+    // now + 30 days, and now is day 20 (to the time the test takes).
+    expect(Math.abs(Date.parse(window.expires_at) - created20 - 50 * DAY)).toBeLessThan(60_000);
     const late = await fixtureWanted(owner.id, {
       status: "found",
       ageDays: 41,
@@ -539,11 +544,11 @@ describe("API046 and API047: the requester manages a request (FR27, UC09, DEC87)
       code: "DEADLINE_PASSED",
     });
 
-    // After day 90: never again, even within 30 days of its first closure.
+    // After day 60: never again, even within 30 days of its first closure.
     const old = await fixtureWanted(owner.id, {
       status: "found",
-      ageDays: 91,
-      firstClosedAfterDays: 70,
+      ageDays: 61,
+      firstClosedAfterDays: 45,
     });
     expect(await act(owner, { id: old, version: 1 }, "reopen")).toMatchObject({
       status: 422,

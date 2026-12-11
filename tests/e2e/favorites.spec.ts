@@ -9,6 +9,7 @@ import {
   fillLogin,
   logIn,
   newEmail,
+  openAccountMenu,
   signUpThroughApi,
 } from "./auth-helpers.ts";
 import { insertListing, rtlAndAxe, uniqueWord } from "./market-helpers.ts";
@@ -187,4 +188,31 @@ test("UC05 a saved listing archived later is «غير متاح» without its tit
   await dialog.getByRole("button", { name: "أزل" }).click();
   await expect(page.getByRole("heading", { name: "إعلان غير متاح" })).toHaveCount(0);
   await expect(page.getByText("لم تحفظ أي إعلان بعد")).toBeVisible();
+});
+
+test("DEC102 no favorite control on the member's own listing, card or page; another member has it", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  only360();
+  const { id } = await member(page, playwright, baseURL);
+  const title = `مكواة ${uniqueWord()}`;
+  const listing = await insertListing(id, { title });
+
+  await page.goto(`/market?q=${encodeURIComponent(title)}`);
+  await hydrated(page);
+  await expect(card(page, title)).toBeVisible();
+  await expect(card(page, title).getByRole("button", { name: /في المفضلة/ })).toHaveCount(0);
+  await page.goto(`/listing/${listing}`);
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page.getByRole("button", { name: /في المفضلة/ })).toHaveCount(0);
+
+  // Another member sees the control on the same listing.
+  await openAccountMenu(page);
+  await page.locator("header").first().getByRole("button", { name: "خروج" }).click();
+  await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/$/);
+  await member(page, playwright, baseURL);
+  await page.goto(`/listing/${listing}`);
+  await expect(page.getByRole("button", { name: `احفظ في المفضلة: ${title}` })).toBeVisible();
 });

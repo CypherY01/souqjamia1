@@ -45,6 +45,10 @@ export interface E2eListing {
   ageSeconds?: number;
   /** Task 4.4: hidden by moderation. */
   hidden?: boolean;
+  /** DEC97: a listing published without images (its category's icon is shown). */
+  noImages?: boolean;
+  /** Defaults to a positive price. */
+  negotiable?: boolean;
 }
 
 export async function insertListing(sellerId: string, item: E2eListing): Promise<string> {
@@ -73,7 +77,7 @@ export async function insertListings(
           status, sold_at, previous_status, archive_reason, archived_at, moderation_hidden_at,
           created_at, updated_at)
        values ($1, $2, (select id from public.category where key = $3), $4, $5,
-               $6::public.item_condition, $7, $7 > 0, $8::public.listing_status,
+               $6::public.item_condition, $7, $7 > 0 and $11, $8::public.listing_status,
                case when $8::text = 'sold' then now() end,
                case when $8::text = 'archived' then 'active'::public.listing_status end,
                case when $8::text = 'archived' then 'owner'::public.archive_reason end,
@@ -91,8 +95,11 @@ export async function insertListings(
           status,
           item.ageSeconds ?? 0,
           item.hidden ?? false,
+          item.negotiable ?? true,
         ],
       );
+      ids.push(id);
+      if (item.noImages === true) continue;
       await client.query(
         `insert into public.media_asset (id, owner_id, purpose, quarantine_key, status, bytes, mime,
                                        width, height, checksum_sha256, upload_expires_at, processed_at)
@@ -103,7 +110,6 @@ export async function insertListings(
         "insert into public.listing_image (listing_id, media_id, position) values ($1, $2, 1)",
         [id, mediaId],
       );
-      ids.push(id);
     }
     await client.query("commit");
     return ids;
@@ -134,7 +140,7 @@ export async function insertWanted(requesterId: string, item: E2eWanted): Promis
              $6::public.wanted_status,
              case when $6 = 'closed' then 'owner'::public.wanted_closed_reason end,
              case when $6 <> 'active' then now() end, case when $6 <> 'active' then now() end,
-             now() + interval '60 days')
+             now() + interval '30 days')
      returning id::text`,
     [
       requesterId,

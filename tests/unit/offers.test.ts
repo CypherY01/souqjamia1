@@ -14,19 +14,22 @@ import {
 
 describe("TC73 Offer SAR 0.99, 1 and 50,000 at UI and API boundaries", () => {
   it("rejects 0.99 and accepts the exact bounds", () => {
-    expect(parseOfferAmount("0.99")).toEqual({ ok: false, error: "too_small" });
+    // DEC98: whole riyals, so 0.99 is a fraction before it is too small.
+    expect(parseOfferAmount("0.99")).toEqual({ ok: false, error: "too_many_decimals" });
     expect(parseOfferAmount("1")).toEqual({ ok: true, halalas: 100 });
-    expect(parseOfferAmount("50,000")).toEqual({ ok: true, halalas: 5_000_000 });
-    expect(parseOfferAmount("50000.01")).toEqual({ ok: false, error: "too_large" });
+    expect(parseOfferAmount("50000")).toEqual({ ok: true, halalas: 5_000_000 });
+    expect(parseOfferAmount("50000.5")).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(parseOfferAmount("50001")).toEqual({ ok: false, error: "too_large" });
+    expect(offerAmountError(35_050)).toBe("too_many_decimals");
     expect(offerAmountError(99)).toBe("too_small");
     expect(offerAmountError(OFFER_MIN_MINOR)).toBeNull();
     expect(offerAmountError(OFFER_MAX_MINOR)).toBeNull();
     expect(offerAmountError(OFFER_MAX_MINOR + 1)).toBe("too_big");
   });
 
-  it("accepts Arabic-Indic digits and never rounds (DEC50)", () => {
-    expect(parseOfferAmount("٣٥٠٫٥٠")).toEqual({ ok: true, halalas: 35_050 });
-    expect(parseOfferAmount("350.505")).toEqual({ ok: false, error: "too_many_decimals" });
+  it("accepts Arabic-Indic digits and never rounds (DEC50, DEC98)", () => {
+    expect(parseOfferAmount("٣٥٠")).toEqual({ ok: true, halalas: 35_000 });
+    expect(parseOfferAmount("٣٥٠٫٥٠")).toEqual({ ok: false, error: "too_many_decimals" });
   });
 });
 

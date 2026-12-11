@@ -125,16 +125,18 @@ describe("API035: the field rules on what was sent", () => {
 });
 
 describe("the edit page starts from the stored price", () => {
-  it("DEC05 halalas back to the riyals the member types, read back exactly", () => {
+  it("DEC05 DEC98 halalas back to the whole riyals the member types, read back exactly", () => {
     for (const [halalas, text] of [
       [0, "0"],
+      [100, "1"],
       [35_000, "350"],
-      [12_050, "120.50"],
-      [5, "0.05"],
       [5_000_000, "50000"],
     ] as const) {
       expect(priceTextOf(halalas)).toBe(text);
       expect(parseListingPrice(text)).toEqual({ ok: true, halalas });
     }
+    // A price that is not whole riyals (none is stored, DEC98) is shown, then refused, not rounded.
+    expect(priceTextOf(12_050)).toBe("120.50");
+    expect(parseListingPrice("120.50")).toEqual({ ok: false, error: "too_many_decimals" });
   });
 });

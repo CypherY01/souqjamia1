@@ -128,8 +128,14 @@ test("FR33 FR35 DEC93 the buyer offers in the dialog, the seller accepts live, b
     const dialog = page.getByRole("dialog", { name: "عرض سعر" });
     await expect(dialog).toContainText(PAYMENT_DIALOG);
     await expect(dialog).toContainText("500 ريال");
-    // TC73 at the UI boundary: 0.99 is refused, Arabic-Indic digits are accepted (DEC50).
-    await dialog.getByLabel("عرضك بالريال").fill("0.99");
+    // TC73 DEC98 at the UI boundary: the field refuses a separator, 0 is refused, Arabic-Indic
+    // digits are accepted (DEC50). A fraction sent to the API is refused in offers.test.ts.
+    const offerAmount = dialog.getByLabel("عرضك بالريال");
+    await offerAmount.fill("12");
+    await offerAmount.press(".");
+    await offerAmount.pressSequentially("٫");
+    await expect(offerAmount).toHaveValue("12");
+    await dialog.getByLabel("عرضك بالريال").fill("0");
     await dialog.getByRole("button", { name: "أرسل العرض" }).click();
     await expect(dialog.getByText("أقل عرض 1 ريال.")).toBeVisible();
     await dialog.getByLabel("عرضك بالريال").fill("٤٥٠");

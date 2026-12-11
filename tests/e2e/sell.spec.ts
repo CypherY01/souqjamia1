@@ -1,6 +1,8 @@
 // Task 4.2 (plan/task-4.2.md): the publication wizard (/sell) with real uploads to the local
 // Storage, the real API034 and the worker of playwright.config.ts. FR16 to FR22, FR60, TC07,
 // TC09, TC24, TC33, TC64, TC68, TC82, section 6.3. DEC96: four steps, no meeting place.
+// Task m1: DEC97 (a listing without images and its placeholder), DEC98 (whole riyals), DEC99 (the
+// draft restored silently, no "shared device"), DEC100 («انشر مثله») and item د («مجاني»).
 // Item 1 of the owner's decisions: the layout and axe of every step at the three widths; the
 // functional flows at 360 only (the rules themselves are tested in integration).
 import AxeBuilder from "@axe-core/playwright";
@@ -9,7 +11,7 @@ import pg from "pg";
 import { assertLocalUrl, readLocalStack } from "../../scripts/local-supabase.ts";
 import { png } from "../fixtures/images/index.ts";
 import { logIn, newEmail, openAccountMenu, signUpThroughApi, WCAG_22_AA } from "./auth-helpers.ts";
-import { brokenImages } from "./market-helpers.ts";
+import { brokenImages, insertListing } from "./market-helpers.ts";
 
 const DRAFT_KEY = "souq.sell-draft";
 const ONE_WIDTH = "mobile-360";
@@ -62,7 +64,8 @@ async function openWizard(
 
 async function expectStep(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
-  await expect(page.getByLabel("جهاز مشترك: لا تحفظ ما أكتبه في هذا التبويب")).toBeVisible();
+  // DEC99: no "shared device" choice and no restore message, ever.
+  await expect(page.getByText(/جهاز مشترك|استعدنا ما كتبته/)).toHaveCount(0);
 }
 
 async function addImage(page: Page, name = "مكتب.png"): Promise<void> {
@@ -135,15 +138,30 @@ test("TC24 TC68 FR16 every step is right to left, without horizontal scrolling o
   await next(page);
 
   await expectStep(page, "السعر");
-  await page.getByLabel("السعر بالريال").fill("0");
-  await expect(page.getByText("سيظهر الغرض «مجاني»، والتفاوض على سعره غير متاح.")).toBeVisible();
-  await expect(page.getByLabel("السعر قابل للتفاوض")).toBeDisabled();
-  await page.getByLabel("السعر بالريال").fill("٣٥٠٫٥٠٥");
-  await next(page);
-  await expect(page.getByText("منزلتان عشريتان على الأكثر، مثل 350.50.")).toBeVisible();
+  // Item د: «مجاني» disables the amount and «قابل للتفاوض»; unchecking gives them back.
+  const amount = page.getByLabel("السعر بالريال");
+  const negotiable = page.getByLabel("السعر قابل للتفاوض");
+  await amount.fill("٣٥٠");
+  await negotiable.check();
+  await page.getByLabel("مجاني", { exact: true }).check();
+  await expect(amount).toBeDisabled();
+  await expect(amount).toHaveValue("0");
+  await expect(negotiable).toBeDisabled();
+  await expect(negotiable).not.toBeChecked();
   await rtlAndAxe(page);
-  await page.getByLabel("السعر بالريال").fill("٣٥٠");
-  await page.getByLabel("السعر قابل للتفاوض").check();
+  await page.getByLabel("مجاني", { exact: true }).uncheck();
+  await expect(amount).toBeEnabled();
+  await expect(amount).toHaveValue("٣٥٠");
+  await expect(negotiable).toBeEnabled();
+  await expect(negotiable).toBeChecked();
+  // DEC98: whole riyals only, never rounded.
+  await expect(amount).toHaveAttribute("inputmode", "numeric");
+  // The field itself refuses a separator (typed or pasted); the API refusal is in integration.
+  await amount.fill("٣٥٠");
+  await amount.pressSequentially("٫");
+  await amount.press(",");
+  await expect(amount).toHaveValue("٣٥٠");
+  await rtlAndAxe(page);
   await next(page);
 
   await expectStep(page, "المراجعة والنشر");
@@ -181,6 +199,40 @@ test("TC24 TC68 FR16 every step is right to left, without horizontal scrolling o
       image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth),
     )
     .toBeGreaterThan(0);
+  expect(broken).toEqual([]);
+});
+
+test("TC07 DEC97 a listing without images is published and shows its category's icon", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const { userId } = await openWizard(page, playwright, baseURL, "sell-no-image");
+  await expect(
+    page.getByText("الصور اختيارية، حتى 10 صور. الصورة الأولى هي الرئيسية."),
+  ).toBeVisible();
+  // No image needed: Next goes on.
+  await toReview(page, "سماعات بلا صور");
+  await expect(page.getByText("بلا صور. تظهر أيقونة الفئة مكانها.")).toBeVisible();
+  await page.getByRole("button", { name: "انشر الإعلان" }).click();
+  await published(page);
+  await expect(page.getByText("إعلانك ظاهر الآن في السوق.")).toBeVisible();
+  expect(await listingsOf(userId)).toBe(1);
+
+  const broken = brokenImages(page);
+  await page.getByRole("link", { name: "اعرض إعلانك" }).click();
+  await expect(page).toHaveURL(/\/listing\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("img", { name: "إعلان بلا صور، فئة الكتب والدراسة" })).toBeVisible();
+  await expect(page.getByText("الصور قيد التجهيز")).toHaveCount(0);
+  // DEC102: no favorite control on the member's own listing.
+  await expect(page.getByRole("button", { name: /في المفضلة/ })).toHaveCount(0);
+  await rtlAndAxe(page);
+
+  // «إعلاناتي» shows the same placeholder.
+  await page.goto("/account/listings");
+  await expect(page.getByTestId("no-image")).toBeVisible();
+  await expect(page.getByText("الصور قيد التجهيز")).toHaveCount(0);
+  await rtlAndAxe(page);
   expect(broken).toEqual([]);
 });
 
@@ -257,8 +309,8 @@ test.describe("at one width", () => {
     await next(page);
     await fillDetails(page, "دراجة هوائية");
     await page.reload();
+    // DEC99: restored silently (expectStep checks there is no message).
     await expectStep(page, "المواصفات");
-    await expect(page.getByText("استعدنا ما كتبته في هذا التبويب.")).toBeVisible();
     await expect(page.getByLabel("العنوان", { exact: true })).toHaveValue("دراجة هوائية");
     await expect(page.getByRole("radio", { name: /بحالة جيدة/ })).toBeChecked();
 
@@ -285,7 +337,7 @@ test.describe("at one width", () => {
     await expect(page.getByLabel("العنوان", { exact: true })).toHaveValue("دراجة هوائية");
   });
 
-  test("TC82 logout removes the draft, and another member in the same tab starts empty; a shared device saves nothing", async ({
+  test("TC82 DEC99 logout removes the draft, and another member in the same tab starts empty", async ({
     page,
     playwright,
     baseURL,
@@ -306,19 +358,87 @@ test.describe("at one width", () => {
     await page.goto("/sell");
     await expectStep(page, "الصور");
     await expect(page.getByText("0 من 10")).toBeVisible();
-    await expect(page.getByText("استعدنا ما كتبته في هذا التبويب.")).toHaveCount(0);
 
-    // Item 3: a shared device removes the draft and stops saving in this tab.
-    await addImage(page);
-    await page.getByLabel("جهاز مشترك: لا تحفظ ما أكتبه في هذا التبويب").check();
-    expect(await page.evaluate((key) => sessionStorage.getItem(key), DRAFT_KEY)).toBeNull();
+    // DEC99: this member's text is saved too, and restored silently after a reload.
     await next(page);
     await fillDetails(page, "كرسي مكتب");
-    expect(await page.evaluate((key) => sessionStorage.getItem(key), DRAFT_KEY)).toBeNull();
+    expect(await page.evaluate((key) => sessionStorage.getItem(key), DRAFT_KEY)).not.toBeNull();
     await page.reload();
+    await expectStep(page, "المواصفات");
+    await expect(page.getByLabel("العنوان", { exact: true })).toHaveValue("كرسي مكتب");
+  });
+
+  test("DEC100 «انشر مثله» copies a sold listing into a new one; another member gets an empty wizard", async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    // Two members, two sign-ins and a publication: longer than one flow.
+    test.slow();
+    const { userId } = await openWizard(page, playwright, baseURL, "sell-like");
+    const sold = await insertListing(userId, {
+      title: "آلة حاسبة علمية مباعة",
+      description: "آلة حاسبة علمية بحالة جيدة مع غطاء.",
+      category: "electronics",
+      condition: "like_new",
+      priceMinor: 12_000,
+      status: "sold",
+    });
+    const [before] = await sql<{ version: number; status: string }>(
+      "select version, status::text from public.listing where id = $1",
+      [sold],
+    );
+
+    await page.goto("/account/listings?status=sold");
+    await page.getByRole("link", { name: "انشر إعلاناً مثل: آلة حاسبة علمية مباعة" }).click();
+    await expect(page).toHaveURL(/\/sell\?from=[0-9a-f-]{36}$/);
     await expectStep(page, "الصور");
-    await expect(page.getByLabel("جهاز مشترك: لا تحفظ ما أكتبه في هذا التبويب")).toBeChecked();
+    // A new listing: no images are copied (DEC97 lets it go without them).
     await expect(page.getByText("0 من 10")).toBeVisible();
+    await next(page);
+    await expectStep(page, "المواصفات");
+    await expect(page.getByLabel("العنوان", { exact: true })).toHaveValue("آلة حاسبة علمية مباعة");
+    await expect(page.getByLabel("الوصف", { exact: true })).toHaveValue(
+      "آلة حاسبة علمية بحالة جيدة مع غطاء.",
+    );
+    await expect(page.getByRole("radio", { name: /كالجديد/ })).toBeChecked();
+    await page.getByLabel("العنوان", { exact: true }).fill("آلة حاسبة علمية مثلها");
+    await next(page);
+    await expectStep(page, "السعر");
+    await expect(page.getByLabel("السعر بالريال")).toHaveValue("120");
+    await expect(page.getByLabel("السعر قابل للتفاوض")).toBeChecked();
+    await next(page);
+    await expectStep(page, "المراجعة والنشر");
+    await page.getByRole("button", { name: "انشر الإعلان" }).click();
+    await published(page);
+
+    const rows = await sql<{ id: string; title: string; status: string; price_minor: number }>(
+      `select id, title, status::text, price_minor from public.listing
+        where seller_id = $1 order by created_at`,
+      [userId],
+    );
+    expect(rows.map((row) => [row.title, row.status, row.price_minor])).toEqual([
+      ["آلة حاسبة علمية مباعة", "sold", 12_000],
+      ["آلة حاسبة علمية مثلها", "active", 12_000],
+    ]);
+    const [after] = await sql<{ version: number; status: string }>(
+      "select version, status::text from public.listing where id = $1",
+      [sold],
+    );
+    expect(after).toEqual(before);
+
+    // Another member: the same link starts an empty wizard, and says nothing.
+    const other = newEmail("sell-like-other");
+    await openAccountMenu(page);
+    await page.locator("header").first().getByRole("button", { name: "خروج" }).click();
+    await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/$/);
+    await signUpThroughApi(playwright, baseURL, other);
+    await logIn(page, other);
+    await page.goto(`/sell?from=${sold}`);
+    await expectStep(page, "الصور");
+    await next(page);
+    await expectStep(page, "المواصفات");
+    await expect(page.getByLabel("العنوان", { exact: true })).toHaveValue("");
   });
 
   test("TC07 an eleventh image is not added, and the member is told", async ({

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { countChars, normalizeDigits, parseAmount, stripBidiControls } from "@souq/domain";
+import {
+  countChars,
+  normalizeDigits,
+  parseAmount,
+  stripBidiControls,
+  wholeRiyalsError,
+} from "@souq/domain";
 
 describe("DEC50 digits", () => {
   it("converts Arabic-Indic and extended Arabic-Indic digits to Western ones", () => {
@@ -10,18 +16,13 @@ describe("DEC50 digits", () => {
   });
 });
 
-describe("parseAmount: riyals to integer halalas, never rounded", () => {
+describe("DEC98 parseAmount: whole riyals to integer halalas, never rounded", () => {
   it.each([
     ["350", 35000],
     ["٣٥٠", 35000],
-    ["350.5", 35050],
-    ["350.50", 35050],
-    ["٣٥٠٫٥٠", 35050],
-    ["1,200", 120000],
-    ["١٬٢٠٠", 120000],
-    ["1,200,000.01", 120000001],
+    ["۳۵۰", 35000],
     [" 0 ", 0],
-    ["0.99", 99],
+    ["1", 100],
     ["007", 700],
     ["50000", 5000000],
   ])("accepts %s as %i halalas", (input, halalas) => {
@@ -31,20 +32,33 @@ describe("parseAmount: riyals to integer halalas, never rounded", () => {
   it.each([
     ["", "empty"],
     ["   ", "empty"],
-    ["350.505", "too_many_decimals"],
-    ["٣٥٠٫٥٠٥", "too_many_decimals"],
-    ["1,20", "invalid"],
-    ["1,2000", "invalid"],
+    ["350.5", "too_many_decimals"],
+    ["350.50", "too_many_decimals"],
+    ["350.00", "too_many_decimals"],
+    ["0.99", "too_many_decimals"],
+    ["50000.5", "too_many_decimals"],
+    ["٣٥٠٫٥٠", "too_many_decimals"],
+    [".5", "too_many_decimals"],
+    ["5.", "too_many_decimals"],
+    ["1,200", "invalid"],
+    ["١٬٢٠٠", "invalid"],
+    ["1,200.01", "invalid"],
     ["-5", "invalid"],
     ["+5", "invalid"],
     ["5e3", "invalid"],
     ["350 ريال", "invalid"],
     ["35،0", "invalid"],
-    [".5", "invalid"],
-    ["5.", "invalid"],
+    [".", "invalid"],
     ["1234567890", "too_large"],
   ])("rejects %j as %s", (input, error) => {
     expect(parseAmount(input)).toEqual({ ok: false, error });
+  });
+
+  it("DEC98 wholeRiyalsError: a multiple of 100 halalas or too_many_decimals", () => {
+    expect(wholeRiyalsError(0)).toBeNull();
+    expect(wholeRiyalsError(35000)).toBeNull();
+    expect(wholeRiyalsError(35050)).toBe("too_many_decimals");
+    expect(wholeRiyalsError(99)).toBe("too_many_decimals");
   });
 });
 

@@ -12,11 +12,13 @@ import {
   UNATTACHED_LIFETIME_HOURS,
 } from "@souq/domain";
 import type { Identity } from "../../apps/web/lib/auth/identity.ts";
+import { readListingCopySource } from "../../apps/web/lib/listings/manage.ts";
 import { closeDb, dbPool, scalar } from "./_harness/db.ts";
 import {
   categoryId,
   editOutcome,
   listingInput,
+  manageContext,
   listingRow,
   myListings,
   publish,
@@ -368,7 +370,7 @@ describe("API035: editing an active listing (FR23, BR05 to BR08, DEC85)", () => 
       title: "  عنوان معدّل للإعلان  ",
       description: "وصف جديد\r\nبسطرين.",
       condition: "like_new",
-      price_minor: 12_050,
+      price_minor: 12_100,
       is_negotiable: false,
       expected_version: 1,
     });
@@ -377,7 +379,7 @@ describe("API035: editing an active listing (FR23, BR05 to BR08, DEC85)", () => 
       title: "عنوان معدّل للإعلان",
       description: "وصف جديد\nبسطرين.",
       condition: "like_new",
-      price_minor: 12_050,
+      price_minor: 12_100,
       is_negotiable: false,
       version: 2,
       status: "active",
@@ -469,7 +471,7 @@ describe("API035: editing an active listing (FR23, BR05 to BR08, DEC85)", () => 
       let version = 1;
       for (let index = 0; index < LISTING_EDITS_PER_HOUR; index += 1) {
         const edited = await editOutcome(db, member.identity, id, {
-          price_minor: 10_000 + index,
+          price_minor: 10_000 + index * 100,
           expected_version: version,
         });
         expect(edited.status).toBe(200);
@@ -480,7 +482,7 @@ describe("API035: editing an active listing (FR23, BR05 to BR08, DEC85)", () => 
         }
       }
       const refused = await editOutcome(db, member.identity, id, {
-        price_minor: 99_999,
+        price_minor: 99_900,
         expected_version: version,
       });
       expect(refused).toMatchObject({ status: 429, code: "RATE_LIMITED" });
@@ -615,10 +617,40 @@ describe("API035: the images of an edit (BR06, DEC08, RET01, SEC08)", () => {
       code: "MEDIA_NOT_READY",
       fieldErrors: [{ field: "media_ids.0", code: "not_ready" }],
     });
-    expect(
-      await editOutcome(db, member.identity, published.id, { media_ids: [], expected_version: 1 }),
-    ).toMatchObject({ status: 422, fieldErrors: [{ field: "media_ids", code: "too_small" }] });
     expect((await listingRow(published.id)).version).toBe(1);
+    await resetRl05(member.id);
+  });
+  it("DEC97 an edit may remove every image: they are detached for 24 hours (RET01)", async () => {
+    const member = await seller();
+    const [own] = await readyImages(db, member.identity, 1);
+    const { listing: published } = await publish(
+      db,
+      member.identity,
+      await listingInput([own ?? ""]),
+    );
+    const edited = await editOutcome(db, member.identity, published.id, {
+      media_ids: [],
+      expected_version: 1,
+    });
+    expect(edited.status).toBe(200);
+    expect(edited.body).toMatchObject({ data: { images: [], has_images: false, version: 2 } });
+    expect(
+      await scalar<string>(
+        dbPool(),
+        "select (expires_at is not null)::text from public.media_asset where id = $1",
+        [own],
+      ),
+    ).toBe("true");
+    // DEC98: the edit refuses a price that is not whole riyals, without rounding.
+    expect(
+      await editOutcome(db, member.identity, published.id, {
+        price_minor: 35_050,
+        expected_version: 2,
+      }),
+    ).toMatchObject({
+      status: 422,
+      fieldErrors: [{ field: "price_minor", code: "too_many_decimals" }],
+    });
     await resetRl05(member.id);
   });
 });
@@ -697,5 +729,33 @@ describe("API033: the member's tabs (FR23, FR24, BR27)", () => {
       })
       .catch((error: unknown) => (error as { code?: string }).code);
     expect(refused).toBe("UNAUTHENTICATED");
+  });
+});
+
+describe("DEC100: «انشر مثله» reads the source listing for its owner only", () => {
+  it("DEC100 the owner's sold or archived listing is the source; active, hidden or another member's is not", async () => {
+    const member = await seller();
+    const sold = await listing(member.id, { status: "sold", title: "مصدر مباع للنسخ" });
+    const archived = await listing(member.id, { status: "archived" });
+    const active = await listing(member.id);
+    const hidden = await listing(member.id, { status: "sold", hidden: true });
+    const read = (identity: Identity | null, id: string) =>
+      readListingCopySource(manageContext(db, identity), id);
+
+    expect(await read(member.identity, sold)).toMatchObject({
+      id: sold,
+      status: "sold",
+      title: "مصدر مباع للنسخ",
+    });
+    expect((await read(member.identity, archived))?.status).toBe("archived");
+    expect(await read(member.identity, active)).toBeNull();
+    expect(await read(member.identity, hidden)).toBeNull();
+    // A third party gets nothing, as for an unknown id.
+    expect(await read(other.identity, sold)).toBeNull();
+    expect(await read(other.identity, randomUUID())).toBeNull();
+    // A guest is refused by the member guard.
+    await expect(read(null, sold)).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+    // Reading it changes nothing.
+    expect((await listingRow(sold)).version).toBe(1);
   });
 });

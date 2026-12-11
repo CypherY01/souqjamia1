@@ -1,8 +1,9 @@
 // Task 4.6: wanted requests with the real server code (lib/wanted/*.ts) as souq_web, and fixtures
-// written directly as postgres so a test controls their state and time (BR37's 60 and 90 days:
+// written directly as postgres so a test controls their state and time (BR37's 30 and 60 days,
+// DEC101:
 // the clock is the database's now(), so a fixture moves created_at and expires_at back instead).
 import { randomUUID } from "node:crypto";
-import type { WantedFilters } from "@souq/domain";
+import { WANTED_INITIAL_DAYS, type WantedFilters } from "@souq/domain";
 import type { Identity } from "../../../apps/web/lib/auth/identity.ts";
 import type { AppDb } from "../../../apps/web/lib/db/app-client.ts";
 import {
@@ -133,7 +134,7 @@ export interface FixtureWanted {
   hidden?: boolean;
   /** Days before now the request was created (0 by default). */
   ageDays?: number;
-  /** Days after creation of its end (60 by default). */
+  /** Days after creation of its end (30 by default, DEC101; at most 60, CHECK wanted_lifetime). */
   expiresAfterDays?: number;
   /** Days after creation of its first closure (found and closed only; the age by default). */
   firstClosedAfterDays?: number;
@@ -171,7 +172,7 @@ export async function fixtureWanted(
       item.urgent ?? false,
       status,
       item.hidden ?? false,
-      item.expiresAfterDays ?? 60,
+      item.expiresAfterDays ?? WANTED_INITIAL_DAYS,
       firstClosed,
       age,
       item.reopenCount ?? 0,
