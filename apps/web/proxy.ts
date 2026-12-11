@@ -86,7 +86,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse | Respon
   // Task 3.3, DEC76: a refresh written here would join the sign-out response and could put the
   // session back. On sign-out only the request passed on carries it (the route signs that
   // session out), and every session cookie the browser sent is removed here too, so chunks the
-  // refresh renamed do not stay behind. Task 3.4: the new password (API008) ends the session too.
+  // refresh renamed do not stay behind. Item ط (task m1): the new password (API008) is not here.
+  // Removing its cookies before the route had answered also ended the recovery session on a 422
+  // (the same password, a rule), so the next attempt was 401 «انتهت مهلة الرابط». The route
+  // removes them itself after a success (Next.js appends its Set-Cookie after these, and every
+  // session is revoked at Supabase Auth by then); a refused attempt keeps the session.
   if (endsSession(request.method, request.nextUrl.pathname)) {
     for (const { name } of readAllCookies(request.headers)) {
       if (isSessionCookieName(name)) {
@@ -100,7 +104,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse | Respon
 }
 
 function endsSession(method: string, pathname: string): boolean {
-  return method === "POST" && (pathname === routes.api.logout || pathname === routes.api.reset);
+  return method === "POST" && pathname === routes.api.logout;
 }
 
 export const config = {
