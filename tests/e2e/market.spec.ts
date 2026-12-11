@@ -79,11 +79,18 @@ test("owner m2 review items 5 and 9: «إعادة ضبط» restores every defaul
 
   // At 360 two lines with nothing cut or scrolled sideways: the category on the first, the
   // condition and the order half and half under it (owner, m2 review).
+  // The root loading.tsx streams the page: its content first arrives in a hidden container and is
+  // then moved in, and boundingBox() does not wait for that (it is null for a hidden element; the
+  // failure after the m2 merge, «اختبارات متقطعة»). So every select is visible before it is measured.
   await page.goto("/market");
-  const category = await page.getByLabel("الفئة", { exact: true }).boundingBox();
-  const condition = await page.getByLabel("حالة الغرض", { exact: true }).boundingBox();
-  const sort = await page.getByLabel("الترتيب", { exact: true }).boundingBox();
-  if (category === null || condition === null || sort === null) throw new Error("no filters");
+  const filters = ["الفئة", "حالة الغرض", "الترتيب"].map((label) =>
+    page.getByLabel(label, { exact: true }),
+  );
+  for (const filter of filters) await expect(filter).toBeVisible();
+  const [category, condition, sort] = await Promise.all(
+    filters.map((filter) => filter.boundingBox()),
+  );
+  if (category == null || condition == null || sort == null) throw new Error("no filters");
   expect(condition.y).toBeGreaterThan(category.y + category.height - 1);
   expect(Math.round(sort.y)).toBe(Math.round(condition.y));
   expect(Math.abs(sort.width - condition.width)).toBeLessThan(2);

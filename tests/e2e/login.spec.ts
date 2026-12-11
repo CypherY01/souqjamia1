@@ -100,14 +100,38 @@ test("RL01: after five wrong passwords the page shows the wait", async ({
   const email = newEmail("rl01");
   await signUpThroughApi(playwright, baseURL, email);
 
+  // RL01's windows are fixed 15-minute buckets aligned to UTC midnight (app.rate_limit_window_start,
+  // date_bin), so six attempts across a bucket's end count 2+4, not 6, and the sixth is a plain
+  // 401 (the failure after the m2 merge, «اختبارات متقطعة»). The attempts start in a bucket with
+  // at least a minute left; the web server, the database and the test share this machine's clock.
+  test.setTimeout(120_000);
+  await awayFromBucketEnd(RL01_WINDOW_MS, 60_000);
+
   await page.goto("/login");
   const alert = page.getByRole("main").getByRole("alert");
   for (let attempt = 1; attempt <= 6; attempt++) {
     await fillLogin(page, email, `wrong-password-${String(attempt)}`);
     await captchaSolved(page);
+    // Each attempt's own answer, before the next one: the last alert stays on screen, so the
+    // alert alone cannot tell that an attempt was sent and answered.
+    const answer = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/auth/login" &&
+        response.request().method() === "POST",
+    );
     await page.getByRole("button", { name: "دخول", exact: true }).click();
+    expect((await answer).status()).toBe(attempt < 6 ? 401 : 429);
     await expect(page.getByRole("button", { name: "دخول", exact: true })).toBeEnabled();
     if (attempt < 6) await expect(alert).toContainText("البريد أو كلمة المرور غير صحيحة.");
   }
   await expect(alert).toContainText(/محاولات دخول كثيرة\. حاول مرة أخرى خلال .+\./);
 });
+
+/** RL01: 5 failures per email in a 15-minute window (apps/web/lib/auth/limits.ts). */
+const RL01_WINDOW_MS = 15 * 60_000;
+
+/** Waits until the current fixed window of `windowMs` has at least `needMs` left. */
+async function awayFromBucketEnd(windowMs: number, needMs: number): Promise<void> {
+  const left = windowMs - (Date.now() % windowMs);
+  if (left < needMs) await new Promise((resolve) => setTimeout(resolve, left + 1_000));
+}
