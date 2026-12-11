@@ -3,8 +3,9 @@
 // hidden), the context's kind, title and status as text, the time of the last activity, the
 // member's role, and the unread count as a number with words (never color alone). Task 5.2
 // (DEC90): the last message's preview, with «أنت:» when the reader wrote it, and the current
-// conversation marked (aria-current) when the list is beside it. No "use client": the server
-// renders it.
+// conversation marked (aria-current) when the list is beside it. Item ي (task m1): a preview for
+// every message type (inboxPreview), «لا رسائل بعد» only at last_seq 0. No "use client": the
+// server renders it.
 import Link from "next/link";
 import { stripBidiControls } from "@souq/domain";
 import { formatMoney, formatNumber, t } from "@souq/i18n";
@@ -16,7 +17,38 @@ import { Badge } from "../ui/Badge";
 import { RelativeDate } from "../ui/Display";
 import { contextStatusText } from "./ContextCard";
 import { imageCountText } from "./imageCount";
+import { inboxPreview, type InboxPreview } from "./inboxPreview";
 import styles from "./conversations.module.css";
+
+function previewText(preview: InboxPreview, newTab: string) {
+  switch (preview.kind) {
+    case "offer":
+      // DEC93 h: «عرض سعر: 350 ريال» (the inbox is private to the two parties).
+      return <bdi>{t("offers.inbox.preview", { amount: formatMoney(preview.amount) })}</bdi>;
+    case "text":
+      return <SafeText text={preview.text} newTabLabel={newTab} links={false} />;
+    case "images":
+      return imageCountText(preview.count);
+    case "system":
+      return t("conversations.inbox.systemMessage");
+    case "message":
+      return t("conversations.inbox.message");
+    case "none":
+      return t("conversations.inbox.noMessages");
+  }
+}
+
+function previewOf(item: ConversationSummary) {
+  const newTab = t("ui.newTab");
+  const preview = inboxPreview(item);
+  if (preview.kind === "none") return previewText(preview, newTab);
+  return (
+    <>
+      {item.last_message_mine && <>{t("conversations.inbox.you")} </>}
+      {previewText(preview, newTab)}
+    </>
+  );
+}
 
 export function ConversationList({
   items,
@@ -69,29 +101,7 @@ export function ConversationList({
                 <RelativeDate value={item.last_activity_at} now={now} />
               </span>
             </p>
-            <p className={styles.rowPreview}>
-              {item.last_message_preview === null &&
-              item.last_message_image_count === 0 &&
-              item.last_message_offer_amount === null ? (
-                t("conversations.inbox.noMessages")
-              ) : (
-                <>
-                  {item.last_message_mine && <>{t("conversations.inbox.you")} </>}
-                  {item.last_message_offer_amount !== null ? (
-                    // DEC93 h: «عرض سعر: 350 ريال» (the inbox is private to the two parties).
-                    <bdi>
-                      {t("offers.inbox.preview", {
-                        amount: formatMoney(item.last_message_offer_amount),
-                      })}
-                    </bdi>
-                  ) : item.last_message_preview === null ? (
-                    imageCountText(item.last_message_image_count)
-                  ) : (
-                    <SafeText text={item.last_message_preview} newTabLabel={newTab} links={false} />
-                  )}
-                </>
-              )}
-            </p>
+            <p className={styles.rowPreview}>{previewOf(item)}</p>
           </div>
           {item.unread_count > 0 && (
             <span className={styles.unread}>

@@ -8,7 +8,13 @@
 //    24 hours (RET01).
 import { MESSAGE_MAX_IMAGES } from "@souq/domain";
 import { useCallback, useRef, useState } from "react";
-import { removeUpload, uploadImage, type UploadState } from "../../lib/client/upload";
+import {
+  followUpload,
+  recheckable,
+  removeUpload,
+  uploadImage,
+  type UploadState,
+} from "../../lib/client/upload";
 
 export interface ChatImageItem {
   readonly key: number;
@@ -126,6 +132,13 @@ export function useChatImages(conversationId: string, initial: readonly PreviewI
 
   const retry = useCallback(
     (item: ChatImageItem) => {
+      // Item ل (task m1): a slow upload is asked again (API039), not sent again.
+      if (recheckable(item.state)) {
+        void followUpload(item.state.uploadId, (state) => {
+          update(item.key, { state });
+        });
+        return;
+      }
       if (item.file === null) return;
       const chosen = item.file;
       void (async () => {

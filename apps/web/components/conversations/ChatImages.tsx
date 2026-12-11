@@ -11,6 +11,7 @@ import { IMAGE_MIME_TYPES, MESSAGE_MAX_IMAGES } from "@souq/domain";
 import { formatNumber, t } from "@souq/i18n";
 import { useRef, useState } from "react";
 import { api } from "../../lib/client/api";
+import { recheckable } from "../../lib/client/upload";
 import { useHydrated } from "../../lib/client/use-hydrated";
 import type { Attachment } from "../../lib/conversations/messages";
 import { routes } from "../../lib/routes";
@@ -86,7 +87,7 @@ export function ChatImagePicker({ images, preview = false }: ChatImagePickerProp
                 removing={item.removing}
                 preview={preview}
                 onRetry={
-                  item.file === null
+                  item.file === null && !recheckable(item.state)
                     ? undefined
                     : () => {
                         images.retry(item);

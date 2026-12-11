@@ -27,6 +27,8 @@
 //    server part is refreshed (capabilities, context card, today's reference); context.changed
 //    refreshes it too. «تحديث» does both as well.
 //  - DEC96: meetups left Phase 1 (task 5.6 removed); the page shows one safety line instead.
+//  - Item ي (task m1): every fetch that brings new messages refreshes the server part too, so the
+//    inbox beside the thread shows the latest message.
 //  - Task 5.7 (BR30, DEC92, DEC95 b): a block in either direction (reason blocked) shows the same
 //    neutral line to both parties instead of the box, disables offers and acceptances, and
 //    leaves the channel (the server refuses the join too); the history stays readable.
@@ -272,6 +274,10 @@ export function MessageThread({
         return [...current, ...fetched.filter((message) => !known.has(message.message_seq))];
       });
       setLocal((current) => current.filter((entry) => !ids.has(entry.clientId)));
+      // Item ي (task m1): the server part (the inbox beside the thread) was rendered before these
+      // messages, so its card kept «لا رسائل بعد» or an old preview until a reload. A new message,
+      // sent here or received, reads it again; this component's state stays.
+      if (preview === undefined) router.refresh();
     }
     return true;
   }
