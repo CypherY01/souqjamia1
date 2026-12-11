@@ -73,7 +73,9 @@ async function logIn(page: Page, password: string): Promise<void> {
 async function shoot(page: Page, dir: string, name: string, path: string): Promise<void> {
   for (const size of WIDTHS) {
     await page.setViewportSize(size);
-    await page.goto(path, { waitUntil: "networkidle" });
+    await page.goto(path, { waitUntil: "load" });
+    // Turnstile keeps the network busy on the auth pages: wait for quiet, at most 5 seconds.
+    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(dir, `${name}-${String(size.width)}.png`), fullPage: true });
   }
@@ -96,6 +98,15 @@ async function main(): Promise<void> {
     [REVIEW_SELLER_EMAIL],
   );
   if (listing === undefined) throw new Error("لا إعلان مراجعة نشطاً.");
+  const people = await queryOne<{ seller: string; wanted: string | null }>(
+    stack.dbUrl,
+    `select u.id::text as seller,
+            (select w.id::text from public.wanted_request w where w.requester_id = u.id
+              order by w.created_at, w.id limit 1) as wanted
+       from auth.users u where u.email = $1`,
+    [REVIEW_SELLER_EMAIL],
+  );
+  if (people === undefined) throw new Error("بائع المراجعة غير موجود.");
 
   const date = new Date().toISOString().slice(0, 10);
   const dir = join(REPO_ROOT, "review-shots", date);
@@ -111,6 +122,10 @@ async function main(): Promise<void> {
         console.error(`[${page.url()}] ${message.text().slice(0, 300)}`);
     });
     await shoot(page, dir, "home-guest", "/");
+    // Phase B (DEC103): the guest pages, then every member page.
+    await shoot(page, dir, "login", "/login");
+    await shoot(page, dir, "signup", "/signup");
+    await shoot(page, dir, "recover", "/recover");
     const password = randomBytes(24).toString("base64url");
     await setBuyerPassword(stack, password);
     await logIn(page, password);
@@ -118,6 +133,26 @@ async function main(): Promise<void> {
     await shoot(page, dir, "listing", `/listing/${listing.id}`);
     await shoot(page, dir, "messages", "/messages");
     await shoot(page, dir, "conversation", `/messages/${conversation.id}`);
+    const memberPages: readonly (readonly [string, string])[] = [
+      ["market", "/market"],
+      ["market-search", "/market?q=" + encodeURIComponent("لابتوب")],
+      ["wanted", "/wanted"],
+      ...(people.wanted === null ? [] : [["wanted-item", `/wanted/${people.wanted}`] as const]),
+      ["wanted-new", "/wanted/new"],
+      ["profile", `/profile/${people.seller}`],
+      ["sell", "/sell"],
+      ["notifications", "/notifications"],
+      ["account", "/account"],
+      ["account-profile", "/account/profile"],
+      ["account-security", "/account/security"],
+      ["account-delete", "/account/delete"],
+      ["account-listings", "/account/listings"],
+      ["account-wanted", "/account/wanted"],
+      ["account-favorites", "/account/favorites"],
+      ["account-offers", "/account/offers"],
+      ["account-blocks", "/account/blocks"],
+    ];
+    for (const [name, path] of memberPages) await shoot(page, dir, name, path);
     await context.close();
   } finally {
     await browser.close();

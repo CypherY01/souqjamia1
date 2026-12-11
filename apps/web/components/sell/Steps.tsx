@@ -7,8 +7,6 @@
 import {
   LISTING_DESCRIPTION_MAX,
   LISTING_TITLE_MAX,
-  LISTING_TITLE_MIN,
-  LISTING_DESCRIPTION_MIN,
   enums,
   normalizeText,
   type SellStep,
@@ -16,6 +14,7 @@ import {
 import { formatNumber, t, type MessageKey } from "@souq/i18n";
 import type { SellDraftFields } from "../../lib/client/sell-draft";
 import { SafeText } from "../text/SafeText";
+import { ConditionMark } from "../ui/Badge";
 import { ChoiceCards } from "../ui/ChoiceCards";
 import { Price } from "../ui/Display";
 import { AmountField, Checkbox, Select, TextField } from "../ui/Field";
@@ -43,10 +42,6 @@ export function DetailsStep({
       <TextField
         id="sell-title"
         label={t("sell.details.title")}
-        hint={t("sell.details.titleHint", {
-          min: formatNumber(LISTING_TITLE_MIN),
-          max: formatNumber(LISTING_TITLE_MAX),
-        })}
         error={errors.title}
         value={fields.title}
         maxChars={LISTING_TITLE_MAX}
@@ -72,7 +67,10 @@ export function DetailsStep({
       <ChoiceCards
         name="sell-condition"
         legend={t("sell.details.condition")}
-        options={conditionOptions()}
+        options={conditionOptions().map((option) => ({
+          ...option,
+          icon: <ConditionMark condition={option.value} />,
+        }))}
         value={fields.condition}
         error={errors.condition}
         onChange={(condition) => {
@@ -82,10 +80,6 @@ export function DetailsStep({
       <TextArea
         id="sell-description"
         label={t("sell.details.description")}
-        hint={t("sell.details.descriptionHint", {
-          min: formatNumber(LISTING_DESCRIPTION_MIN),
-          max: formatNumber(LISTING_DESCRIPTION_MAX),
-        })}
         maxChars={LISTING_DESCRIPTION_MAX}
         error={errors.description}
         value={fields.description}
@@ -176,7 +170,6 @@ export function ReviewStep({ fields, catalog, images, onEdit }: ReviewStepProps)
     : null;
   return (
     <>
-      <p className={styles.intro}>{t("sell.review.intro")}</p>
       <section className={styles.reviewBlock} aria-labelledby="review-images">
         <div className={styles.reviewHead}>
           <h3 id="review-images">{t("sell.review.images")}</h3>
@@ -234,7 +227,6 @@ export function ReviewStep({ fields, catalog, images, onEdit }: ReviewStepProps)
           </p>
         )}
       </section>
-      <p className={styles.hint}>{t("sell.review.draftNote")}</p>
     </>
   );
 }

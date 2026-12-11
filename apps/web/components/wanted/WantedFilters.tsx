@@ -26,7 +26,6 @@ export function WantedFilters({ filters, catalog }: WantedFiltersProps) {
           name="q"
           type="search"
           label={t("wanted.list.q")}
-          hint={t("wanted.list.qHint")}
           defaultValue={filters.q ?? ""}
           optional
           optionalMark={false}

@@ -77,7 +77,6 @@ export default async function MyOffersPage({
   return (
     <div className={styles.narrow}>
       <h1>{t("offers.mine.title")}</h1>
-      <p className={styles.intro}>{t("offers.mine.intro")}</p>
       <nav aria-label={t("offers.mine.tabs.label")}>
         <ul className={styles.tabs}>
           {ROLES.map((value) => (

@@ -164,7 +164,6 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
         id={NAME_ID}
         name="display_name"
         label={t("account.profile.name.label")}
-        hint={t("account.profile.name.hint")}
         error={errors.display_name}
         defaultValue={initial.displayName}
         autoComplete="name"
@@ -173,7 +172,6 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
         id={COLLEGE_ID}
         name="college_id"
         label={t("account.profile.college.label")}
-        hint={t("account.profile.college.hint")}
         error={errors.college_id}
         placeholder={t("account.profile.college.placeholder")}
         options={colleges}

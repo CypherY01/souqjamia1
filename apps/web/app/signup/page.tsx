@@ -56,7 +56,6 @@ export default async function SignupPage() {
   return (
     <div className={styles.page}>
       <h1>{t("auth.signup.pageTitle")}</h1>
-      <p className={styles.intro}>{t("auth.signup.intro")}</p>
       <SignupForm
         siteKey={serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY}
         policies={{

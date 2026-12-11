@@ -87,7 +87,6 @@ export default async function AccountPage() {
             <dt>{t("account.home.details.email")}</dt>
             <dd>
               <bdi dir="ltr">{me.email}</bdi>
-              <p className={styles.note}>{t("account.home.details.emailNote")}</p>
             </dd>
           </div>
           <div>
@@ -122,35 +121,27 @@ export default async function AccountPage() {
         <ul className={styles.links}>
           <li>
             <a href={routes.account.profile}>{t("account.home.sections.profile")}</a>
-            <p className={styles.note}>{t("account.home.sections.profileHint")}</p>
           </li>
           <li>
             <a href={routes.account.listings}>{t("account.home.sections.listings")}</a>
-            <p className={styles.note}>{t("account.home.sections.listingsHint")}</p>
           </li>
           <li>
             <a href={routes.account.wanted}>{t("account.home.sections.wanted")}</a>
-            <p className={styles.note}>{t("account.home.sections.wantedHint")}</p>
           </li>
           <li>
             <a href={routes.account.favorites}>{t("account.home.sections.favorites")}</a>
-            <p className={styles.note}>{t("account.home.sections.favoritesHint")}</p>
           </li>
           <li>
             <a href={routes.account.offers}>{t("account.home.sections.offers")}</a>
-            <p className={styles.note}>{t("account.home.sections.offersHint")}</p>
           </li>
           <li>
             <a href={routes.account.blocks}>{t("account.home.sections.blocks")}</a>
-            <p className={styles.note}>{t("account.home.sections.blocksHint")}</p>
           </li>
           <li>
             <a href={routes.account.security}>{t("account.home.sections.security")}</a>
-            <p className={styles.note}>{t("account.home.sections.securityHint")}</p>
           </li>
           <li>
             <a href={routes.account.delete}>{t("account.home.sections.delete")}</a>
-            <p className={styles.note}>{t("account.home.sections.deleteHint")}</p>
           </li>
         </ul>
       </nav>

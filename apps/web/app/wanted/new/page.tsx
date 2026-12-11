@@ -42,7 +42,6 @@ export default async function NewWantedPage() {
   return (
     <div className={styles.narrow}>
       <h1>{t("wanted.form.newTitle")}</h1>
-      <p className={styles.intro}>{t("wanted.form.newIntro")}</p>
       <WantedForm
         catalog={{
           categories: catalog.categories.map((category) => ({

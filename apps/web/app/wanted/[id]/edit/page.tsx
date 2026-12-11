@@ -74,7 +74,6 @@ export default async function EditWantedPage({ params }: Props) {
   return (
     <div className={styles.narrow}>
       <h1>{t("wanted.form.editTitle")}</h1>
-      <p className={styles.intro}>{t("wanted.form.editIntro")}</p>
       <WantedForm
         catalog={{ categories }}
         wanted={{

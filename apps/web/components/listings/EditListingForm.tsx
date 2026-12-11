@@ -203,7 +203,6 @@ export function EditListingForm({
       <section className={styles.part} aria-labelledby="edit-images">
         <h2 id="edit-images">{t("myListings.edit.images")}</h2>
         <ListingImages images={images} error={errors.media_ids} />
-        <p className={styles.note}>{t("myListings.edit.imagesNote")}</p>
       </section>
       <section className={styles.part} aria-labelledby="edit-details">
         <h2 id="edit-details">{t("myListings.edit.details")}</h2>

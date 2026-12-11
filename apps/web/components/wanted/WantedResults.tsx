@@ -97,7 +97,6 @@ export function WantedResults({ initialCards, initialCursor, query, now }: Wante
       {close.length > 0 && (
         <section aria-labelledby="close-wanted" className={styles.close}>
           <h2 id="close-wanted">{t("wanted.list.closeTitle")}</h2>
-          <p className={styles.closeHint}>{t("wanted.list.closeHint")}</p>
           <CardList cards={close} first={exact.length} now={time} />
         </section>
       )}

@@ -149,7 +149,6 @@ export function OfferDialog({
             }}
           />
           <p className={styles.notice}>{t("offers.payment.dialog")}</p>
-          <p className={styles.muted}>{t("offers.send.lifetime")}</p>
           {problem !== null && (
             <p className={styles.problem} role="alert">
               {problem}

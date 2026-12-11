@@ -63,7 +63,7 @@ test("FR06 FR13 the home page, the market and a listing are right to left, witho
   expect(broken).toEqual([]);
 });
 
-test("FR07 DEC84 the header search works without JavaScript: exact results, then «نتائج قريبة من بحثك»", async ({
+test("FR07 DEC84 the header search works without JavaScript: exact results, then «نتائج قريبة»", async ({
   page,
   playwright,
   baseURL,
@@ -83,7 +83,7 @@ test("FR07 DEC84 the header search works without JavaScript: exact results, then
   await expect(cards).toHaveCount(2);
   // The exact match first although it is older, then the close one under its heading.
   await expect(cards.first()).toContainText("لابتوبات مستعملة");
-  const close = page.getByRole("region", { name: "نتائج قريبة من بحثك" });
+  const close = page.getByRole("region", { name: "نتائج قريبة" });
   await expect(close.getByRole("article")).toHaveCount(1);
   await expect(close).toContainText("لابتوب ديل");
 });

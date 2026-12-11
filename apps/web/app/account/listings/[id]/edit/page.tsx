@@ -19,6 +19,7 @@ import { appDb } from "../../../../../lib/db/app-client";
 import { traceIdOf } from "../../../../../lib/http/trace";
 import { loadOwnerListing } from "../../../../../lib/listings/pages";
 import { routes } from "../../../../../lib/routes";
+import { cx } from "../../../../../lib/cx";
 import page from "../../page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -77,9 +78,8 @@ export default async function EditListingPage({ params }: Props) {
   }
 
   return (
-    <div className={page.page}>
+    <div className={cx(page.page, page.form)}>
       <h1>{t("myListings.edit.title")}</h1>
-      <p className={page.intro}>{t("myListings.edit.intro")}</p>
       <EditListingForm
         listing={{
           id: listing.id,

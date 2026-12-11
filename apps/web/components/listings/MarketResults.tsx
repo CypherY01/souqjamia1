@@ -127,7 +127,6 @@ export function MarketResults({
       {close.length > 0 && (
         <section aria-labelledby="close-results" className={styles.close}>
           <h2 id="close-results">{t("market.market.closeTitle")}</h2>
-          <p className={styles.closeHint}>{t("market.market.closeHint")}</p>
           <CardList cards={close} first={exact.length} now={time} favorite={favorite} />
         </section>
       )}

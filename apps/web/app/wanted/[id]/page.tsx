@@ -4,6 +4,7 @@
 // safe links, and the requester (task 4.7: avatar, and the name links to the profile). A found or closed request keeps its page with its state, contact
 // stopped. Anything the public may not see is the generic «غير متاح» page, the same for every
 // reason. Task 5.1: «تواصل» (ContactButton) from API043's capabilities.
+import { Store } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -11,6 +12,7 @@ import { t } from "@souq/i18n";
 import { ContactButton } from "../../../components/conversations/ContactButton";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert } from "../../../components/ui/Alert";
+import { InfoStrip } from "../../../components/ui/InfoStrip";
 import { MemberSummary } from "../../../components/profile/MemberSummary";
 import { Badge } from "../../../components/ui/Badge";
 import { LinkButton } from "../../../components/ui/Button";
@@ -73,14 +75,18 @@ export default async function WantedItemPage({ params }: Props) {
         returnTo={routes.wantedItem(wanted.id)}
       />
       {wanted.capabilities.disabled_reason === "own_content" && (
-        <Alert variant="info" title={t("wanted.detail.ownTitle")}>
-          <p>{t("wanted.detail.ownBody")}</p>
-          <p>
-            <LinkButton href={routes.account.wanted} variant="secondary">
+        // DEC103 (task m2): a thin strip instead of the box.
+        <InfoStrip
+          tone="green"
+          icon={<Store size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />}
+          actions={
+            <LinkButton href={routes.account.wanted} variant="secondary" size="sm">
               {t("wanted.detail.manage")}
             </LinkButton>
-          </p>
-        </Alert>
+          }
+        >
+          {t("wanted.detail.ownTitle")}
+        </InfoStrip>
       )}
       <dl className={styles.facts} aria-label={t("wanted.detail.facts")}>
         <div>
@@ -100,7 +106,6 @@ export default async function WantedItemPage({ params }: Props) {
           </dd>
         </div>
       </dl>
-      {wanted.urgent && <p className={styles.intro}>{t("wanted.detail.urgentNote")}</p>}
       <section className={styles.section} aria-labelledby="wanted-description-title">
         <h2 id="wanted-description-title">{t("wanted.detail.description")}</h2>
         <p className={styles.description}>

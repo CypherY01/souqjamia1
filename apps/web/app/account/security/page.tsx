@@ -43,7 +43,6 @@ export default async function SecurityPage() {
   return (
     <div className={styles.page}>
       <h1>{t("account.security.pageTitle")}</h1>
-      <p className={styles.intro}>{t("account.security.intro")}</p>
       {blockedReason !== undefined && (
         <div className={styles.feedback}>
           <Alert variant="warning" title={t("ui.alert.warning")}>

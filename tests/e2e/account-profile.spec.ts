@@ -51,7 +51,7 @@ test("/account: the private email, the details and the profile link; RTL and axe
   const details = page.locator("main dl");
   await expect(details).toContainText("عضو صفحة الحساب");
   await expect(details).toContainText(email);
-  await expect(details).toContainText("بدون كلية");
+  await expect(details).toContainText("لست من الجامعة");
   await expect(details.locator('bdi[dir="ltr"]')).toHaveText(email);
   await expect(page.getByRole("link", { name: "تعديل الملف" }).first()).toHaveAttribute(
     "href",

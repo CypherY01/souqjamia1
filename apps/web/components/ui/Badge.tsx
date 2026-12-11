@@ -67,6 +67,15 @@ export function ConditionIcon({ condition, size = 16 }: { condition: Condition; 
   }
 }
 
+/** DEC103 (task m2): the condition's icon in a square of its color (the wizard's cards). */
+export function ConditionMark({ condition }: { condition: Condition }) {
+  return (
+    <span className={cx(styles.mark, conditionClass[condition])}>
+      <ConditionIcon condition={condition} size={20} />
+    </span>
+  );
+}
+
 /**
  * DEC103 (item ق8): the item's condition as a chip with its own color, its icon and its name,
  * never color alone. `palette` shows a candidate set in /dev/ui only.

@@ -68,7 +68,6 @@ export default async function MyWantedPage({
         <h1>{t("wanted.mine.title")}</h1>
         <LinkButton href={routes.wantedNew}>{t("wanted.mine.empty.action")}</LinkButton>
       </div>
-      <p className={styles.intro}>{t("wanted.mine.intro")}</p>
       <nav aria-label={t("wanted.mine.tabs.label")}>
         <ul className={styles.tabs}>
           {MY_WANTED_TABS.map((value) => (

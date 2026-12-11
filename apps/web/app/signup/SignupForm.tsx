@@ -214,7 +214,6 @@ export function SignupForm({ siteKey, policies: initialPolicies, colleges }: Sig
         id="signup-name"
         name="name"
         label={t("auth.signup.name.label")}
-        hint={t("auth.signup.name.hint")}
         error={errors.name}
         autoComplete="name"
       />
@@ -224,7 +223,6 @@ export function SignupForm({ siteKey, policies: initialPolicies, colleges }: Sig
         type="email"
         dir="ltr"
         label={t("auth.signup.email.label")}
-        hint={t("auth.signup.email.hint")}
         error={errors.email}
         autoComplete="email"
         inputMode="email"
@@ -249,7 +247,6 @@ export function SignupForm({ siteKey, policies: initialPolicies, colleges }: Sig
         id="signup-college"
         name="college_id"
         label={t("auth.signup.college.label")}
-        hint={t("auth.signup.college.hint")}
         error={errors.college_id}
         placeholder={t("auth.signup.college.placeholder")}
         options={colleges}

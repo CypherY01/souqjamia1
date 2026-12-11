@@ -4,6 +4,11 @@
   margin-inline: auto;
 }
 
+/* DEC103 (task m2): the edit form, 640px in the middle like /sell. */
+.form {
+  max-inline-size: var(--content-form);
+}
+
 .intro {
   margin-block: 0 var(--space-5);
   color: var(--color-text-muted);

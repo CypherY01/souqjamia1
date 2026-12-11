@@ -282,7 +282,6 @@ export function WantedForm({
       <TextField
         id="wanted-title"
         label={t("wanted.form.title")}
-        hint={t("wanted.form.titleHint")}
         value={fields.title}
         onChange={(event) => {
           change({ title: event.target.value });
@@ -308,7 +307,6 @@ export function WantedForm({
       <TextArea
         id="wanted-description"
         label={t("wanted.form.description")}
-        hint={t("wanted.form.descriptionHint")}
         value={fields.description}
         onChange={(event) => {
           change({ description: event.target.value });
@@ -352,7 +350,6 @@ export function WantedForm({
           <AmountField
             id="wanted-amount"
             label={t("wanted.form.amount")}
-            hint={t("wanted.form.amountHint")}
             value={fields.amount}
             onChange={(event) => {
               change({ amount: event.target.value });
@@ -374,7 +371,6 @@ export function WantedForm({
           change({ urgent: event.target.checked });
         }}
       />
-      <p className={styles.note}>{t("wanted.form.urgentHint")}</p>
       <div ref={statusRef} tabIndex={-1}>
         {status.kind === "invalid" && (
           <Alert variant="danger" title={t("wanted.form.failedTitle")} live>

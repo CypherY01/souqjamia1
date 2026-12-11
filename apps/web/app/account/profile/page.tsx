@@ -47,7 +47,6 @@ export default async function ProfilePage() {
   return (
     <div className={styles.page}>
       <h1>{t("account.profile.pageTitle")}</h1>
-      <p className={styles.intro}>{t("account.profile.intro")}</p>
       <p className={styles.public}>
         <a href={routes.profile(me.id)}>{t("profile.member.openProfile")}</a>
       </p>

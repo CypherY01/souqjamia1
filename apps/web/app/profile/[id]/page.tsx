@@ -4,6 +4,7 @@
 // the favorite control, owner item d), «طلبات الشراء» (the active requests, DEC88 item a) and
 // «التقييمات» (empty until task 6.2). «أظهر المزيد» is a link to the next page, so it works without
 // JavaScript. A hidden, deleted or unknown profile is the generic «غير متاح» page (DEC88 item c).
+import { User } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,7 +13,7 @@ import { formatMonth, formatNumber, t } from "@souq/i18n";
 import { MarketResults } from "../../../components/listings/MarketResults";
 import styles from "../../../components/profile/profile.module.css";
 import { SafeText } from "../../../components/text/SafeText";
-import { Alert } from "../../../components/ui/Alert";
+import { InfoStrip } from "../../../components/ui/InfoStrip";
 import { Avatar } from "../../../components/ui/Avatar";
 import { StudentBadge } from "../../../components/ui/Badge";
 import { LinkButton } from "../../../components/ui/Button";
@@ -129,11 +130,17 @@ export default async function ProfilePage(props: Props) {
       </header>
       {own && (
         <div className={styles.own}>
-          <Alert variant="info" title={t("profile.page.own")}>
-            <p>
-              <Link href={routes.account.profile}>{t("profile.page.edit")}</Link>
-            </p>
-          </Alert>
+          <InfoStrip
+            tone="green"
+            icon={<User size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />}
+            actions={
+              <LinkButton href={routes.account.profile} variant="secondary" size="sm">
+                {t("profile.page.edit")}
+              </LinkButton>
+            }
+          >
+            {t("profile.page.own")}
+          </InfoStrip>
         </div>
       )}
       <nav aria-label={t("profile.page.tabs")}>

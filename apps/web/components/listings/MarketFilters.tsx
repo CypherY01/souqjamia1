@@ -29,7 +29,6 @@ export function MarketFilters({ filters, catalog }: MarketFiltersProps) {
           name="q"
           type="search"
           label={t("market.market.q")}
-          hint={t("market.market.qHint")}
           defaultValue={filters.q ?? ""}
           optional
           optionalMark={false}

@@ -186,3 +186,16 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+/* DEC103: the condition's icon on a choice card (the label beside it names it). */
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--radius-control);
+  background-color: var(--cond-bg);
+  color: var(--cond-text);
+}

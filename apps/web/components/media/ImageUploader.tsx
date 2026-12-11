@@ -16,6 +16,8 @@ import {
 } from "../../lib/client/upload";
 import { useHydrated } from "../../lib/client/use-hydrated";
 import { UploadStatus } from "./UploadStatus";
+import { ImagePlus } from "lucide-react";
+import { FilePicker } from "../ui/FilePicker";
 import styles from "./media.module.css";
 
 interface Item {
@@ -98,13 +100,10 @@ export function ImageUploader({ purpose, idPrefix }: ImageUploaderProps) {
   return (
     <div className={styles.uploader}>
       <div className={styles.picker}>
-        <label className={styles.label} htmlFor={inputId}>
-          {t("media.picker.label")}
-        </label>
-        <input
+        <FilePicker
           id={inputId}
-          className={styles.input}
-          type="file"
+          label={t("media.picker.label")}
+          icon={<ImagePlus size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />}
           accept={IMAGE_MIME_TYPES.join(",")}
           multiple
           disabled={!hydrated}
@@ -115,7 +114,7 @@ export function ImageUploader({ purpose, idPrefix }: ImageUploaderProps) {
           }}
         />
         <p id={hintId} className={styles.hint}>
-          {hydrated ? t("media.picker.hint") : t("ui.loading")}
+          {hydrated ? null : t("ui.loading")}
         </p>
       </div>
       {items.length > 0 && (

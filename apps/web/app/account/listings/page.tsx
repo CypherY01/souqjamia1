@@ -65,7 +65,6 @@ export default async function MyListingsPage({
   return (
     <div className={page.page}>
       <h1>{t("myListings.page.title")}</h1>
-      <p className={page.intro}>{t("myListings.page.intro")}</p>
       <nav aria-label={t("myListings.tabs.label")}>
         <ul className={styles.tabs}>
           {MY_LISTING_TABS.map((value) => (

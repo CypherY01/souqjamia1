@@ -143,8 +143,10 @@ test("FR33 FR35 DEC93 the buyer offers in the dialog, the seller accepts live, b
     await expect(dialog).toBeHidden();
     await expect(offerCard(page)).toContainText("450 ريال");
     await expect(offerCard(page)).toContainText("بانتظار الرد");
-    // BR33: one pending offer, so the button now says why it is off.
-    await expect(page.getByRole("button", { name: "أرسل عرض سعر" })).toBeDisabled();
+    // BR33: one pending offer, so the button is gone (owner, m2 item 6: no reason line).
+    await expect(page.getByRole("button", { name: "أرسل عرض سعر" })).toHaveCount(0, {
+      timeout: 15_000,
+    });
 
     // The seller's page shows the card without «تحديث» (Realtime), and accepts it.
     const card = offerCard(other.page);
@@ -205,7 +207,7 @@ test("FR65 BR41 the buyer withdraws; a price change cancels a pending offer with
   await expect(offerCard(page)).toContainText("أُلغي لأن السعر أو الميزانية تغيّرت.");
 });
 
-test("FR33 a free listing explains why there are no offers", async ({
+test("FR33 owner m2 item 6: a free listing shows no offer button and no reason line", async ({
   page,
   playwright,
   baseURL,
@@ -220,8 +222,9 @@ test("FR33 a free listing explains why there are no offers", async ({
   await logIn(page, buyer.email);
   const id = await conversationOn(page, listing);
   await page.goto(`/messages/${id}`);
-  await expect(page.getByRole("button", { name: "أرسل عرض سعر" })).toBeDisabled();
-  await expect(page.getByText("هذا مجاني، فلا عروض سعر عليه.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "رسالتك" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "أرسل عرض سعر" })).toHaveCount(0);
+  await expect(page.getByText("هذا مجاني، فلا عروض سعر عليه.")).toHaveCount(0);
 });
 
 test("API113 «عروضي» has the sent and received tabs and a status filter", async ({

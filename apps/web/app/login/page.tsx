@@ -40,7 +40,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   return (
     <div className={styles.page}>
       <h1>{t("auth.login.pageTitle")}</h1>
-      <p className={styles.intro}>{t("auth.login.intro")}</p>
       {confirmed && (
         <div className={styles.notice}>
           <Alert variant="success" title={t("auth.login.confirmed.title")}>

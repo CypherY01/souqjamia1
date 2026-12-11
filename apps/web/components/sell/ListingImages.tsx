@@ -15,6 +15,8 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import type { ImageItem, ListingImages as Images } from "./useListingImages";
+import { ImagePlus } from "lucide-react";
+import { FilePicker } from "../ui/FilePicker";
 import styles from "./sell.module.css";
 
 export const IMAGES_INPUT_ID = "sell-images-file";
@@ -42,18 +44,11 @@ export function ListingImages({ images, error }: ListingImagesProps) {
 
   return (
     <div className={styles.images}>
-      <p className={styles.intro}>{t("sell.images.intro", { max })}</p>
       <div className={styles.picker}>
-        <label className={styles.pickerLabel} htmlFor={IMAGES_INPUT_ID}>
-          {t("media.picker.label")}
-        </label>
-        <p id={hintId} className={styles.hint}>
-          {hydrated ? t("media.picker.hint") : t("ui.loading")}
-        </p>
-        <input
+        <FilePicker
           id={IMAGES_INPUT_ID}
-          className={styles.fileInput}
-          type="file"
+          label={t("media.picker.label")}
+          icon={<ImagePlus size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />}
           accept={IMAGE_MIME_TYPES.join(",")}
           multiple
           disabled={!hydrated || full}
@@ -68,6 +63,9 @@ export function ListingImages({ images, error }: ListingImagesProps) {
             event.currentTarget.value = "";
           }}
         />
+        <p id={hintId} className={styles.hint}>
+          {hydrated ? null : t("ui.loading")}
+        </p>
         <p id={countId} className={styles.count}>
           {t("sell.images.count", { count: formatNumber(count), max })}
         </p>

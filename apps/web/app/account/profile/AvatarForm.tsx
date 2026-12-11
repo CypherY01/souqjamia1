@@ -31,6 +31,8 @@ import { useHydrated } from "../../../lib/client/use-hydrated";
 import type { ImageSet } from "../../../lib/media/public";
 import { routes } from "../../../lib/routes";
 import type { Blocked } from "./ProfileForm";
+import { ImagePlus } from "lucide-react";
+import { FilePicker } from "../../../components/ui/FilePicker";
 import styles from "./profile.module.css";
 
 interface AvatarFormProps {
@@ -141,7 +143,6 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
   return (
     <section className={styles.avatarSection} aria-labelledby="avatar-title">
       <h2 id="avatar-title">{t("profile.avatar.title")}</h2>
-      <p className={styles.intro}>{t("profile.avatar.intro")}</p>
       {(notice !== null || failure !== null) && (
         <div ref={feedback} tabIndex={-1} className={styles.feedback}>
           {notice === "saved" && <Alert variant="success" title={t("profile.avatar.saved")} live />}
@@ -180,13 +181,10 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
       </div>
       <form className={styles.form} method="post" noValidate onSubmit={onSave}>
         <div>
-          <label className={styles.fileLabel} htmlFor={INPUT_ID}>
-            {t("media.picker.label")}
-          </label>
-          <input
+          <FilePicker
             id={INPUT_ID}
-            className={styles.fileInput}
-            type="file"
+            label={t("media.picker.label")}
+            icon={<ImagePlus size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />}
             accept={IMAGE_MIME_TYPES.join(",")}
             disabled={!hydrated || blocked !== null}
             aria-describedby={`${INPUT_ID}-hint`}
@@ -197,7 +195,7 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
             }}
           />
           <p id={`${INPUT_ID}-hint`} className={styles.hint}>
-            {hydrated ? t("media.picker.hint") : t("ui.loading")}
+            {hydrated ? null : t("ui.loading")}
           </p>
         </div>
         {upload !== null && (

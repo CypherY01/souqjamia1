@@ -610,14 +610,15 @@ export function MessageThread({
         </div>
       )}
 
-      {/* Task 5.7 (DEC95 b): while blocked, one neutral line (the box's) instead of two. */}
-      {!blocked && role === "buyer" && (
+      {/* Task 5.7 (DEC95 b): while blocked, one neutral line (the box's) instead of two. Owner,
+          m2 item 6: the offer button only shows when an offer can be sent, with no reason line. */}
+      {!blocked && role === "buyer" && offerReason === null && (
         <div className={offerStyles.bar}>
           <OfferDialog
             conversationId={conversationId}
             contextType={contextType}
             referenceMinor={referenceMinor}
-            disabledReason={offerReason === null ? null : offerReasonText(offerReason)}
+            disabledReason={null}
             onSent={() => {
               router.refresh();
               void fetchNewer();

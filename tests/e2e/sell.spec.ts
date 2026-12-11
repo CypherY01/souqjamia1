@@ -169,9 +169,8 @@ test("TC24 TC68 FR16 every step is right to left, without horizontal scrolling o
   await expect(page.getByText("مكتب دراسة خشبي")).toBeVisible();
   await expect(page.getByText("350 ريال")).toBeVisible();
   await expect(page.getByText("قابل للتفاوض", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText("ما كتبته محفوظ في هذا التبويب فقط، ويُمسح عند الخروج أو إغلاق التبويب."),
-  ).toBeVisible();
+  // DEC103 (task m2): no draft note on the review step.
+  await expect(page.getByText(/محفوظ في هذا التبويب/)).toHaveCount(0);
   await rtlAndAxe(page);
   await page.getByRole("button", { name: "انشر الإعلان" }).click();
   await published(page);
@@ -209,12 +208,11 @@ test("TC07 DEC97 a listing without images is published and shows its category's 
   baseURL,
 }) => {
   const { userId } = await openWizard(page, playwright, baseURL, "sell-no-image");
-  await expect(
-    page.getByText("الصور اختيارية، حتى 10 صور. الصورة الأولى هي الرئيسية."),
-  ).toBeVisible();
+  // DEC103 (task m2): no intro on the images step; the count says the limit.
+  await expect(page.getByText("0 من 10")).toBeVisible();
   // No image needed: Next goes on.
   await toReview(page, "سماعات بلا صور");
-  await expect(page.getByText("بلا صور. تظهر أيقونة الفئة مكانها.")).toBeVisible();
+  await expect(page.getByText("بلا صور", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "انشر الإعلان" }).click();
   await published(page);
   await expect(page.getByText("إعلانك ظاهر الآن في السوق.")).toBeVisible();

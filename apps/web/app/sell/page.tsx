@@ -54,7 +54,6 @@ export default async function SellPage({ searchParams }: Props) {
   return (
     <div className={styles.page}>
       <h1>{t("sell.page.title")}</h1>
-      <p className={styles.intro}>{t("sell.page.intro")}</p>
       <SellWizard
         owner={auth.identity.userId}
         prefill={source === null ? null : fieldsFromListing(source)}

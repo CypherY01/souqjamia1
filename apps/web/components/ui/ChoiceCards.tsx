@@ -12,6 +12,8 @@ export interface ChoiceOption {
   value: string;
   label: string;
   hint?: string;
+  /** DEC103: a mark before the text (the condition's colored icon). */
+  icon?: ReactNode;
 }
 
 interface ChoiceCardsProps {
@@ -90,6 +92,7 @@ export function ChoiceCards({
                       }
                 }
               />
+              {option.icon}
               <span className={styles.text}>
                 <span className={styles.label}>{option.label}</span>
                 {option.hint !== undefined && (

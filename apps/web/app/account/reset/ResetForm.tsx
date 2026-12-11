@@ -114,7 +114,6 @@ export function ResetForm() {
         error={error}
         autoComplete="new-password"
       />
-      <p className={styles.after}>{t("auth.reset.after")}</p>
       <SubmitButton fullWidth loading={submitting} loadingLabel={t("auth.reset.submitting")}>
         {t("auth.reset.submit")}
       </SubmitButton>

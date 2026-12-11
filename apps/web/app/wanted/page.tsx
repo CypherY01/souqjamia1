@@ -60,7 +60,6 @@ export default async function WantedPage({
         <h1>{t("wanted.list.title")}</h1>
         <LinkButton href={routes.wantedNew}>{t("wanted.list.newAction")}</LinkButton>
       </div>
-      <p className={styles.intro}>{t("wanted.list.intro")}</p>
       {filters.q !== null && (
         <p className={styles.resultsFor}>
           {t("wanted.list.resultsFor")}{" "}

@@ -54,7 +54,6 @@ export default async function BlocksPage({
   return (
     <div className={page.page}>
       <h1>{t("blocks.list.title")}</h1>
-      <p className={page.intro}>{t("blocks.list.intro")}</p>
       <section aria-label={t("blocks.list.title")}>
         {result.kind === "ok" &&
           (result.page.items.length === 0 ? (

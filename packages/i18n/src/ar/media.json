@@ -1,7 +1,6 @@
 {
   "picker": {
     "label": "اختر صورة",
-    "hint": "JPEG أو PNG أو WebP، حتى 5 ميغابايت و24 ميغابكسل.",
     "choose": "اختر صورة"
   },
   "status": {
