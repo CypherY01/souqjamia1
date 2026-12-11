@@ -122,7 +122,7 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
 
   /** Asks API015 once: true when the avatar's public copies exist (the page then refreshes). */
   const published = useCallback(async (): Promise<boolean> => {
-    const result = await api.request<MeData>(routes.api.me);
+    const result = await api.request<MeData>(routes.api.me, { method: "GET" });
     if (!result.ok || result.data.avatar === null) return false;
     setWaitingSince(null);
     replaceLocal(null);

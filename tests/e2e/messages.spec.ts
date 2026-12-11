@@ -266,7 +266,7 @@ test("plan/screens.md Enter sends and Shift+Enter is a new line on a desktop", a
   await expect(page.locator('a[aria-current="page"]')).toHaveCount(1);
 });
 
-test("DEC89 a hidden other party: the box is disabled with the reason", async ({
+test("DEC89 a hidden other party: no box, only the reason (owner review 2 of m2)", async ({
   page,
   playwright,
   baseURL,
@@ -283,7 +283,8 @@ test("DEC89 a hidden other party: the box is disabled with the reason", async ({
   );
   try {
     await page.goto(`/messages/${id}`);
-    await expect(page.getByRole("button", { name: "أرسل", exact: true })).toBeDisabled();
+    // Owner review 2 of m2 (item 3): no disabled «أرسل», the one line only.
+    await expect(page.getByRole("button", { name: "أرسل", exact: true })).toHaveCount(0);
     await expect(page.getByText("لا يمكن مراسلة هذا العضو الآن.")).toBeVisible();
     await expect(composer(page)).toHaveCount(0);
   } finally {
