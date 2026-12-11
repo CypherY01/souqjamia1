@@ -58,7 +58,7 @@ async function startThroughApi(page: Page, listingId: string): Promise<string> {
 
 /** Picks images in the writing box and waits until each one is ready. */
 async function addImages(page: Page, count: number): Promise<void> {
-  const input = page.getByLabel("صور للرسالة");
+  const input = page.getByLabel(/^أضف صوراً/);
   await expect(input).toBeEnabled();
   const files = await Promise.all(
     Array.from({ length: count }, async (_, index) => ({
@@ -185,5 +185,5 @@ test("DEC91 without the app's scripts the images of a message show", async ({
     await image.evaluate((element) => (element as HTMLImageElement).naturalWidth),
   ).toBeGreaterThan(0);
   // The file input and the large view wait for React (task 4.0).
-  await expect(page.getByLabel("صور للرسالة")).toBeDisabled();
+  await expect(page.getByLabel(/^أضف صوراً/)).toBeDisabled();
 });

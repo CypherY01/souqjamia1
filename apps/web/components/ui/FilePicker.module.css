@@ -1,0 +1,44 @@
+.picker {
+  position: relative;
+  display: inline-flex;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--control-md);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-card);
+  color: var(--color-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  background-color: var(--color-subtle-green);
+}
+
+.iconOnly .button {
+  inline-size: var(--control-md);
+  padding: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--color-text);
+}
+
+/* The hidden input keeps the focus; its visible label shows the ring. */
+.picker:focus-within .button {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.disabled {
+  border-color: var(--color-divider);
+  background-color: var(--color-divider);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}

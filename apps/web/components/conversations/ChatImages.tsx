@@ -9,6 +9,7 @@
 //    then says «الصورة غير متاحة». No link is kept anywhere but this page.
 import { IMAGE_MIME_TYPES, MESSAGE_MAX_IMAGES } from "@souq/domain";
 import { formatNumber, t } from "@souq/i18n";
+import { ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "../../lib/client/api";
 import { recheckable } from "../../lib/client/upload";
@@ -18,6 +19,7 @@ import { routes } from "../../lib/routes";
 import { UploadStatus } from "../media/UploadStatus";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
+import { FilePicker } from "../ui/FilePicker";
 import type { ChatImages } from "./useChatImages";
 import styles from "./conversations.module.css";
 import dialogStyles from "../ui/Dialog.module.css";
@@ -30,76 +32,84 @@ interface ChatImagePickerProps {
   preview?: boolean;
 }
 
-export function ChatImagePicker({ images, preview = false }: ChatImagePickerProps) {
+/**
+ * DEC103 (task m2): the image button beside the writing box (FilePicker, an icon only; its name
+ * says how many images a message takes). The file input waits for React (task 4.0).
+ */
+export function ChatImageButton({ images, preview = false }: ChatImagePickerProps) {
   const hydrated = useHydrated();
-  const [trimmed, setTrimmed] = useState<number | null>(null);
+  const full = images.items.length >= MESSAGE_MAX_IMAGES;
+  return (
+    <FilePicker
+      id={CHAT_IMAGES_INPUT_ID}
+      look="icon"
+      label={t("conversations.messages.images.add", { max: formatNumber(MESSAGE_MAX_IMAGES) })}
+      icon={<ImagePlus size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />}
+      accept={IMAGE_MIME_TYPES.join(",")}
+      multiple
+      disabled={!hydrated || full || preview}
+      onChange={(event) => {
+        const files = [...(event.currentTarget.files ?? [])];
+        const accepted = images.add(files);
+        images.setTrimmed(accepted < files.length ? accepted : null);
+        event.currentTarget.value = "";
+      }}
+    />
+  );
+}
+
+/**
+ * The chosen images above the box, each with its upload state (UploadStatus), «3 من 3» when full,
+ * and a notice when more than three were chosen. Nothing while there is no image (DEC103: the
+ * rules are in the button's name and in the error when one is broken).
+ */
+export function ChatImagePicker({ images, preview = false }: ChatImagePickerProps) {
   const count = images.items.length;
-  const full = count >= MESSAGE_MAX_IMAGES;
   const max = formatNumber(MESSAGE_MAX_IMAGES);
-  const hintId = `${CHAT_IMAGES_INPUT_ID}-hint`;
-  const countId = `${CHAT_IMAGES_INPUT_ID}-count`;
+  if (count === 0 && images.trimmed === null) return null;
   return (
     <div className={styles.imagePicker}>
-      <label className={styles.imagePickerLabel} htmlFor={CHAT_IMAGES_INPUT_ID}>
-        {t("conversations.messages.images.label")}
-      </label>
-      <p id={hintId} className={styles.muted}>
-        {hydrated ? t("conversations.messages.images.hint", { max }) : t("ui.loading")}
-      </p>
-      <input
-        id={CHAT_IMAGES_INPUT_ID}
-        className={styles.fileInput}
-        type="file"
-        accept={IMAGE_MIME_TYPES.join(",")}
-        multiple
-        disabled={!hydrated || full || preview}
-        aria-describedby={`${hintId} ${countId}`}
-        onChange={(event) => {
-          const files = [...(event.currentTarget.files ?? [])];
-          const accepted = images.add(files);
-          setTrimmed(accepted < files.length ? accepted : null);
-          event.currentTarget.value = "";
-        }}
-      />
-      <p id={countId} className={styles.muted}>
-        {full
-          ? t("conversations.messages.images.full", { max })
-          : t("conversations.messages.images.count", { count: formatNumber(count), max })}
-      </p>
-      {trimmed !== null && (
+      {images.trimmed !== null && (
         <Alert
           variant="warning"
           title={t("conversations.messages.images.trimmed", {
-            count: formatNumber(trimmed),
+            count: formatNumber(images.trimmed),
             max,
           })}
           live
         />
       )}
       {count > 0 && (
-        <ul className={styles.imageUploads}>
-          {images.items.map((item) => (
-            <li key={item.key}>
-              <UploadStatus
-                state={item.state}
-                fileName={item.fileName}
-                purpose="chat"
-                removing={item.removing}
-                preview={preview}
-                onRetry={
-                  item.file === null && !recheckable(item.state)
-                    ? undefined
-                    : () => {
-                        images.retry(item);
-                      }
-                }
-                onRemove={() => {
-                  void images.remove(item);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className={styles.muted}>
+            {t("conversations.messages.images.count", { count: formatNumber(count), max })}
+            {t("ui.dot")}
+            {t("conversations.messages.images.private")}
+          </p>
+          <ul className={styles.imageUploads}>
+            {images.items.map((item) => (
+              <li key={item.key}>
+                <UploadStatus
+                  state={item.state}
+                  fileName={item.fileName}
+                  purpose="chat"
+                  removing={item.removing}
+                  preview={preview}
+                  onRetry={
+                    item.file === null && !recheckable(item.state)
+                      ? undefined
+                      : () => {
+                          images.retry(item);
+                        }
+                  }
+                  onRemove={() => {
+                    void images.remove(item);
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

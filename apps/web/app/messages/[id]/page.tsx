@@ -7,17 +7,27 @@
 // /messages). A conversation the reader is not a party of, an unknown or malformed id are the
 // same «غير متاحة» state (TC12: nothing is disclosed); a failed read has a retry; the loading
 // state is loading.tsx. DEC96: one safety line under the context card (SafetyLine).
+// DEC103 (task m2): one frame, the list pane beside the conversation from 1024px; the head is one
+// line («المحادثة مع» and the name), the context a thin strip, the messages scroll inside their
+// own area with the new-conversation line and the safety line at its top.
+// DEC89: a hidden other party keeps the name only, without the profile link.
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { t } from "@souq/i18n";
 import { BlockControl } from "../../../components/conversations/BlockControl";
 import { ContextCard } from "../../../components/conversations/ContextCard";
 import { ConversationList } from "../../../components/conversations/ConversationList";
+import { InboxPanel } from "../../../components/conversations/InboxPanel";
 import { MessageThread } from "../../../components/conversations/MessageThread";
 import { NewConversation } from "../../../components/conversations/NewConversation";
 import { SafetyLine } from "../../../components/conversations/SafetyLine";
-import { MemberSummary } from "../../../components/profile/MemberSummary";
+import { SafeText } from "../../../components/text/SafeText";
+import { Avatar } from "../../../components/ui/Avatar";
+import { InfoStrip } from "../../../components/ui/InfoStrip";
 import { Alert } from "../../../components/ui/Alert";
-import { LinkButton } from "../../../components/ui/Button";
+import { iconButtonClassName, LinkButton } from "../../../components/ui/Button";
+import { cx } from "../../../lib/cx";
 import { ErrorState } from "../../../components/ui/States";
 import { memberDenial } from "../../../lib/auth/guards";
 import { requireMemberPage } from "../../../lib/auth/page";
@@ -103,58 +113,93 @@ export default async function ConversationPage({ params, searchParams }: Props) 
 
   const { conversation, messages, inbox, referenceMinor } = result;
   return (
-    <div className={page.page}>
-      {back}
-      <div className={styles.conversationLayout}>
-        {inbox !== null && inbox.items.length > 0 && (
-          <aside className={styles.side} aria-labelledby="side-list-title">
-            <h2 id="side-list-title">{t("conversations.inbox.otherConversations")}</h2>
+    <div className={styles.frame}>
+      {inbox !== null && (
+        <div className={styles.side}>
+          <InboxPanel
+            headingLevel={2}
+            idPrefix="side"
+            q={null}
+            unreadTotal={inbox.unreadIncomingTotal}
+            conversationCount={inbox.conversationCount}
+          >
             <ConversationList items={inbox.items} now={pageNow()} currentId={conversation.id} />
-          </aside>
-        )}
-        <article className={styles.conversation}>
-          <header className={styles.header}>
-            <h1>{t("conversations.conversation.with")}</h1>
-            <MemberSummary
-              member={conversation.other_party}
-              showRating={false}
-              linked={conversation.other_party_available}
-            />
-            {/* Task 5.7 (DEC95 a, b): the block and its removal, from the conversation only. */}
-            <BlockControl
-              otherId={conversation.other_party.id}
-              blockedByMe={conversation.blocked_by_me}
-            />
-            {!conversation.other_party_available && (
-              <Alert variant="info" title={t("conversations.context.unavailable")}>
-                <p>{t("conversations.conversation.partyUnavailable")}</p>
-              </Alert>
-            )}
-          </header>
-          <ContextCard context={conversation.context} />
-          <SafetyLine />
-          {conversation.last_seq === 0 && <NewConversation />}
-          <MessageThread
-            conversationId={conversation.id}
-            meId={auth.identity.userId}
-            otherName={conversation.other_party.display_name}
-            initialMessages={messages.items}
-            lastSeq={messages.lastSeq}
-            myLastReadSeq={messages.myLastReadSeq}
-            hasOlder={messages.hasMore}
-            canMessage={conversation.capabilities.can_message}
-            disabledReason={conversation.capabilities.disabled_reasons.message ?? null}
-            role={conversation.role}
-            contextType={conversation.context.type}
-            referenceMinor={referenceMinor}
-            offerReason={
-              conversation.capabilities.can_offer
-                ? null
-                : (conversation.capabilities.disabled_reasons.offer ?? null)
-            }
+          </InboxPanel>
+        </div>
+      )}
+      <article className={styles.chatPane}>
+        <header className={styles.chatHeader}>
+          <Link
+            href={routes.messages}
+            className={cx(iconButtonClassName("ghost", "sm"), styles.backLink)}
+          >
+            <ArrowRight size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+            <span className="visually-hidden">{t("conversations.conversation.back")}</span>
+          </Link>
+          <Avatar
+            name={conversation.other_party.display_name}
+            image={conversation.other_party.avatar}
+            size="sm"
+            decorative
           />
-        </article>
-      </div>
+          <h1 className={styles.chatTitle}>
+            <span className={styles.chatWith}>{t("conversations.conversation.with")} </span>
+            {conversation.other_party_available ? (
+              <Link className={styles.chatName} href={routes.profile(conversation.other_party.id)}>
+                <SafeText
+                  text={conversation.other_party.display_name}
+                  newTabLabel={t("ui.newTab")}
+                  links={false}
+                />
+              </Link>
+            ) : (
+              <SafeText
+                text={conversation.other_party.display_name}
+                newTabLabel={t("ui.newTab")}
+                links={false}
+              />
+            )}
+          </h1>
+          {/* Task 5.7 (DEC95 a, b): the block and its removal, from the conversation only. */}
+          <BlockControl
+            otherId={conversation.other_party.id}
+            blockedByMe={conversation.blocked_by_me}
+          />
+        </header>
+        {!conversation.other_party_available && (
+          <InfoStrip>
+            <strong>{t("conversations.context.unavailable")}</strong>
+            {t("ui.dot")}
+            {t("conversations.conversation.partyUnavailable")}
+          </InfoStrip>
+        )}
+        <ContextCard context={conversation.context} />
+        <MessageThread
+          conversationId={conversation.id}
+          meId={auth.identity.userId}
+          otherName={conversation.other_party.display_name}
+          initialMessages={messages.items}
+          lastSeq={messages.lastSeq}
+          myLastReadSeq={messages.myLastReadSeq}
+          hasOlder={messages.hasMore}
+          canMessage={conversation.capabilities.can_message}
+          disabledReason={conversation.capabilities.disabled_reasons.message ?? null}
+          role={conversation.role}
+          contextType={conversation.context.type}
+          referenceMinor={referenceMinor}
+          offerReason={
+            conversation.capabilities.can_offer
+              ? null
+              : (conversation.capabilities.disabled_reasons.offer ?? null)
+          }
+          intro={
+            <>
+              {conversation.last_seq === 0 && <NewConversation />}
+              <SafetyLine />
+            </>
+          }
+        />
+      </article>
     </div>
   );
 }

@@ -149,3 +149,20 @@ test("the dialog opens, closes with Escape and returns focus (chapter 02)", asyn
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
 });
+
+test("DEC103 one font family: its Arabic and Latin faces both load (letters and digits)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const faces = await page.evaluate(async () => {
+    const family = getComputedStyle(document.body).fontFamily.split(",")[0]?.trim() ?? "";
+    await document.fonts.load(`15px ${family}`, "سوق الجامعة 350 Latin");
+    await document.fonts.ready;
+    return [...document.fonts]
+      .filter((face) => face.status === "loaded" && family.includes(face.family.replace(/"/g, "")))
+      .map((face) => face.unicodeRange);
+  });
+  // The Arabic subset (U+0600...) and the Latin one (U+0000-00FF: digits and Latin letters).
+  expect(faces.some((range) => /U\+0*600\b/i.test(range))).toBe(true);
+  expect(faces.some((range) => /U\+0+-0*FF\b/i.test(range))).toBe(true);
+});

@@ -26,6 +26,12 @@
   margin: 0;
 }
 
+/* DEC103: the card's heart is a round 32px button on the image. */
+.favorite.card a,
+.favorite.card button {
+  border-radius: var(--radius-pill);
+}
+
 .heart {
   flex: none;
   fill: none;

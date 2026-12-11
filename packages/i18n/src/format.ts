@@ -29,6 +29,14 @@ const dateTimeFormat = new Intl.DateTimeFormat(DATE_LOCALE, {
   hour12: true,
   timeZone: DISPLAY_TIME_ZONE,
 });
+const shortDateTimeFormat = new Intl.DateTimeFormat(DATE_LOCALE, {
+  day: "numeric",
+  month: "long",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: DISPLAY_TIME_ZONE,
+});
 const relativeFormat = new Intl.RelativeTimeFormat(NUMBER_LOCALE, { numeric: "auto" });
 
 /** An integer with Western digits and thousands separators: 1200350 -> "1,200,350". */
@@ -88,6 +96,11 @@ export function formatMonth(month: string): string {
 /** "الأربعاء، 18 نوفمبر 2026 في 4:30 م", in Riyadh time (notification and offer times). */
 export function formatDateTime(value: Date | string): string {
   return dateTimeFormat.format(toDate(value));
+}
+
+/** DEC103 (task m2): a message's time, "18 نوفمبر في 4:30 م", in Riyadh time. */
+export function formatShortDateTime(value: Date | string): string {
+  return shortDateTimeFormat.format(toDate(value));
 }
 
 const MINUTE = 60;

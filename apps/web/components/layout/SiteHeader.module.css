@@ -1,3 +1,8 @@
+/*
+ * DEC103 (task m2). Small screens: the logo, the member's icon links and the menu button on one
+ * row, the search on the next, the menu panel below it when open. From 64rem: one row with the
+ * logo, the search, the main links, the icon links, «أضف إعلاناً» and the account menu.
+ */
 .header {
   border-block-end: 1px solid var(--color-divider);
   background-color: var(--color-card);
@@ -7,40 +12,73 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   max-inline-size: var(--content-max);
   margin-inline: auto;
-  padding-block: var(--space-3);
-  padding-inline: var(--space-4);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
 }
 
 .logo {
   order: 1;
   color: var(--color-primary);
-  font-size: var(--text-xl);
-  font-weight: 800;
+  font-size: var(--text-lg);
+  font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
+  /* Pushes the icon links and the menu button to the row's other end on small screens. */
+  margin-inline-end: auto;
+}
+
+.quick {
+  order: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quick a {
+  position: relative;
 }
 
 .search {
-  order: 3;
+  order: 4;
+  position: relative;
   display: flex;
   flex-basis: 100%;
   /* Task 4.1: a flex item's automatic minimum is its content's width. While the web font is
      still loading, the fallback font makes the input's natural width about 340 px, and the form
      could not shrink below it: 113 px of horizontal scroll at 360 px (shell.spec.ts). */
   min-inline-size: 0;
-  gap: var(--space-2);
 }
 
 .searchInput {
   flex: 1;
   min-inline-size: 0;
-  min-block-size: var(--target-size);
-  padding-inline: var(--space-3);
+  min-block-size: var(--control-md);
+  padding-inline: var(--space-3) calc(var(--control-md) + var(--space-1));
   border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-control);
-  background-color: var(--color-card);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-page);
+}
+
+.searchButton {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
 }
 
 .links {
@@ -56,12 +94,15 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: var(--target-size);
+  min-block-size: var(--control-md);
+  color: var(--color-text);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .links a:hover {
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
@@ -70,19 +111,24 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding-block: var(--space-3);
+  padding-block: var(--space-2);
 }
 
+/* The unread count sits on the bell's corner. */
 .count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 1.5rem;
+  min-inline-size: 1.125rem;
   padding-inline: var(--space-1);
   border-radius: var(--radius-pill);
   background-color: var(--color-danger);
   color: var(--color-on-danger);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+  line-height: 1.5;
 }
 
 .memberName {
@@ -105,17 +151,33 @@
 .menuList a {
   display: flex;
   align-items: center;
-  min-block-size: var(--target-size);
+  min-block-size: var(--control-md);
 }
 
 @media (min-width: 64rem) {
   .inner {
     flex-wrap: nowrap;
+    gap: var(--space-4);
+    padding-inline: var(--space-5);
   }
 
   .search {
     order: 2;
-    flex: 1 1 18rem;
+    flex: 1 1 16rem;
+  }
+
+  .logo {
+    margin-inline-end: 0;
+  }
+
+  .quick {
+    order: 4;
+  }
+
+  /* The menu panel is display: contents here (Disclosure.module.css), so the links and the
+     actions join this row around the icon links. */
+  .nav {
+    order: 3;
   }
 
   .links {
@@ -124,6 +186,7 @@
   }
 
   .actions {
+    order: 5;
     flex-wrap: nowrap;
     padding-block: 0;
   }

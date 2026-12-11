@@ -46,19 +46,12 @@
 }
 
 textarea.control {
-  min-block-size: 8rem;
+  min-block-size: 6rem;
   resize: vertical;
 }
 
 /* Amounts are typed left to right inside the Arabic form, aligned with the other fields. */
 .amount {
-  text-align: end;
-}
-
-.counter {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
   text-align: end;
 }
 
@@ -88,32 +81,35 @@ textarea.control {
   font-weight: 600;
 }
 
-/* PasswordField (task 3.2): the field and its show/hide toggle on one row. */
+/* PasswordField (DEC103): the eye toggle sits inside the field, at its end. */
 .passwordRow {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-2);
+  position: relative;
 }
 
 .passwordRow .control {
-  flex: 1 1 auto;
-  min-inline-size: 0;
+  padding-inline-end: calc(var(--control-md) + var(--space-1));
 }
 
 .reveal {
-  flex: 0 0 auto;
-  min-block-size: var(--target-size);
-  padding-inline: var(--space-3);
-  border: 1px solid var(--color-control-border);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-md);
+  margin-block: auto;
+  block-size: var(--control-md);
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-control);
-  background-color: var(--color-card);
-  color: var(--color-primary);
-  font-weight: 600;
+  background-color: transparent;
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
-.reveal[aria-pressed="true"] {
-  background-color: var(--color-subtle-green);
+.reveal:hover {
+  color: var(--color-primary);
 }
 
 .notice {

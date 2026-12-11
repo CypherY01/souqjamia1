@@ -73,7 +73,7 @@ test("FR30 /messages and /messages/{id} are right to left, without horizontal sc
   await member(page, playwright, baseURL);
 
   await page.goto("/messages");
-  await expect(page.getByRole("heading", { level: 1, name: "الرسائل" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "المحادثات" })).toBeVisible();
   await expect(page.getByText("لا محادثات بعد")).toBeVisible();
   await rtlAndAxe(page);
 
@@ -88,9 +88,11 @@ test("FR30 /messages and /messages/{id} are right to left, without horizontal sc
   await rtlAndAxe(page);
 
   await page.goto(`/messages/${id}`);
-  await expect(page.getByRole("heading", { level: 1, name: "المحادثة مع" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "المحادثة مع بائع محادثة" }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "بائع محادثة", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "محادثة جديدة" })).toBeVisible();
+  await expect(page.getByText("محادثة جديدة", { exact: true })).toBeVisible();
   await rtlAndAxe(page);
 });
 
@@ -119,7 +121,9 @@ test("FR29 «تواصل» on a listing opens the conversation, and again the sam
   const article = page.getByRole("article");
   await expect(article.getByText(title)).toBeVisible();
   await expect(article.getByText("بائع التواصل")).toBeVisible();
-  await expect(page.getByText(/الدفع والتسليم يتمان بينكما خارج الموقع/)).toBeVisible();
+  await expect(
+    page.getByText(/الرسائل خاصة بينكما، والدفع والتسليم بينكما خارج الموقع/),
+  ).toBeVisible();
   // DEC96: the conversation page's one safety line, and no meetup control.
   await expect(
     page.getByText("للسلامة: قابِل في مكان عام ولا تحوّل مبلغاً قبل أن ترى الغرض.", {

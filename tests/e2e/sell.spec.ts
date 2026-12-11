@@ -134,7 +134,8 @@ test("TC24 TC68 FR16 every step is right to left, without horizontal scrolling o
   await expect(page.getByLabel("العنوان", { exact: true })).toBeFocused();
   await rtlAndAxe(page);
   await fillDetails(page);
-  await expect(page.getByText("15 من 100 حرفاً")).toBeVisible();
+  // DEC103: no counter; the field stops at the limit itself.
+  await expect(page.getByLabel("العنوان", { exact: true })).toHaveAttribute("maxlength", "100");
   await next(page);
 
   await expectStep(page, "السعر");

@@ -24,3 +24,6 @@ test-reports/
 .DS_Store
 Thumbs.db
 *.log
+
+# DEC103 (task m2): local screenshots for the owner's review, never committed.
+/review-shots/

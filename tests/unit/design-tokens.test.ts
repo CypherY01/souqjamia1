@@ -49,6 +49,22 @@ const textPairs: [string, string][] = [
   ["danger", "card"], // field errors, danger alert
   ["danger", "page"],
   ["on-danger", "danger"], // danger button, unread count
+  // DEC103 (task m2): muted surfaces, chat bubbles, the urgent chip.
+  ["text", "surface-muted"],
+  ["text-muted", "surface-muted"],
+  ["primary", "surface-muted"],
+  ["text", "bubble-mine"],
+  ["text-muted", "bubble-mine"], // a message's time
+  ["text", "bubble-other"],
+  ["text-muted", "bubble-other"],
+  ["warning-text", "warning-bg"],
+  // DEC103 (item ق8): the three candidate sets of condition chips.
+  ...(["a", "b", "c"] as const).flatMap((set) =>
+    ["new", "likenew", "good", "fair", "used"].map((c): [string, string] => [
+      `cond-${set}-${c}-text`,
+      `cond-${set}-${c}-bg`,
+    ]),
+  ),
 ];
 
 // [boundary, background] pairs: control borders and focus rings.
@@ -59,6 +75,7 @@ const boundaryPairs: [string, string][] = [
   ["primary", "page"],
   ["primary", "subtle-green"], // task 4.2: a selected choice card, the current step
   ["on-surface-dark", "surface-dark"], // focus ring in the footer
+  ["primary", "surface-muted"], // focus ring in the chat area
 ];
 
 describe("design tokens (chapter 02, WCAG 2.2 AA)", () => {
@@ -73,6 +90,23 @@ describe("design tokens (chapter 02, WCAG 2.2 AA)", () => {
   it("owner decision on task 1.5, item 4: control borders #6B7280, dividers #E5E7EB", () => {
     expect(color("color-control-border").toLowerCase()).toBe("#6b7280");
     expect(color("color-divider").toLowerCase()).toBe("#e5e7eb");
+  });
+
+  it("DEC103 type scale, radii and control sizes", () => {
+    const value = (name: string) => css.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1];
+    expect(value("text-base")).toBe("0.9375rem");
+    expect(value("text-input")).toBe("1rem");
+    expect(value("text-xl")).toBe("1.25rem");
+    expect([value("radius-control"), value("radius-card"), value("radius-container")]).toEqual([
+      "8px",
+      "12px",
+      "16px",
+    ]);
+    expect([value("target-size"), value("control-md"), value("control-sm")]).toEqual([
+      "44px",
+      "40px",
+      "32px",
+    ]);
   });
 
   it("gold fails as text on white, so it is only a background", () => {

@@ -187,3 +187,51 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+/* DEC103 (task m2): the design system section. */
+.typeScale {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.type2xl {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.typeXl {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.typeLg {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.typeBase {
+  font-size: var(--text-base);
+}
+
+.typeSm {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.typeXs {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.palette {
+  margin-block-end: var(--space-3);
+}
+
+.paletteName {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}

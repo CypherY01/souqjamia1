@@ -32,6 +32,13 @@
 //  - Task 5.7 (BR30, DEC92, DEC95 b): a block in either direction (reason blocked) shows the same
 //    neutral line to both parties instead of the box, disables offers and acceptances, and
 //    leaves the channel (the server refuses the join too); the history stays readable.
+//  - DEC103 (task m2): the messages scroll inside their own area (the page's intro lines at its
+//    top); smaller bubbles as wide as their text, two colors; no «أنت» or name above each one
+//    (screen readers still get the author); the time small and muted with ✓ for a saved message
+//    of the reader («محفوظة» for screen readers); the box is one line that grows, with the image
+//    button and a send icon. No «تحديث» button and no Realtime line while it works (item ق5): a
+//    small line appears only when the channel dropped after joining, with «حدّث» beside it, and
+//    goes away when it is back. data-realtime keeps the channel's state for the tests.
 import {
   useEffect,
   useRef,
@@ -42,7 +49,8 @@ import {
   type SubmitEvent,
 } from "react";
 import { MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX, parseMessageInput } from "@souq/domain";
-import { formatDateTime, formatNumber, formatWait, t } from "@souq/i18n";
+import { formatNumber, formatShortDateTime, formatWait, t } from "@souq/i18n";
+import { Check, Clock, Send, TriangleAlert, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api, type ApiFailure } from "../../lib/client/api";
 import type { RealtimeStatus } from "../../lib/client/realtime";
@@ -53,8 +61,8 @@ import { useRealtime } from "../realtime/RealtimeProvider";
 import { SafeText } from "../text/SafeText";
 import { Button, LinkButton } from "../ui/Button";
 import { SubmitButton } from "../ui/SubmitButton";
-import { TextArea } from "../ui/TextArea";
-import { ChatImagePicker, MessageImages } from "./ChatImages";
+import { describedBy } from "../ui/Field";
+import { ChatImageButton, ChatImagePicker, MessageImages } from "./ChatImages";
 import { imageCountText } from "./imageCount";
 import { OfferCard } from "./OfferCard";
 import { OfferDialog } from "./OfferDialog";
@@ -89,6 +97,8 @@ export interface MessageThreadProps {
   preview?: LocalMessage[];
   /** The /dev/ui gallery only: the writing box's images in each state. */
   previewImages?: PreviewImage[];
+  /** DEC103: lines at the top of the scrolling area (new conversation, safety). */
+  intro?: ReactNode;
 }
 
 export interface LocalMessage {
@@ -191,6 +201,7 @@ export function MessageThread({
   offerReason = null,
   preview,
   previewImages,
+  intro,
 }: MessageThreadProps) {
   const router = useRouter();
   const images = useChatImages(conversationId, previewImages);
@@ -201,6 +212,8 @@ export function MessageThread({
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [live, setLive] = useState<RealtimeStatus>("off");
+  // Item ق5: the channel joined once; a later drop shows the small line.
+  const [joined, setJoined] = useState(false);
   const realtime = useRealtime();
   const lastSeq = useRef(initialLastSeq);
   const fetching = useRef<Promise<boolean> | null>(null);
@@ -369,7 +382,10 @@ export function MessageThread({
       },
       (status) => {
         setLive(status);
-        if (status === "live") void fetchRef.current();
+        if (status === "live") {
+          setJoined(true);
+          void fetchRef.current();
+        }
       },
     );
   }, [blocked, conversationId, preview, subscribeChannel]);
@@ -473,120 +489,126 @@ export function MessageThread({
     (entry) => !messages.some((message) => message.client_message_id === entry.clientId),
   );
 
+  const dropped = joined && live !== "live" && preview === undefined;
+  const composerHintIds = describedBy("message-body", undefined, fieldError);
+
   return (
-    <section className={styles.thread} aria-labelledby="thread-title">
+    <section className={styles.thread} aria-labelledby="thread-title" data-realtime={live}>
       <h2 id="thread-title" className="visually-hidden">
         {t("conversations.messages.title")}
       </h2>
-      {hasOlder && messages[0] !== undefined && (
-        <p className={styles.older}>
-          <LinkButton
-            href={`${routes.conversation(conversationId)}?before=${String(messages[0].message_seq)}`}
-            variant="ghost"
-          >
-            {t("conversations.messages.older")}
-          </LinkButton>
-        </p>
-      )}
-      {messages.length === 0 && shownLocal.length === 0 ? (
-        <p className={styles.muted}>{t("conversations.messages.empty")}</p>
-      ) : (
-        <ol className={styles.messages}>
-          {messages.map((message, index) => {
-            const mine = message.sender_id === meId;
-            const isFirstUnread = message === firstUnread;
-            return (
-              <MessageItem
-                key={message.message_seq}
-                mine={mine}
-                author={mine ? t("conversations.messages.mine") : otherName}
-                body={message.body ?? ""}
-                images={
-                  message.offer !== null ? (
-                    <OfferCard
-                      offer={message.offer}
-                      meId={meId}
-                      otherName={otherName}
-                      acceptBlocked={
-                        offerReason === "context_closed" ||
-                        offerReason === "party_unavailable" ||
-                        offerReason === "blocked"
-                          ? offerReasonText(offerReason)
-                          : null
-                      }
-                      onChanged={(offer) => {
-                        updateOffer(offer);
-                        router.refresh();
-                      }}
-                      onStale={() => void refreshOffers()}
-                      preview={preview !== undefined}
-                    />
-                  ) : message.attachments.length > 0 ? (
-                    <MessageImages
-                      conversationId={conversationId}
-                      attachments={message.attachments}
-                      preview={preview !== undefined}
-                    />
-                  ) : undefined
-                }
-                time={message.created_at}
-                status={mine ? "saved" : null}
-                separatorRef={isFirstUnread ? separatorRef : undefined}
-                endRef={
-                  index === messages.length - 1 && shownLocal.length === 0 ? endRef : undefined
-                }
-                separator={isFirstUnread}
-              />
-            );
-          })}
-          {shownLocal.map((entry) => (
-            <MessageItem
-              key={entry.clientId}
-              mine
-              author={t("conversations.messages.mine")}
-              body={entry.body}
-              images={
-                (entry.mediaIds?.length ?? 0) > 0 ? (
-                  <p className={styles.muted}>
-                    {t("conversations.messages.images.pending", {
-                      images: imageCountText(entry.mediaIds?.length ?? 0),
-                    })}
-                  </p>
-                ) : undefined
-              }
-              time={null}
-              status={entry.state}
-              problem={entry.problem}
-              onRetry={entry.state === "failed" ? () => void deliver(entry) : undefined}
-            />
-          ))}
-        </ol>
-      )}
-
-      <div className={styles.threadTools}>
-        <Button
-          type="button"
-          variant="secondary"
-          loading={refreshing}
-          loadingLabel={t("conversations.messages.refreshing")}
-          onClick={() => void refresh()}
-          disabled={preview !== undefined}
-        >
-          {t("conversations.messages.refresh")}
-        </Button>
-        <p className={styles.muted} aria-live="polite" data-realtime={live}>
-          {live === "live"
-            ? t("conversations.messages.live.on")
-            : live === "connecting"
-              ? t("conversations.messages.live.connecting")
-              : t("conversations.messages.live.off")}
-        </p>
-        {notice !== null && (
-          <p className={styles.muted} aria-live="polite">
-            {notice}
+      {/* The scrolling area is focusable, so a keyboard can scroll it (WCAG 2.1.1). */}
+      <div className={styles.scroll} tabIndex={0} role="region" aria-labelledby="thread-title">
+        {intro}
+        {hasOlder && messages[0] !== undefined && (
+          <p className={styles.older}>
+            <LinkButton
+              href={`${routes.conversation(conversationId)}?before=${String(messages[0].message_seq)}`}
+              variant="ghost"
+              size="sm"
+            >
+              {t("conversations.messages.older")}
+            </LinkButton>
           </p>
         )}
+        {messages.length === 0 && shownLocal.length === 0 ? (
+          <p className={styles.emptyThread}>{t("conversations.messages.empty")}</p>
+        ) : (
+          <ol className={styles.messages}>
+            {messages.map((message, index) => {
+              const mine = message.sender_id === meId;
+              const isFirstUnread = message === firstUnread;
+              return (
+                <MessageItem
+                  key={message.message_seq}
+                  mine={mine}
+                  author={mine ? t("conversations.messages.mine") : otherName}
+                  body={message.body ?? ""}
+                  card={message.offer !== null}
+                  images={
+                    message.offer !== null ? (
+                      <OfferCard
+                        offer={message.offer}
+                        meId={meId}
+                        otherName={otherName}
+                        acceptBlocked={
+                          offerReason === "context_closed" ||
+                          offerReason === "party_unavailable" ||
+                          offerReason === "blocked"
+                            ? offerReasonText(offerReason)
+                            : null
+                        }
+                        onChanged={(offer) => {
+                          updateOffer(offer);
+                          router.refresh();
+                        }}
+                        onStale={() => void refreshOffers()}
+                        preview={preview !== undefined}
+                      />
+                    ) : message.attachments.length > 0 ? (
+                      <MessageImages
+                        conversationId={conversationId}
+                        attachments={message.attachments}
+                        preview={preview !== undefined}
+                      />
+                    ) : undefined
+                  }
+                  time={message.created_at}
+                  status={mine ? "saved" : null}
+                  separatorRef={isFirstUnread ? separatorRef : undefined}
+                  endRef={
+                    index === messages.length - 1 && shownLocal.length === 0 ? endRef : undefined
+                  }
+                  separator={isFirstUnread}
+                />
+              );
+            })}
+            {shownLocal.map((entry) => (
+              <MessageItem
+                key={entry.clientId}
+                mine
+                author={t("conversations.messages.mine")}
+                body={entry.body}
+                images={
+                  (entry.mediaIds?.length ?? 0) > 0 ? (
+                    <p className={styles.muted}>
+                      {t("conversations.messages.images.pending", {
+                        images: imageCountText(entry.mediaIds?.length ?? 0),
+                      })}
+                    </p>
+                  ) : undefined
+                }
+                time={null}
+                status={entry.state}
+                problem={entry.problem}
+                onRetry={entry.state === "failed" ? () => void deliver(entry) : undefined}
+              />
+            ))}
+          </ol>
+        )}
       </div>
+
+      {(dropped || notice !== null) && (
+        <div className={styles.liveLine} aria-live="polite">
+          {dropped && (
+            <>
+              <WifiOff size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+              <span>{t("conversations.messages.live.dropped")}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                loading={refreshing}
+                loadingLabel={t("conversations.messages.refreshing")}
+                onClick={() => void refresh()}
+              >
+                {t("conversations.messages.refresh")}
+              </Button>
+            </>
+          )}
+          {notice !== null && <span>{notice}</span>}
+        </div>
+      )}
 
       {/* Task 5.7 (DEC95 b): while blocked, one neutral line (the box's) instead of two. */}
       {!blocked && role === "buyer" && (
@@ -607,24 +629,43 @@ export function MessageThread({
 
       {canMessage ? (
         <form method="post" className={styles.composer} onSubmit={submit}>
-          <TextArea
-            id="message-body"
-            name="body"
-            label={t("conversations.messages.composer.label")}
-            hint={t("conversations.messages.composer.hint")}
-            maxChars={MESSAGE_BODY_MAX}
-            rows={3}
-            // DEC91 a: with images the text is optional (else the browser refuses the empty box).
-            optional={images.items.length > 0}
-            value={text}
-            error={fieldError}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
-            onKeyDown={keyDown}
-          />
           <ChatImagePicker images={images} preview={preview !== undefined} />
-          <SubmitButton variant="primary">{t("conversations.messages.composer.send")}</SubmitButton>
+          <div className={styles.composerRow}>
+            <ChatImageButton images={images} preview={preview !== undefined} />
+            <label htmlFor="message-body" className="visually-hidden">
+              {t("conversations.messages.composer.label")}
+            </label>
+            <textarea
+              id="message-body"
+              name="body"
+              className={styles.composerInput}
+              rows={1}
+              maxLength={MESSAGE_BODY_MAX}
+              placeholder={t("conversations.messages.composer.placeholder")}
+              // DEC91 a: with images the text is optional (else the browser refuses the empty box).
+              required={images.items.length === 0}
+              value={text}
+              aria-invalid={fieldError === undefined ? undefined : true}
+              aria-describedby={composerHintIds}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+              onKeyDown={keyDown}
+            />
+            <SubmitButton
+              variant="primary"
+              iconOnly
+              aria-label={t("conversations.messages.composer.send")}
+            >
+              <Send size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+            </SubmitButton>
+          </div>
+          {fieldError !== undefined && (
+            <p id="message-body-error" className={styles.composerError}>
+              <TriangleAlert size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+              {fieldError}
+            </p>
+          )}
         </form>
       ) : (
         <div className={styles.composer}>
@@ -648,10 +689,13 @@ export function MessageThread({
 
 interface MessageItemProps {
   mine: boolean;
+  /** Read by screen readers only (DEC103: no name above each message). */
   author: string;
   body: string;
   /** Task 5.3: the message's images, or the pending message's image count. */
   images?: ReactNode;
+  /** Task 5.5: an offer card takes the bubble's place. */
+  card?: boolean;
   time: string | null;
   status: LocalMessage["state"] | null;
   problem?: string;
@@ -661,11 +705,14 @@ interface MessageItemProps {
   endRef?: RefObject<HTMLLIElement | null>;
 }
 
+const metaIcon = { size: 14, strokeWidth: 2, "aria-hidden": true, focusable: "false" } as const;
+
 function MessageItem({
   mine,
   author,
   body,
   images,
+  card = false,
   time,
   status,
   problem,
@@ -682,8 +729,11 @@ function MessageItem({
           <span>{t("conversations.messages.newSeparator")}</span>
         </li>
       )}
-      <li ref={endRef} className={mine ? styles.mine : styles.theirs}>
-        <p className={styles.author}>
+      <li
+        ref={endRef}
+        className={[mine ? styles.mine : styles.theirs, card ? styles.cardMessage : ""].join(" ")}
+      >
+        <p className="visually-hidden">
           <SafeText text={author} newTabLabel={newTab} links={false} />
         </p>
         {images}
@@ -695,12 +745,25 @@ function MessageItem({
         <p className={styles.messageMeta}>
           {time !== null && (
             <time dateTime={time}>
-              <bdi>{formatDateTime(time)}</bdi>
+              <bdi>{formatShortDateTime(time)}</bdi>
             </time>
           )}
-          {status !== null && (
-            <span className={status === "failed" ? styles.failed : undefined}>
-              {t(`conversations.messages.status.${status}`)}
+          {status === "saved" && (
+            <span className={styles.status}>
+              <Check {...metaIcon} />
+              <span className="visually-hidden">{t("conversations.messages.status.saved")}</span>
+            </span>
+          )}
+          {status === "sending" && (
+            <span className={styles.status}>
+              <Clock {...metaIcon} />
+              <span>{t("conversations.messages.status.sending")}</span>
+            </span>
+          )}
+          {status === "failed" && (
+            <span className={[styles.status, styles.failed].join(" ")}>
+              <TriangleAlert {...metaIcon} />
+              <span>{t("conversations.messages.status.failed")}</span>
             </span>
           )}
         </p>
@@ -710,7 +773,7 @@ function MessageItem({
           </p>
         )}
         {onRetry !== undefined && (
-          <Button type="button" variant="secondary" onClick={onRetry}>
+          <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
             {t("conversations.messages.retry")}
           </Button>
         )}

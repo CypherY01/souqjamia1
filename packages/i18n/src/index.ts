@@ -4,6 +4,7 @@ export {
   DISPLAY_TIME_ZONE,
   formatDate,
   formatDateTime,
+  formatShortDateTime,
   formatMoney,
   formatMonth,
   formatNumber,

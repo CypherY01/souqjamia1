@@ -10,6 +10,8 @@
 //  - none: nothing (a restricted account, a recovery session...).
 // A failure keeps the previous state and shows why: «غير متاح» (NOT_FOUND), DEC86's limit and
 // quota (LIMIT_REACHED, RATE_LIMITED with the wait), or a generic retry.
+// DEC103 (task m2): on a card the control is a small heart in the image's corner with no visible
+// text; its name (aria-label, with the listing's title) and the filled heart tell the state.
 import { useState, type SubmitEvent } from "react";
 import { FAVORITES_MAX, stripBidiControls } from "@souq/domain";
 import { formatNumber, formatWait, t } from "@souq/i18n";
@@ -17,7 +19,7 @@ import { api } from "../../lib/client/api";
 import { cx } from "../../lib/cx";
 import type { FavoriteMode } from "../../lib/favorites/mode";
 import { routes } from "../../lib/routes";
-import { buttonClassName } from "../ui/Button";
+import { buttonClassName, iconButtonClassName } from "../ui/Button";
 import { SubmitButton } from "../ui/SubmitButton";
 import styles from "./favorite.module.css";
 
@@ -90,12 +92,14 @@ export function FavoriteButton({
     return (
       <div className={cx(styles.favorite, styles[size])}>
         <a
-          className={buttonClassName("secondary")}
+          className={
+            size === "card" ? iconButtonClassName("secondary", "sm") : buttonClassName("secondary")
+          }
           href={href}
           aria-label={t("favorites.button.guestName", { title: name })}
         >
           <Heart filled={false} />
-          {size === "card" ? t("favorites.button.save") : t("favorites.button.guestLong")}
+          {size === "card" ? null : t("favorites.button.guestLong")}
         </a>
       </div>
     );
@@ -129,20 +133,14 @@ export function FavoriteButton({
     onChange?.(next);
   }
 
-  const label =
-    size === "card"
-      ? saved
-        ? t("favorites.button.saved")
-        : t("favorites.button.save")
-      : saved
-        ? t("favorites.button.savedLong")
-        : t("favorites.button.saveLong");
+  const label = saved ? t("favorites.button.savedLong") : t("favorites.button.saveLong");
 
   return (
     <div className={cx(styles.favorite, styles[size])}>
       <form method="post" onSubmit={(event) => void submit(event)}>
         <SubmitButton
           variant="secondary"
+          {...(size === "card" ? { iconOnly: true, size: "sm" as const } : {})}
           loading={pending}
           loadingLabel={t("favorites.button.pending")}
           aria-label={
@@ -153,7 +151,7 @@ export function FavoriteButton({
           data-saved={saved ? "true" : "false"}
         >
           <Heart filled={saved} />
-          {label}
+          {size === "card" ? null : label}
         </SubmitButton>
       </form>
       {problem !== null && (

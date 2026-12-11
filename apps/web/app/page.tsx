@@ -4,10 +4,15 @@
 // listing instead of an empty area. Task 4.6: the latest wanted requests with a link to all of
 // them (chapter 02, item 4); an empty section invites publication. That section is not counted in
 // RL04 again: one view of the home page is one search (owner item 5).
+// DEC103 (task m2): a small welcome banner with one line and two actions instead of the long text,
+// the categories as one row of icon links that scrolls sideways on small screens, then two
+// sections (item ق7): the latest listings and the latest wanted requests.
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { HOME_CATEGORY_KEYS, HOME_RECENT_COUNT, HOME_WANTED_COUNT } from "@souq/domain";
 import { formatWait, t } from "@souq/i18n";
+import { CategoryIcon } from "../components/listings/CategoryIcon";
 import { ListingCard } from "../components/listings/ListingCard";
 import { Alert } from "../components/ui/Alert";
 import { LinkButton } from "../components/ui/Button";
@@ -47,14 +52,31 @@ export default async function HomePage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.intro}>
-        <h1>{t("common.app.name")}</h1>
-        <p>{t("common.app.description")}</p>
+      <header className={styles.banner}>
+        <h1 className={styles.bannerTitle}>
+          <span className="visually-hidden">
+            {t("common.app.name")}
+            {t("ui.colon")}
+          </span>
+          {t("market.home.bannerTitle")}
+        </h1>
+        <div className={styles.bannerActions}>
+          <LinkButton href={routes.sell} size="md">
+            <Plus size={18} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+            {t("market.home.bannerSell")}
+          </LinkButton>
+          <LinkButton href={routes.wantedNew} variant="secondary" size="md">
+            <Search size={18} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+            {t("market.home.bannerWanted")}
+          </LinkButton>
+        </div>
       </header>
 
       {categories.length > 0 && (
-        <section aria-labelledby="home-categories" className={styles.section}>
-          <h2 id="home-categories">{t("market.home.categoriesTitle")}</h2>
+        <section aria-labelledby="home-categories">
+          <h2 id="home-categories" className="visually-hidden">
+            {t("market.home.categoriesTitle")}
+          </h2>
           <ul className={styles.categories}>
             {categories.map((category) => (
               <li key={category.id}>
@@ -62,6 +84,9 @@ export default async function HomePage() {
                   className={styles.category}
                   href={`${routes.market}?${new URLSearchParams({ category: category.key }).toString()}`}
                 >
+                  <span className={styles.categoryIcon}>
+                    <CategoryIcon category={category.key} size={22} />
+                  </span>
                   {category.label_ar}
                 </Link>
               </li>

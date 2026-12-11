@@ -3,12 +3,14 @@
 // A modal built on the native <dialog>: Escape closes it, focus stays inside while it is open, and
 // focus returns to the button that opened it (chapter 02). It fits the viewport on small screens.
 import { useId, useRef, type ReactNode } from "react";
-import { Button, type ButtonVariant } from "./Button";
+import { Button, type ButtonSize, type ButtonVariant } from "./Button";
 import styles from "./Dialog.module.css";
 
 interface DialogProps {
   triggerLabel: string;
   triggerVariant?: ButtonVariant;
+  /** DEC103: the trigger's size (md by default, sm in a conversation's head). */
+  triggerSize?: ButtonSize;
   title: string;
   closeLabel: string;
   children: ReactNode;
@@ -19,6 +21,7 @@ interface DialogProps {
 export function Dialog({
   triggerLabel,
   triggerVariant = "secondary",
+  triggerSize = "md",
   title,
   closeLabel,
   children,
@@ -30,6 +33,7 @@ export function Dialog({
     <>
       <Button
         variant={triggerVariant}
+        size={triggerSize}
         aria-haspopup="dialog"
         onClick={() => dialogRef.current?.showModal()}
       >

@@ -12,8 +12,10 @@ import { PORT } from "./ports.ts";
 /** The app's own script files (Next.js chunks); inline scripts still run. */
 const APP_SCRIPTS = /\/_next\/static\/chunks\/.+\.js(\?.*)?$/;
 
-const LIVE = "التحديث الفوري يعمل: تظهر الرسائل الجديدة وحدها.";
-const OFF = "التحديث الفوري متوقف. اضغط «تحديث» لترى ما وصل.";
+// DEC103 (item ق5): no line while the channel works; data-realtime keeps its state, and a small
+// line with «تحديث» appears only when it dropped after joining.
+const LIVE = '[data-realtime="live"]';
+const DROPPED = "انقطع التحديث الفوري، فقد لا تظهر الرسائل الجديدة وحدها.";
 
 function onlyAt(project: string): void {
   test.skip(test.info().project.name !== project, "the flow is the same at every width");
@@ -115,7 +117,7 @@ test("TC42 the status line is right to left, without horizontal scrolling or WCA
 }) => {
   const { other, id } = await setup(page, browser, playwright, baseURL);
   await page.goto(`/messages/${id}`);
-  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(LIVE)).toBeVisible({ timeout: 15_000 });
   await rtlAndAxe(page);
   await other.context.close();
 });
@@ -142,7 +144,7 @@ test("TC42 FR40 a new message appears without «تحديث», and the token stay
       .catch(() => undefined);
   });
   await page.goto(`/messages/${id}`);
-  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(LIVE)).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => seen.token).not.toBeNull();
   const token = seen.token;
   if (token === null) throw new Error("no Realtime token answer was read");
@@ -164,7 +166,7 @@ test("TC42 FR40 a new message appears without «تحديث», and the token stay
   await other.context.close();
 });
 
-test("TC42 FR41 offline then back: the line says it stopped, «تحديث» works, and the gap arrives", async ({
+test("TC42 FR41 offline then back: the line says it dropped, with «تحديث», and the gap arrives", async ({
   page,
   browser,
   playwright,
@@ -186,19 +188,20 @@ test("TC42 FR41 offline then back: the line says it stopped, «تحديث» work
     routes.push(socket);
   });
   await page.goto(`/messages/${id}`);
-  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(LIVE)).toBeVisible({ timeout: 15_000 });
 
   network.up = false;
   for (const socket of routes.splice(0)) await socket.close();
-  await expect(page.getByText(OFF)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(DROPPED)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
   await say(other.page, id, "رسالة أثناء الانقطاع");
   network.up = true;
   // Back online: the channel joins again and fetches what came after the last number (FR41).
   await expect(bubble(page, "رسالة أثناء الانقطاع")).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
-  // «تحديث» stays and still works.
-  await page.getByRole("button", { name: "تحديث", exact: true }).click();
-  await expect(page.getByText("لا رسائل جديدة.")).toBeVisible();
+  await expect(page.locator(LIVE)).toBeVisible({ timeout: 15_000 });
+  // Joined again: the line and its button go away.
+  await expect(page.getByText(DROPPED)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "تحديث", exact: true })).toHaveCount(0);
   await other.context.close();
 });
 
@@ -213,7 +216,7 @@ test("FR40 the header count changes on another page without a reload", async ({
   const { other, id } = await setup(page, browser, playwright, baseURL);
   // The seller reads the first message, so the count starts from what the server shows.
   await page.goto(`/messages/${id}`);
-  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(LIVE)).toBeVisible({ timeout: 15_000 });
   await page.goto("/");
   const header = page.locator("header").first();
   await expect(header.getByRole("link", { name: /الإشعارات/ })).toBeVisible();
@@ -255,7 +258,7 @@ test("FR49 TC56 logout closes the Realtime connection", async ({
     });
   });
   await page.goto(`/messages/${id}`);
-  await expect(page.getByText(LIVE)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(LIVE)).toBeVisible({ timeout: 15_000 });
   const conversationPage = documents;
   const watched = () => sockets.filter((socket) => socket.document >= conversationPage);
   expect(watched().length).toBeGreaterThan(0);
@@ -268,7 +271,7 @@ test("FR49 TC56 logout closes the Realtime connection", async ({
   await other.context.close();
 });
 
-test("without JavaScript the messages show, with «تحديث» and the stopped line", async ({
+test("without JavaScript the messages show, with no Realtime line and no «تحديث» (DEC103)", async ({
   page,
   browser,
   playwright,
@@ -279,7 +282,8 @@ test("without JavaScript the messages show, with «تحديث» and the stopped 
   await page.route(APP_SCRIPTS, (route) => route.abort());
   await page.goto(`/messages/${id}`);
   await expect(bubble(page, "أول رسالة قبل فتح الصفحة")).toBeVisible();
-  await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
-  await expect(page.getByText(OFF)).toBeVisible();
+  await expect(page.locator('[data-realtime="off"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "تحديث", exact: true })).toHaveCount(0);
+  await expect(page.getByText(DROPPED)).toHaveCount(0);
   await other.context.close();
 });

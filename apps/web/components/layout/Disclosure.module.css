@@ -6,7 +6,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: var(--target-size);
+  min-block-size: var(--control-md);
   padding-inline: var(--space-3);
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-control);
@@ -58,21 +58,27 @@
 }
 
 /*
- * Main menu (site header only). Its button and panel join the header's flex row, so on small
- * screens the button sits beside the logo and the panel opens as a full-width row below the
- * search. On wide screens the panel is always visible and the button is hidden.
+ * Main menu (site header only). Its button and panel join the header's flex row: on small
+ * screens the button sits after the icon links and the panel opens as a full-width row below the
+ * search. On wide screens the button is hidden and the panel is display: contents, so its links
+ * and actions are items of the header's row (DEC103, SiteHeader.module.css).
  */
 .menu {
   display: contents;
 }
 
 .menu > .toggle {
-  order: 2;
-  margin-inline-start: auto;
+  order: 3;
+  justify-content: center;
+  inline-size: var(--control-md);
+  min-block-size: var(--control-md);
+  padding: 0;
+  border-color: transparent;
+  color: var(--color-text);
 }
 
 .menu > .panel {
-  order: 4;
+  order: 5;
   flex-basis: 100%;
 }
 
@@ -83,10 +89,6 @@
 
   .menu > .panel,
   .menu[data-open="true"] > .panel {
-    display: flex;
-    order: 3;
-    flex-basis: auto;
-    align-items: center;
-    gap: var(--space-4);
+    display: contents;
   }
 }

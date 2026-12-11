@@ -121,7 +121,7 @@ test("FR33 FR35 DEC93 the buyer offers in the dialog, the seller accepts live, b
   const other = await otherBrowser(browser, baseURL, seller.email);
   try {
     await other.page.goto(`/messages/${id}`);
-    await expect(other.page.getByText("التحديث الفوري يعمل")).toBeVisible();
+    await expect(other.page.locator('[data-realtime="live"]')).toBeVisible();
 
     await page.goto(`/messages/${id}`);
     await page.getByRole("button", { name: "أرسل عرض سعر" }).click();

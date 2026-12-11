@@ -36,7 +36,7 @@ export function MemberSummary({ member, showRating = true, linked = true }: Memb
             name
           )}
         </p>
-        {member.student_badge && <StudentBadge withHint />}
+        {member.student_badge && <StudentBadge info />}
         {member.college !== null && <p className={styles.meta}>{member.college.label_ar}</p>}
         <p className={styles.meta}>
           {t("profile.member.joined")} <bdi>{formatMonth(member.joined_month)}</bdi>

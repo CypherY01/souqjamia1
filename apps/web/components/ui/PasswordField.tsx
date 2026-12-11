@@ -1,14 +1,15 @@
 "use client";
 
-// A password field (task 3.2, item 8): a show/hide toggle button and, for a new password, the
-// limits only when they come near (DEC75): the count "x of 64" past 56 characters, and with it a
-// notice past 72 UTF-8 bytes (Arabic letters and emoji take more than one byte). The hint under
-// the field says "8 characters at least" only. The rule is checkPassword from @souq/domain, the
+// A password field (task 3.2, item 8): a show/hide toggle and, for a new password, a notice past
+// 72 UTF-8 bytes (DEC75: Arabic letters and emoji take more than one byte). DEC103 (task m2): the
+// toggle is a small eye icon inside the field, named «إظهار كلمة المرور» or «إخفاء كلمة المرور»;
+// the "x of 64" count is gone (one explanation or none). The rule is checkPassword from @souq/domain, the
 // same as on the server (DEC32). The value is never trimmed or changed, and the browser does not
 // cut it: the server rejects longer input. Uncontrolled, so a form reads it from FormData.
 import { useState, type InputHTMLAttributes } from "react";
-import { PASSWORD_MAX, passwordHints, passwordLength } from "@souq/domain";
-import { formatNumber, t } from "@souq/i18n";
+import { Eye, EyeOff } from "lucide-react";
+import { passwordHints } from "@souq/domain";
+import { t } from "@souq/i18n";
 import { describedBy, FieldFrame } from "./Field";
 import styles from "./Field.module.css";
 
@@ -22,7 +23,7 @@ interface PasswordFieldProps extends Omit<
   error?: string;
   /** "new-password" for signup and reset, "current-password" for login and reauthentication. */
   autoComplete: "new-password" | "current-password";
-  /** New passwords only: the count and the byte notice near the limits (DEC75). */
+  /** New passwords only: the byte notice past 72 bytes (DEC75). */
   showRules?: boolean;
 }
 
@@ -40,16 +41,9 @@ export function PasswordField({
   const initial = typeof defaultValue === "string" ? defaultValue : "";
   const [visible, setVisible] = useState(false);
   const [value, setValue] = useState(initial);
-  const counterId = `${id}-counter`;
   const bytesId = `${id}-bytes`;
-  const hints = passwordHints(value);
-  const showCount = showRules && hints.count;
-  const showBytes = showRules && hints.tooManyBytes;
-  const described = [
-    describedBy(id, hint, error),
-    showCount ? counterId : undefined,
-    showBytes ? bytesId : undefined,
-  ]
+  const showBytes = showRules && passwordHints(value).tooManyBytes;
+  const described = [describedBy(id, hint, error), showBytes ? bytesId : undefined]
     .filter(Boolean)
     .join(" ");
   return (
@@ -77,23 +71,20 @@ export function PasswordField({
         <button
           type="button"
           className={styles.reveal}
-          aria-pressed={visible}
+          aria-label={visible ? t("ui.password.hide") : t("ui.password.show")}
+          title={visible ? t("ui.password.hide") : t("ui.password.show")}
           aria-controls={id}
           onClick={() => {
             setVisible((shown) => !shown);
           }}
         >
-          {t("ui.password.show")}
+          {visible ? (
+            <EyeOff size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+          ) : (
+            <Eye size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+          )}
         </button>
       </div>
-      {showCount && (
-        <p id={counterId} className={styles.counter}>
-          {t("ui.password.count", {
-            count: formatNumber(passwordLength(value)),
-            max: formatNumber(PASSWORD_MAX),
-          })}
-        </p>
-      )}
       {showBytes && (
         <p id={bytesId} className={styles.notice}>
           {t("ui.password.tooManyBytes")}

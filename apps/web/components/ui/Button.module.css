@@ -3,9 +3,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-block-size: var(--target-size);
-  padding-block: var(--space-2);
-  padding-inline: var(--space-5);
+  min-block-size: var(--control-md);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   font-size: var(--text-base);
@@ -14,6 +14,42 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+}
+
+/* DEC103 sizes: md is the base rule above. */
+.lg {
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-5);
+}
+
+.md {
+  min-block-size: var(--control-md);
+}
+
+.sm {
+  min-block-size: var(--control-sm);
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* An icon-only button: square, the icon centered, no underline. */
+.icon {
+  padding: 0;
+  inline-size: var(--control-md);
+  flex: none;
+  text-decoration: none;
+}
+
+.icon.lg {
+  inline-size: var(--target-size);
+}
+
+.icon.sm {
+  inline-size: var(--control-sm);
+}
+
+.ghost.icon {
+  color: var(--color-text);
 }
 
 .fullWidth {

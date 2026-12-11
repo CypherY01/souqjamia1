@@ -1,7 +1,6 @@
 // Form fields: every control has a visible label, and hints and errors are linked with
 // aria-describedby (WCAG 2.2 AA, chapter 02). Server-side validation stays the authority.
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
-import { countChars } from "@souq/domain";
 import { t } from "@souq/i18n";
 import { AmountInput } from "./AmountInput";
 import { Icon } from "./Icon";
@@ -69,9 +68,9 @@ interface TextFieldProps extends InputProps {
   optionalMark?: boolean;
   type?: "text" | "email" | "password" | "search" | "tel" | "url";
   /**
-   * Task 4.2: shows a live counter of the value against this limit, counted like the server
-   * (code points after NFC and trimming). The browser never cuts the text (no maxLength: it
-   * counts UTF-16 units). Needs a controlled `value`.
+   * The rule's limit. DEC103 (one explanation or none): no counter; the field stops at the limit
+   * itself (maxLength). The browser counts UTF-16 units, never fewer than the server's code points,
+   * so it stops at or before the server's limit; the server stays the authority.
    */
   maxChars?: number;
 }
@@ -87,12 +86,6 @@ export function TextField({
   maxChars,
   ...rest
 }: TextFieldProps) {
-  const counterId = `${id}-counter`;
-  const count =
-    maxChars === undefined ? 0 : countChars(typeof rest.value === "string" ? rest.value : "");
-  const described = [describedBy(id, hint, error), maxChars === undefined ? undefined : counterId]
-    .filter(Boolean)
-    .join(" ");
   return (
     <FieldFrame
       id={id}
@@ -107,17 +100,11 @@ export function TextField({
         id={id}
         type={type}
         className={styles.control}
+        maxLength={maxChars}
         required={optional !== true}
-        aria-invalid={
-          error !== undefined || (maxChars !== undefined && count > maxChars) ? true : undefined
-        }
-        aria-describedby={described === "" ? undefined : described}
+        aria-invalid={error === undefined ? undefined : true}
+        aria-describedby={describedBy(id, hint, error)}
       />
-      {maxChars !== undefined && (
-        <p id={counterId} className={styles.counter}>
-          {t("ui.charCount", { count, max: maxChars })}
-        </p>
-      )}
     </FieldFrame>
   );
 }

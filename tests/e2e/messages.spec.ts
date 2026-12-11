@@ -127,7 +127,7 @@ test("FR31 FR64 the two parties write; unread, «رسائل جديدة» and the
   const id = await startThroughApi(page, listing);
 
   await page.goto(`/messages/${id}`);
-  await expect(page.getByText(/لا تشارك معلوماتك الخاصة/)).toBeVisible();
+  await expect(page.getByText("محادثة جديدة", { exact: true })).toBeVisible();
   await typeAndSend(page, "هل الآلة تعمل جيداً؟");
   await expect(bubble(page, "هل الآلة تعمل جيداً؟").getByText("محفوظة")).toBeVisible();
   await expect(composer(page)).toHaveValue("");
@@ -162,9 +162,8 @@ test("FR31 FR64 the two parties write; unread, «رسائل جديدة» and the
     await typeAndSend(other.page, "نعم، تعمل.");
     await expect(bubble(other.page, "نعم، تعمل.").getByText("محفوظة")).toBeVisible();
 
-    // DEC90 until task 5.4: «تحديث» brings what came after the page opened.
-    await page.getByRole("button", { name: "تحديث" }).click();
-    await expect(bubble(page, "نعم، تعمل.")).toBeVisible();
+    // Task 5.4 (FR40): Realtime brings what came after the page opened (DEC103: no «تحديث»).
+    await expect(bubble(page, "نعم، تعمل.")).toBeVisible({ timeout: 15_000 });
     await page.goto("/messages");
     await expect(page.getByText("أنت:")).toHaveCount(0);
     await expect(page.getByText("نعم، تعمل.")).toBeVisible();
@@ -263,7 +262,7 @@ test("plan/screens.md Enter sends and Shift+Enter is a new line on a desktop", a
   );
   expect(body[0]?.body).toBe("السطر الأول\nالسطر الثاني");
   // The inbox beside the conversation (wide screens), with this one marked.
-  await expect(page.getByRole("heading", { name: "محادثاتك الأخرى" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "المحادثات" })).toBeVisible();
   await expect(page.locator('a[aria-current="page"]')).toHaveCount(1);
 });
 

@@ -115,7 +115,7 @@ export default async function ProfilePage(props: Props) {
           <h1>
             <SafeText text={profile.display_name} newTabLabel={t("ui.newTab")} links={false} />
           </h1>
-          {profile.student_badge && <StudentBadge withHint />}
+          {profile.student_badge && <StudentBadge info />}
           <ul className={styles.facts} aria-label={t("profile.page.label")}>
             {profile.college !== null && <li>{profile.college.label_ar}</li>}
             <li>

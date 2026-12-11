@@ -23,7 +23,7 @@
 .lg {
   inline-size: 112px;
   block-size: 112px;
-  font-size: var(--text-3xl);
+  font-size: var(--text-2xl);
 }
 
 .image {

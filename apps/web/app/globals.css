@@ -17,33 +17,36 @@ body {
   flex-direction: column;
   background-color: var(--color-page);
   color: var(--color-text);
-  font-family: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
+  font-family: var(--font-arabic), system-ui, sans-serif;
   font-size: var(--text-base);
   line-height: var(--leading-body);
 }
 
+/* DEC103: page titles 20px, section titles 17px, smaller titles the body size; weight 600. */
 h1,
 h2,
 h3,
 h4 {
-  margin-block: 0 var(--space-3);
+  margin-block: 0 var(--space-2);
+  font-weight: 600;
   line-height: var(--leading-heading);
 }
 
 h1 {
-  font-size: var(--text-2xl);
-}
-
-h2 {
   font-size: var(--text-xl);
 }
 
-h3 {
+h2 {
   font-size: var(--text-lg);
 }
 
+h3,
+h4 {
+  font-size: var(--text-base);
+}
+
 p {
-  margin-block: 0 var(--space-3);
+  margin-block: 0 var(--space-2);
 }
 
 a {
@@ -62,6 +65,13 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+/* DEC103: form controls stay 16px, or Safari on iPhone zooms the page when one is touched. */
+input,
+select,
+textarea {
+  font-size: var(--text-input);
 }
 
 /* WCAG 2.2 AA: a visible focus indicator on every focusable element. */

@@ -1,12 +1,15 @@
 // Shared navigation (chapter 02, plan/screens.md). In Arabic the logo is on the right, then
 // search and the main links. No contribution link and no language switch (DEC30, DEC31).
 // The layout shows the member variant for an ordinary session (task 3.1), the visitor otherwise.
+// DEC103 (task m2, item ق10): messages, notifications and favorites are icon links beside the
+// menu, visible at every width; each keeps its name for screen readers (visually hidden text,
+// not aria-label, so the unread count inside the notifications link is read too).
+import { Bell, ChevronDown, Heart, Menu, MessageCircle, Plus, Search, User } from "lucide-react";
 import Link from "next/link";
 import { t } from "@souq/i18n";
 import { routes } from "../../lib/routes";
 import { SignOutButton } from "../auth/SignOutButton";
-import { Button, LinkButton } from "../ui/Button";
-import { Icon } from "../ui/Icon";
+import { iconButtonClassName, LinkButton } from "../ui/Button";
 import { NotificationCount } from "../realtime/NotificationCount";
 import { Disclosure } from "./Disclosure";
 import styles from "./SiteHeader.module.css";
@@ -44,6 +47,8 @@ export function SiteHeader({
           {t("common.app.name")}
         </Link>
 
+        {member !== null && <QuickLinks member={member} />}
+
         <form role="search" action={routes.market} method="get" className={styles.search}>
           <label htmlFor={searchId} className="visually-hidden">
             {t("layout.header.search.label")}
@@ -55,22 +60,22 @@ export function SiteHeader({
             className={styles.searchInput}
             placeholder={t("layout.header.search.placeholder")}
           />
-          <Button type="submit" variant="primary">
-            <Icon name="search" />
-            {t("layout.header.search.submit")}
-          </Button>
+          <button type="submit" className={styles.searchButton}>
+            <Search size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+            <span className="visually-hidden">{t("layout.header.search.submit")}</span>
+          </button>
         </form>
 
         <Disclosure
           kind="menu"
           buttonContent={
             <>
-              <Icon name="menu" />
-              {t("layout.header.menu")}
+              <Menu size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+              <span className="visually-hidden">{t("layout.header.menu")}</span>
             </>
           }
         >
-          <nav aria-label={navLabel}>
+          <nav aria-label={navLabel} className={styles.nav}>
             <ul className={styles.links}>
               <li>
                 <Link href={routes.home}>{t("layout.header.nav.home")}</Link>
@@ -94,6 +99,36 @@ export function SiteHeader({
   );
 }
 
+const icon = { size: 20, strokeWidth: 1.75, "aria-hidden": true, focusable: "false" } as const;
+
+/** DEC103: the member's icon links, visible at every width. */
+function QuickLinks({ member }: { member: HeaderMember }) {
+  return (
+    <ul className={styles.quick}>
+      <li>
+        <Link href={routes.messages} className={iconButtonClassName("ghost")}>
+          <MessageCircle {...icon} />
+          <span className="visually-hidden">{t("layout.header.member.messages")}</span>
+        </Link>
+      </li>
+      <li>
+        <Link href={routes.notifications} className={iconButtonClassName("ghost")}>
+          <Bell {...icon} />
+          <span className="visually-hidden">{t("layout.header.member.notifications")}</span>
+          {/* Task 5.4: notifications.changed updates the number without a reload. */}
+          <NotificationCount initial={member.unreadNotifications} />
+        </Link>
+      </li>
+      <li>
+        <Link href={routes.account.favorites} className={iconButtonClassName("ghost")}>
+          <Heart {...icon} />
+          <span className="visually-hidden">{t("layout.header.member.favorites")}</span>
+        </Link>
+      </li>
+    </ul>
+  );
+}
+
 function VisitorActions() {
   return (
     <div className={styles.actions}>
@@ -104,6 +139,7 @@ function VisitorActions() {
         {t("layout.header.visitor.signup")}
       </LinkButton>
       <LinkButton href={routes.sell} variant="primary">
+        <Plus {...icon} />
         {t("layout.header.visitor.addListing")}
       </LinkButton>
     </div>
@@ -111,34 +147,20 @@ function VisitorActions() {
 }
 
 function MemberActions({ member, preview }: { member: HeaderMember; preview: boolean }) {
-  const unread = member.unreadNotifications;
   return (
     <div className={styles.actions}>
-      <ul className={styles.links}>
-        <li>
-          <Link href={routes.messages}>{t("layout.header.member.messages")}</Link>
-        </li>
-        <li>
-          <Link href={routes.notifications}>
-            {t("layout.header.member.notifications")}
-            {/* Task 5.4: notifications.changed updates the number without a reload. */}
-            <NotificationCount initial={unread} />
-          </Link>
-        </li>
-        <li>
-          <Link href={routes.account.favorites}>{t("layout.header.member.favorites")}</Link>
-        </li>
-      </ul>
       {/* Task 4.2: the wizard, for members too. */}
       <LinkButton href={routes.sell} variant="primary">
+        <Plus {...icon} />
         {t("layout.header.member.addListing")}
       </LinkButton>
       <Disclosure
         kind="account"
         buttonContent={
           <>
+            <User {...icon} />
             {t("layout.header.member.accountMenu")}
-            <Icon name="chevron" />
+            <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
           </>
         }
       >

@@ -26,6 +26,7 @@
     "db:lint": "pnpm --filter @souq/db db:lint",
     "env:local": "node scripts/write-local-env.ts",
     "review:listings": "node scripts/review-listings.ts",
+    "review:shots": "pnpm --filter @souq/tests review:shots",
     "emails:check": "pnpm --filter @souq/db emails:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

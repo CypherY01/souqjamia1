@@ -1,38 +1,87 @@
-/* /listing/{id} (task 4.3): the gallery beside the summary on wide screens, stacked on phones. */
+/* /listing/{id} (task 4.3, DEC103). Phones: one column in the order images, item, seller, actions,
+   description. From 768px: the images with the description right under them at the start (right),
+   the seller, the item and the actions at the end. */
 .page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
-}
-
-@media (min-width: 1024px) {
-  .top {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
-  }
-}
-
-.gallery,
-.summary {
-  min-inline-size: 0;
-}
-
-.summary {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* On phones the two columns dissolve so their blocks take the order below. */
+.startColumn,
+.endColumn {
+  display: contents;
+}
+
+.gallery {
+  order: 1;
+  min-inline-size: 0;
+}
+
+.item {
+  order: 2;
+}
+
+.seller {
+  order: 3;
+}
+
+.actions {
+  order: 4;
+}
+
+.description {
+  order: 5;
+}
+
+@media (min-width: 768px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  .startColumn,
+  .endColumn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .gallery,
+  .item,
+  .seller,
+  .actions,
+  .description {
+    order: 0;
+  }
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
 .title {
   margin: 0;
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .title {
+    font-size: var(--text-2xl);
+  }
 }
 
 .price {
@@ -46,67 +95,59 @@
   font-weight: 700;
 }
 
+/* A small two-column table: the name, then the value. */
 .facts {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
   margin: 0;
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-divider);
+  font-size: var(--text-sm);
 }
 
 .facts > div {
-  display: grid;
-  gap: var(--space-1);
+  display: contents;
 }
 
 .facts dt {
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
 }
 
 .facts dd {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   margin: 0;
   font-weight: 600;
 }
 
-.hint {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-weight: 400;
+.category {
+  gap: var(--space-1);
 }
 
 .seller {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  padding: var(--space-3);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-card);
   background-color: var(--color-card);
-}
-
-.seller h2 {
-  margin: 0;
-  font-size: var(--text-lg);
 }
 
 .seller p {
   margin: 0;
 }
 
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .description h2 {
-  margin-block: 0 var(--space-3);
-  font-size: var(--text-xl);
+  margin-block: 0 var(--space-2);
+  font-size: var(--text-lg);
 }
 
 .description p {
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-/* Task 4.4 and DEC100: the seller's links, side by side when they fit. */
-.ownActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
 }

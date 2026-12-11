@@ -39,6 +39,9 @@ export interface ChatImages {
   readonly remove: (item: ChatImageItem) => Promise<void>;
   /** Empties the list without deleting the uploads (they were sent). */
   readonly clear: () => void;
+  /** DEC103: how many of the last choice were kept when more than three were chosen, or null. */
+  readonly trimmed: number | null;
+  readonly setTrimmed: (value: number | null) => void;
 }
 
 const CHECKING: UploadState = {
@@ -92,6 +95,7 @@ export function useChatImages(conversationId: string, initial: readonly PreviewI
   const [items, setItems] = useState<readonly ChatImageItem[]>(() =>
     initial.map((image, key) => ({ key, file: null, ...image, removing: false })),
   );
+  const [trimmed, setTrimmed] = useState<number | null>(null);
   const count = useRef(initial.length);
   const nextKey = useRef(initial.length);
   const queue = useRef<Queue>({ active: 0, waiting: [] });
@@ -170,8 +174,9 @@ export function useChatImages(conversationId: string, initial: readonly PreviewI
   const clear = useCallback(() => {
     count.current = 0;
     setItems([]);
+    setTrimmed(null);
   }, []);
 
-  const images: ChatImages = { items, add, retry, remove, clear };
+  const images: ChatImages = { items, add, retry, remove, clear, trimmed, setTrimmed };
   return images;
 }

@@ -1,7 +1,8 @@
 // Task 5.1 (FR28, DEC11, owner item g): what a conversation is about. The snapshot of its start
 // (title, price or budget, the thumbnail while its public copy exists) with the status of now as
 // text, and a link to the listing or request while the public may see it; «غير متاح» otherwise.
-// No "use client": the server renders it.
+// No "use client": the server renders it. DEC103: a thin strip; the snapshot note is gone (one
+// explanation or none).
 import Link from "next/link";
 import { t } from "@souq/i18n";
 import type { ConversationContext } from "../../lib/conversations/conversations";
@@ -47,6 +48,10 @@ export function ContextAmount({ context }: { context: ConversationContext }) {
   );
 }
 
+/**
+ * DEC103 (task m2): a thin strip at the top of the conversation: the thumbnail (40px), the kind
+ * and the title, the amount of the start, the status of now as a chip, and the link to open it.
+ */
 export function ContextCard({ context }: { context: ConversationContext }) {
   const href =
     context.type === "listing" ? routes.listing(context.id) : routes.wantedItem(context.id);
@@ -62,37 +67,35 @@ export function ContextCard({ context }: { context: ConversationContext }) {
           className={styles.thumbnail}
           src={context.thumbnail.w150}
           alt={""}
-          width={96}
-          height={96}
+          width={40}
+          height={40}
           loading="lazy"
         />
       )}
       <div className={styles.contextBody}>
-        <p className={styles.contextKind}>
-          {context.type === "listing"
-            ? t("conversations.context.listing")
-            : t("conversations.context.wanted")}{" "}
-          <Badge variant="neutral">{contextStatusText(context)}</Badge>
-        </p>
         <p className={styles.contextTitle}>
+          <span className={styles.contextKind}>
+            {context.type === "listing"
+              ? t("conversations.context.listing")
+              : t("conversations.context.wanted")}
+            {t("ui.colon")}
+          </span>
           <SafeText text={context.title} newTabLabel={t("ui.newTab")} links={false} />
         </p>
         <p className={styles.contextAmount}>
           <ContextAmount context={context} />
+          <Badge variant="neutral">{contextStatusText(context)}</Badge>
         </p>
-        <p className={styles.muted}>{t("conversations.context.snapshotNote")}</p>
-        {context.available ? (
-          <p>
-            <Link className={styles.link} href={href}>
-              {context.type === "listing"
-                ? t("conversations.context.open")
-                : t("conversations.context.openWanted")}
-            </Link>
-          </p>
-        ) : (
-          <p className={styles.muted}>{t("conversations.context.unavailableBody")}</p>
-        )}
       </div>
+      {context.available ? (
+        <Link className={styles.contextLink} href={href}>
+          {context.type === "listing"
+            ? t("conversations.context.open")
+            : t("conversations.context.openWanted")}
+        </Link>
+      ) : (
+        <p className={styles.muted}>{t("conversations.context.unavailableBody")}</p>
+      )}
     </section>
   );
 }

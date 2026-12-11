@@ -39,6 +39,7 @@ import { serverEnv } from "../../../lib/env";
 import { routes } from "../../../lib/routes";
 import { ListingsGallery } from "./ListingsGallery";
 import { ConversationsGallery } from "./ConversationsGallery";
+import { DesignGallery } from "./DesignGallery";
 import { ProfileGallery } from "./ProfileGallery";
 import { WantedGallery } from "./WantedGallery";
 import styles from "./page.module.css";
@@ -180,6 +181,10 @@ export default function DevUiPage() {
     <>
       <h1>{t("dev.title")}</h1>
       <p className={styles.intro}>{t("dev.intro")}</p>
+
+      <Section id="design" title={t("dev.sections.design")}>
+        <DesignGallery />
+      </Section>
 
       <Section id="colors" title={t("dev.sections.colors")}>
         <ul className={styles.swatches}>
@@ -377,9 +382,10 @@ export default function DevUiPage() {
           <Badge variant="condition">{t("dev.fields.conditionLikeNew")}</Badge>
           <Badge variant="neutral">{t("dev.fields.categoryBooks")}</Badge>
         </div>
-        <p>
-          <StudentBadge withHint />
-        </p>
+        {/* A <details> may not sit in a <p>. */}
+        <div>
+          <StudentBadge info />
+        </div>
       </Section>
 
       <Section id="cards" title={t("dev.sections.cards")}>

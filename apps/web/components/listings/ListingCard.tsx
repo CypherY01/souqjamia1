@@ -5,7 +5,8 @@
 // member's own listing (DEC102: the server leaves is_favorite out there). DEC97: a listing
 // without images shows its category's icon (NoImage), never «الصور قيد التجهيز». The whole card
 // is the link's target area, so its border is a control border (CLAUDE.md, interactive
-// boundaries).
+// boundaries). DEC103 (task m2): a small heart without text in the image's corner, the title on
+// two lines at most, the condition as its colored chip.
 // No "use client": the server renders it, and the market's «أظهر المزيد» renders more of it.
 import Link from "next/link";
 import { t } from "@souq/i18n";
@@ -13,7 +14,7 @@ import type { FavoriteMode } from "../../lib/favorites/mode";
 import type { ListingCard as Card } from "../../lib/listings/public";
 import { routes } from "../../lib/routes";
 import { SafeText } from "../text/SafeText";
-import { Badge, NegotiableBadge, StudentBadge } from "../ui/Badge";
+import { Badge, ConditionChip, NegotiableBadge, StudentBadge } from "../ui/Badge";
 import { Price, RelativeDate } from "../ui/Display";
 import { FavoriteButton } from "./FavoriteButton";
 import { ImagesPending } from "./ImagesPending";
@@ -97,7 +98,7 @@ export function ListingCard({
         </p>
         <p className={styles.badges}>
           {card.status === "sold" && <Badge variant="neutral">{t("market.card.sold")}</Badge>}
-          <Badge variant="condition">{t(`listing.condition.${card.condition}.label`)}</Badge>
+          <ConditionChip condition={card.condition} />
           {card.is_negotiable && <NegotiableBadge />}
           {card.seller_student_badge && <StudentBadge />}
         </p>

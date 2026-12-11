@@ -1,5 +1,8 @@
 {
   "home": {
+    "bannerTitle": "اعرض ما لا تحتاجه، واطلب ما تبحث عنه.",
+    "bannerSell": "أضف إعلاناً",
+    "bannerWanted": "اطلب غرضاً",
     "recentTitle": "أحدث الإعلانات",
     "browseAll": "تصفح السوق",
     "categoriesTitle": "الفئات",
@@ -68,11 +71,9 @@
     "joined": "عضو منذ",
     "newSeller": "بائع جديد",
     "soldTitle": "بيع هذا الغرض",
-    "soldBody": "لا تفاوض عليه الآن.",
     "browseMore": "عُد إلى السوق",
     "soldOn": "بيع في",
     "ownTitle": "هذا إعلانك",
-    "ownBody": "هكذا يراه الزوار.",
     "manage": "إدارة إعلاناتي",
     "publishLike": "انشر مثله",
     "noImagesLabel": "إعلان بلا صور، فئة {category}"

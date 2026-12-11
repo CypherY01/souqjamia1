@@ -115,7 +115,7 @@ test("TC06 save from a market card with the keyboard, then remove it from «ال
     name: `محفوظ في المفضلة، اضغط للإزالة: ${title}`,
   });
   await expect(saved).toBeVisible();
-  await expect(saved).toContainText("محفوظ");
+  await expect(saved).toHaveAttribute("data-saved", "true");
   await expect(page.getByRole("status").filter({ hasText: "حُفظ في المفضلة." })).toBeAttached();
   // The control never opened the listing.
   await expect(page).toHaveURL(/\/market\?/);

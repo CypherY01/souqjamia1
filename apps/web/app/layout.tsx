@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_Arabic } from "next/font/google";
+import { Noto_Sans_Arabic } from "next/font/google";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
@@ -19,14 +19,17 @@ import "./tokens.css";
 import "./globals.css";
 import styles from "./layout.module.css";
 
-// Chapter 02: Noto Sans Arabic, with Noto Sans for Latin text. next/font downloads the files at
-// build time and serves them from this site, so visitors' browsers never contact Google.
+// Chapter 02: Noto Sans Arabic, whose files also carry Noto's Latin letters and the Western digits.
+// next/font downloads the files at build time and serves them from this site, so visitors'
+// browsers never contact Google. Task m2 (DEC103, the fallback font seen at times): the Latin file
+// was not preloaded, so prices, digits and Latin text showed in the fallback font until it came;
+// both files are preloaded now, and the separate Noto Sans (never reached, as Noto Sans Arabic
+// covers Latin first) is gone. tests/e2e/shell.spec.ts checks both are in use after loading.
 const arabic = Noto_Sans_Arabic({
-  subsets: ["arabic"],
+  subsets: ["arabic", "latin"],
   variable: "--font-arabic",
   display: "swap",
 });
-const latin = Noto_Sans({ subsets: ["latin"], variable: "--font-latin", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: t("common.app.name"), template: `%s · ${t("common.app.name")}` },
@@ -76,7 +79,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html
       lang="ar"
       dir="rtl"
-      className={`${arabic.variable} ${latin.variable}`}
+      className={arabic.variable}
       // Task 3.5: E2E's Turnstile stand-in (components/auth/Turnstile.tsx), never in production.
       data-turnstile-stub={turnstileStubOn(env) ? "" : undefined}
     >

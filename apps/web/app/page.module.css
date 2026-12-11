@@ -1,79 +1,132 @@
-/* The home page (task 4.3): the introduction, the six categories and the latest listings. */
+/* The home page (task 4.3, DEC103): the welcome banner, the category row, the latest listings and
+   the latest wanted requests. */
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
-.intro h1 {
-  margin-block: 0 var(--space-2);
+/* A small banner: one line and two actions. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-container);
+  background-color: var(--color-subtle-green);
 }
 
-.intro p {
+.bannerTitle {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-primary);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .banner {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .bannerTitle {
+    font-size: var(--text-xl);
+  }
 }
 
 .section h2 {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
 }
 
 .sectionHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-block-end: var(--space-4);
+  margin-block-end: var(--space-3);
 }
 
 .all {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--target-size);
+  min-block-size: var(--control-sm);
   color: var(--color-primary);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
+/* One row of categories; on small screens it scrolls sideways inside itself (never the page). */
 .categories {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: var(--space-4) 0 0;
-  padding: 0;
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
   list-style: none;
+  scrollbar-width: thin;
 }
 
-@media (min-width: 768px) {
-  .categories {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .categories {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+.categories > li {
+  flex: none;
 }
 
 .category {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-block-size: 4rem;
-  padding: var(--space-3);
-  border: 1px solid var(--color-control-border);
+  gap: var(--space-1);
+  inline-size: 5.5rem;
+  padding-block: var(--space-2);
   border-radius: var(--radius-card);
-  background-color: var(--color-subtle-green);
-  color: var(--color-primary);
+  color: var(--color-text);
+  font-size: var(--text-sm);
   font-weight: 600;
   text-align: center;
   text-decoration: none;
 }
 
+.categoryIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-card);
+  color: var(--color-primary);
+}
+
+.category:hover .categoryIcon {
+  background-color: var(--color-subtle-green);
+}
+
 .category:hover {
-  text-decoration: underline;
+  color: var(--color-primary);
+}
+
+@media (min-width: 1024px) {
+  .categories {
+    justify-content: space-between;
+    overflow-x: visible;
+  }
+
+  .categories > li {
+    flex: 1 1 0;
+  }
+
+  .category {
+    inline-size: auto;
+  }
 }
 
 .category:focus-visible,
@@ -98,13 +151,13 @@
 @media (min-width: 768px) {
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-4);
   }
 }
 
 @media (min-width: 1024px) {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
   }
 }
 
@@ -125,7 +178,6 @@
 @media (min-width: 768px) {
   .wantedGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
   }
 }
 

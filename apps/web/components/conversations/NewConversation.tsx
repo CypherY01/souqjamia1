@@ -1,17 +1,20 @@
-// Task 5.1 (FR32): the state of a conversation before its first message: how messages and price
-// offers work here (no meetups since DEC96), and that payment and handover happen outside the site, and (task
-// 5.2, DEC90) a fixed safety line: no link or phone number is filtered. No "use client".
+// Task 5.1 (FR32): the state of a conversation before its first message. DEC103 (task m2, one
+// explanation or none): one small line at the top of the messages instead of the box: the
+// messages are private, and payment and handover happen outside the site (no meetups since
+// DEC96). No "use client".
+import { MessageCircle } from "lucide-react";
 import { t } from "@souq/i18n";
 import styles from "./conversations.module.css";
 
 export function NewConversation() {
   return (
-    <section className={styles.welcome} aria-labelledby="new-conversation-title">
-      <h2 id="new-conversation-title">{t("conversations.conversation.welcome.title")}</h2>
-      <p>{t("conversations.conversation.welcome.messages")}</p>
-      <p>{t("conversations.conversation.welcome.offers")}</p>
-      <p className={styles.payment}>{t("conversations.conversation.welcome.payment")}</p>
-      <p>{t("conversations.conversation.welcome.safety")}</p>
-    </section>
+    <p className={styles.welcome}>
+      <MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+      <span>
+        <strong>{t("conversations.conversation.welcome.title")}</strong>
+        {t("ui.dot")}
+        {t("conversations.conversation.welcome.line")}
+      </span>
+    </p>
   );
 }

@@ -6,12 +6,15 @@
 // awaiting deletion to /restricted; a member who cannot write yet sees why. Distinct states:
 // the list, an empty inbox, a search without results, a bad link (cursor), and a failed read
 // with a retry; the loading state is loading.tsx. On wide screens a panel beside the list says
-// «اختر محادثة».
+// «اختر محادثة». DEC103 (task m2): one frame with the list pane (InboxPanel: the title, the unread
+// count, the search) and, from 1024px, the empty conversation pane.
+import { Inbox } from "lucide-react";
 import type { Metadata } from "next";
-import { formatNumber, t } from "@souq/i18n";
+import { t } from "@souq/i18n";
 import { ConversationList } from "../../components/conversations/ConversationList";
+import { InboxPanel } from "../../components/conversations/InboxPanel";
 import { Alert } from "../../components/ui/Alert";
-import { Button, LinkButton } from "../../components/ui/Button";
+import { LinkButton } from "../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../components/ui/States";
 import { memberDenial } from "../../lib/auth/guards";
 import { requireMemberPage } from "../../lib/auth/page";
@@ -69,107 +72,75 @@ export default async function MessagesPage({
   };
 
   return (
-    <div className={page.page}>
-      <h1>{t("conversations.inbox.title")}</h1>
-      <p className={page.intro}>{t("conversations.inbox.intro")}</p>
-      <div className={styles.layout}>
-        <section aria-labelledby="inbox-list-title">
-          <h2 id="inbox-list-title" className="visually-hidden">
-            {t("conversations.inbox.listTitle")}
-          </h2>
-          {result.kind === "ok" && (
-            <ul className={styles.counts}>
-              <li>
-                {t("conversations.inbox.conversationCount", {
-                  count: formatNumber(result.page.conversationCount),
-                })}
-              </li>
-              <li>
-                {t("conversations.inbox.unreadTotal", {
-                  count: formatNumber(result.page.unreadIncomingTotal),
-                })}
-              </li>
-            </ul>
-          )}
-          <form role="search" action={routes.messages} method="get" className={styles.search}>
-            <div className={styles.searchField}>
-              <label htmlFor="inbox-q">{t("conversations.inbox.searchLabel")}</label>
-              <input
-                id="inbox-q"
-                name="q"
-                type="search"
-                defaultValue={q ?? ""}
-                maxLength={400}
-                aria-describedby="inbox-q-hint"
-              />
-              <span id="inbox-q-hint" className={styles.muted}>
-                {t("conversations.inbox.searchHint")}
-              </span>
-            </div>
-            <Button type="submit" variant="secondary">
-              {t("conversations.inbox.searchSubmit")}
-            </Button>
-          </form>
-
-          {result.kind === "ok" &&
-            (result.page.items.length > 0 ? (
-              <>
-                <ConversationList items={result.page.items} now={pageNow()} />
-                {result.page.nextCursor !== null && (
-                  <p className={styles.more}>
-                    <LinkButton href={nextHref(result.page.nextCursor)} variant="secondary">
-                      {t("conversations.inbox.more")}
-                    </LinkButton>
-                  </p>
-                )}
-              </>
-            ) : result.q !== null ? (
-              <EmptyState
-                title={t("conversations.inbox.noResultsTitle")}
-                body={t("conversations.inbox.noResultsBody")}
-                action={
-                  <LinkButton href={routes.messages} variant="secondary">
-                    {t("conversations.inbox.clearSearch")}
+    <div className={styles.frame}>
+      <InboxPanel
+        headingLevel={1}
+        q={q}
+        unreadTotal={result.kind === "ok" ? result.page.unreadIncomingTotal : null}
+        conversationCount={result.kind === "ok" ? result.page.conversationCount : null}
+      >
+        {result.kind === "ok" &&
+          (result.page.items.length > 0 ? (
+            <>
+              <ConversationList items={result.page.items} now={pageNow()} />
+              {result.page.nextCursor !== null && (
+                <p className={styles.more}>
+                  <LinkButton href={nextHref(result.page.nextCursor)} variant="ghost" size="sm">
+                    {t("conversations.inbox.more")}
                   </LinkButton>
-                }
-              />
-            ) : (
-              <EmptyState
-                title={t("conversations.inbox.emptyTitle")}
-                body={t("conversations.inbox.emptyBody")}
-                action={
-                  <LinkButton href={routes.market}>{t("conversations.inbox.browse")}</LinkButton>
-                }
-              />
-            ))}
-          {result.kind === "invalid" && (
-            <ErrorState
-              title={t("conversations.inbox.errorTitle")}
-              body={t("conversations.inbox.invalid")}
+                </p>
+              )}
+            </>
+          ) : result.q !== null ? (
+            <EmptyState
+              title={t("conversations.inbox.noResultsTitle")}
+              body={t("conversations.inbox.noResultsBody")}
               action={
-                <LinkButton href={routes.messages} variant="secondary">
-                  {t("conversations.inbox.fromStart")}
+                <LinkButton href={routes.messages} variant="secondary" size="sm">
+                  {t("conversations.inbox.clearSearch")}
                 </LinkButton>
               }
             />
-          )}
-          {result.kind === "failed" && (
-            <ErrorState
-              title={t("conversations.inbox.errorTitle")}
-              body={t("conversations.inbox.errorBody")}
+          ) : (
+            <EmptyState
+              title={t("conversations.inbox.emptyTitle")}
+              body={t("conversations.inbox.emptyBody")}
               action={
-                <LinkButton href={here} variant="secondary">
-                  {t("conversations.inbox.retry")}
+                <LinkButton href={routes.market} size="sm">
+                  {t("conversations.inbox.browse")}
                 </LinkButton>
               }
             />
-          )}
-        </section>
-        <aside className={styles.pick} aria-labelledby="inbox-pick-title">
-          <h2 id="inbox-pick-title">{t("conversations.inbox.pickTitle")}</h2>
-          <p>{t("conversations.inbox.pickBody")}</p>
-        </aside>
-      </div>
+          ))}
+        {result.kind === "invalid" && (
+          <ErrorState
+            title={t("conversations.inbox.errorTitle")}
+            body={t("conversations.inbox.invalid")}
+            action={
+              <LinkButton href={routes.messages} variant="secondary" size="sm">
+                {t("conversations.inbox.fromStart")}
+              </LinkButton>
+            }
+          />
+        )}
+        {result.kind === "failed" && (
+          <ErrorState
+            title={t("conversations.inbox.errorTitle")}
+            body={t("conversations.inbox.errorBody")}
+            action={
+              <LinkButton href={here} variant="secondary" size="sm">
+                {t("conversations.inbox.retry")}
+              </LinkButton>
+            }
+          />
+        )}
+      </InboxPanel>
+      <aside className={styles.pick} aria-labelledby="inbox-pick-title">
+        <span className={styles.pickIcon}>
+          <Inbox size={28} strokeWidth={1.5} aria-hidden="true" focusable="false" />
+        </span>
+        <h2 id="inbox-pick-title">{t("conversations.inbox.pickTitle")}</h2>
+      </aside>
     </div>
   );
 }

@@ -37,15 +37,9 @@
     "label": "روابط التذييل",
     "aboutHeading": "عن السوق",
     "marketHeading": "السوق",
-    "howItWorks": "كيف يعمل",
-    "safety": "السلامة",
-    "categories": "الفئات",
+    "market": "تصفّح السوق",
     "wanted": "طلبات الشراء",
-    "policiesHeading": "السياسات",
-    "privacy": "الخصوصية",
-    "terms": "الشروط",
-    "guidelines": "إرشادات المجتمع",
-    "contact": "التواصل"
+    "sell": "أضف إعلاناً"
   },
   "noscript": "يحتاج هذا الموقع إلى JavaScript: أزرار الإرسال والقوائم تبقى معطلة بدونه. فعّل JavaScript في إعدادات متصفحك، ثم أعد تحميل الصفحة."
 }

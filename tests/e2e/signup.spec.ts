@@ -141,18 +141,15 @@ test("field errors show under each field before any request, focus on the first"
   );
   await expect(page.locator("#signup-terms-error")).toBeVisible();
   await expect(page.getByLabel("الاسم", { exact: true })).toBeFocused();
-  // DEC75: "8 characters at least" only; the count appears past 56 characters, uncut.
+  // DEC75 and DEC103: "8 characters at least" only, and no count at any length (a password over
+  // 64 is a field error); past 72 bytes well under 64 characters, the bytes notice.
   await expect(page.locator("#signup-password-hint")).toHaveText("8 أحرف على الأقل");
-  await expect(page.locator("#signup-password-counter")).toHaveCount(0);
   const password = page.getByLabel("كلمة المرور", { exact: true });
-  await password.fill("a".repeat(56));
+  await password.fill("a".repeat(60));
   await expect(page.locator("#signup-password-counter")).toHaveCount(0);
-  await password.fill("a".repeat(57));
-  await expect(page.locator("#signup-password-counter")).toHaveText("57 من 64");
   await expect(page.locator("#signup-password-bytes")).toHaveCount(0);
-  // Past 72 bytes well under 56 characters: the count and the notice.
   await password.fill("ك".repeat(37));
-  await expect(page.locator("#signup-password-counter")).toHaveText("37 من 64");
+  await expect(page.locator("#signup-password-counter")).toHaveCount(0);
   await expect(page.locator("#signup-password-bytes")).toBeVisible();
 });
 

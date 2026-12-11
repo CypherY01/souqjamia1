@@ -78,7 +78,9 @@ describe("DEC50 and task 1.5 owner decisions: display formats", () => {
 
 describe("t() placeholders", () => {
   it("fills {name} values and refuses a missing one", () => {
-    expect(t("ui.charCount", { count: 12, max: 500 })).toBe("12 من 500 حرفاً");
-    expect(() => t("ui.charCount", { count: 12 })).toThrow('Missing value "max"');
+    expect(t("conversations.messages.images.count", { count: 2, max: 3 })).toBe("الصور: 2 من 3");
+    expect(() => t("conversations.messages.images.count", { count: 2 })).toThrow(
+      'Missing value "max"',
+    );
   });
 });

@@ -8,6 +8,8 @@
 //    nothing cancelled comes back; the other party's block stays). The blocked member never sees
 //    this control's state: the page shows them the same neutral line as everyone (DEC95 b).
 //  - After the server's 204 the page's server part is read again (router.refresh()).
+//  - DEC103 (task m2): it sits in the conversation's one-line head: small buttons, and the
+//    blocker's state as a short line instead of a box.
 import { useState } from "react";
 import { formatWait, t } from "@souq/i18n";
 import { useRouter } from "next/navigation";
@@ -69,11 +71,10 @@ export function BlockControl({ otherId, blockedByMe, preview = false }: BlockCon
     <div className={styles.blockControl}>
       {blockedByMe ? (
         <>
-          <Alert variant="info" title={t("blocks.byMe.title")}>
-            <p>{t("blocks.byMe.body")}</p>
-          </Alert>
+          <p className={styles.blockedByMe}>{t("blocks.byMe.title")}</p>
           <Dialog
             triggerLabel={t("blocks.unblock.open")}
+            triggerSize="sm"
             title={t("blocks.unblock.title")}
             closeLabel={t("blocks.unblock.cancel")}
             actions={
@@ -98,6 +99,7 @@ export function BlockControl({ otherId, blockedByMe, preview = false }: BlockCon
         <Dialog
           triggerLabel={t("blocks.block.open")}
           triggerVariant="ghost"
+          triggerSize="sm"
           title={t("blocks.block.title")}
           closeLabel={t("blocks.block.cancel")}
           actions={

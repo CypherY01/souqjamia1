@@ -6,5 +6,14 @@
     "jsx": "react-jsx",
     "types": ["node"]
   },
-  "include": ["unit", "integration", "e2e", "fixtures", "support", "types", "vitest.config.ts"]
+  "include": [
+    "unit",
+    "integration",
+    "e2e",
+    "fixtures",
+    "review",
+    "support",
+    "types",
+    "vitest.config.ts"
+  ]
 }

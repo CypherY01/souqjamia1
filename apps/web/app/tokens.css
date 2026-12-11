@@ -29,6 +29,59 @@
   --color-text: #111827;
   --color-text-muted: #4b5563;
 
+  /* DEC103 (task m2): muted surfaces and chat bubbles. */
+  --color-surface-muted: #f3f4f6;
+  --color-bubble-mine: #eaf2ee;
+  --color-bubble-other: #ffffff;
+
+  /* DEC103, item ق8: item condition chips, a light background with dark text, always with an
+     icon and the condition's name (never color alone). Three candidate sets for the owner to
+     pick in /dev/ui; the chosen one stays, the others are removed with the choice. */
+  --color-cond-a-new-bg: #dcfce7;
+  --color-cond-a-new-text: #14532d;
+  --color-cond-a-likenew-bg: #ccfbf1;
+  --color-cond-a-likenew-text: #134e4a;
+  --color-cond-a-good-bg: #dbeafe;
+  --color-cond-a-good-text: #1e3a8a;
+  --color-cond-a-fair-bg: #fef3c7;
+  --color-cond-a-fair-text: #78350f;
+  --color-cond-a-used-bg: #f1f5f9;
+  --color-cond-a-used-text: #334155;
+
+  --color-cond-b-new-bg: #0b3b2d;
+  --color-cond-b-new-text: #ffffff;
+  --color-cond-b-likenew-bg: #eaf2ee;
+  --color-cond-b-likenew-text: #0b3b2d;
+  --color-cond-b-good-bg: #f5efe0;
+  --color-cond-b-good-text: #5c4200;
+  --color-cond-b-fair-bg: #fef9e7;
+  --color-cond-b-fair-text: #8a4b08;
+  --color-cond-b-used-bg: #f3f4f6;
+  --color-cond-b-used-text: #374151;
+
+  --color-cond-c-new-bg: #166534;
+  --color-cond-c-new-text: #ffffff;
+  --color-cond-c-likenew-bg: #0f766e;
+  --color-cond-c-likenew-text: #ffffff;
+  --color-cond-c-good-bg: #1d4ed8;
+  --color-cond-c-good-text: #ffffff;
+  --color-cond-c-fair-bg: #b45309;
+  --color-cond-c-fair-text: #ffffff;
+  --color-cond-c-used-bg: #4b5563;
+  --color-cond-c-used-text: #ffffff;
+
+  /* The set in use (set A until the owner picks). */
+  --color-cond-new-bg: var(--color-cond-a-new-bg);
+  --color-cond-new-text: var(--color-cond-a-new-text);
+  --color-cond-likenew-bg: var(--color-cond-a-likenew-bg);
+  --color-cond-likenew-text: var(--color-cond-a-likenew-text);
+  --color-cond-good-bg: var(--color-cond-a-good-bg);
+  --color-cond-good-text: var(--color-cond-a-good-text);
+  --color-cond-fair-bg: var(--color-cond-a-fair-bg);
+  --color-cond-fair-text: var(--color-cond-a-fair-text);
+  --color-cond-used-bg: var(--color-cond-a-used-bg);
+  --color-cond-used-text: var(--color-cond-a-used-text);
+
   /* Lines. Owner decision on task 1.5, item 4: controls and every interactive boundary use
      --color-control-border (4.8:1); --color-divider is for decorative separators only. */
   --color-control-border: #6b7280;
@@ -38,13 +91,15 @@
   --color-focus: var(--color-primary);
   --focus-ring-width: 3px;
 
-  /* Radii: controls, cards, containers, pills. */
-  --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-container: 24px;
+  /* Radii (DEC103: 8/12/16 instead of chapter 02's 12/16/24); chat bubbles 16px. */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-container: 16px;
+  --radius-bubble: 16px;
   --radius-pill: 9999px;
 
-  /* Spacing (4px steps). */
+  /* Spacing (4px steps). DEC103 use: card padding --space-3 on mobile and --space-4 from 768px,
+     page sections --space-5 apart, form fields --space-4 apart, label to control --space-1. */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -54,17 +109,25 @@
   --space-7: 3rem;
   --space-8: 4rem;
 
-  /* Type scale: support, body, headings. */
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
-  --leading-body: 1.7;
-  --leading-heading: 1.35;
+  /* Type scale (DEC103): xs message times and small chips, sm support text, base body, input
+     form controls (16px: a smaller control makes Safari on iPhone zoom the page), lg card and
+     section titles, xl page titles (h1), 2xl the listing title and the home banner. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-input: 1rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --leading-body: 1.6;
+  --leading-heading: 1.3;
 
-  /* Primary actions: at least 44px (chapter 02). */
+  /* Control sizes (DEC103): 44px for the page's primary action and form fields (chapter 02),
+     40px for an ordinary button, 32px for a small one (WCAG 2.2: 24px at least). Forms and the
+     auth pages are one column of --content-form. */
   --target-size: 44px;
+  --control-md: 40px;
+  --control-sm: 32px;
+  --content-form: 640px;
   --content-max: 1200px;
 }
