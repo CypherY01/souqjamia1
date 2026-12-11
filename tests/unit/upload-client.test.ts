@@ -1,10 +1,13 @@
 // Task 4.1 (FR80): the browser's upload flow (apps/web/lib/client/upload.ts) with fake services:
 // every outcome is its own state, and an image the server would refuse is never sent.
 import { describe, expect, it, vi } from "vitest";
+import { t } from "@souq/i18n";
 import type { ApiClient, ApiResult } from "../../apps/web/lib/client/api.ts";
 import {
   POLL_INTERVAL_MS,
   POLL_LIMIT_MS,
+  followUpload,
+  recheckable,
   uploadImage,
   type UploadDeps,
   type UploadState,
@@ -215,5 +218,54 @@ describe("task 5.3 (DEC21): a chat image names its conversation", () => {
     expect(bodies[0]).toMatchObject({ purpose: "chat", context_id: conversationId });
     expect(bodies[1]).toMatchObject({ purpose: "listing" });
     expect(bodies[1]).not.toHaveProperty("context_id");
+  });
+});
+
+describe("item ل (task m1): a slow image is asked again, not sent again", () => {
+  it("item ل slow is recheckable, and «أعد المحاولة» follows the same upload to ready through API039", async () => {
+    const f = fake({
+      [AUTHORIZE]: [success(authorization, 201)],
+      [COMPLETE]: [success(upload("uploaded"), 202)],
+      [STATUS]: [success(upload("processing"))],
+    });
+    const { last } = await run(f);
+    expect(recheckable(last)).toBe(true);
+    if (!recheckable(last)) return;
+
+    // The worker decides meanwhile: the same id is asked again, no new authorization or PUT.
+    const later = fake({
+      [STATUS]: [
+        success(upload("processing")),
+        success(upload("ready", { preview: { url: "u", expires_at: "x" } })),
+      ],
+    });
+    const states: UploadState[] = [];
+    const end = await followUpload(last.uploadId, (state) => states.push(state), later.deps);
+    expect(states[0]).toMatchObject({ phase: "processing" });
+    expect(end).toMatchObject({
+      phase: "ready",
+      previewUrl: "u",
+      uploadId: authorization.upload_id,
+    });
+    expect(later.calls.every((call) => call === STATUS)).toBe(true);
+  });
+
+  it("item ل only a slow upload with an id is recheckable; the text and the button", () => {
+    const base: UploadState = {
+      phase: "failed",
+      uploadId: authorization.upload_id,
+      reason: null,
+      failure: "slow",
+      retryAfter: null,
+      previewUrl: null,
+    };
+    expect(recheckable(base)).toBe(true);
+    expect(recheckable({ ...base, failure: "network" })).toBe(false);
+    expect(recheckable({ ...base, uploadId: null })).toBe(false);
+    expect(recheckable({ ...base, phase: "expired" })).toBe(false);
+    expect(t("media.failures.slow")).toBe(
+      "لم تجهز الصورة بعد. انتظر دقيقة ثم اضغط «أعد المحاولة»، وإن تكرر ذلك فاحذفها وارفعها من جديد.",
+    );
+    expect(t("media.actions.recheck")).toBe("أعد المحاولة");
   });
 });

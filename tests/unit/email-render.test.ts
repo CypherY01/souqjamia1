@@ -96,10 +96,10 @@ describe("DEC65 and owner condition 2", () => {
   it("required email says it cannot be turned off; optional email says how to stop it", () => {
     const security = renderNotificationEmail(input("account.deletion_recovered", "required"));
     expect(security.text).toContain(t("email.notification.requiredNotice"));
-    expect(security.text).not.toContain(`${origin}/account/notifications`);
+    expect(security.text).not.toContain(`${origin}/account#email`);
     const optional = renderNotificationEmail(input("x.y", "deals"));
     expect(optional.text).toContain(t("email.notification.optionalNotice"));
-    expect(optional.text).toContain(`${origin}/account/notifications`);
+    expect(optional.text).toContain(`${origin}/account#email`);
     expect(optional.text).toContain(
       `${t("email.notification.openNotifications")}: ${origin}/notifications`,
     );

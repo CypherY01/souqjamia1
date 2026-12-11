@@ -13,6 +13,7 @@ import {
   type ConversationCapabilityInput,
 } from "@souq/domain";
 import { imageCountText } from "../../apps/web/components/conversations/imageCount.ts";
+import { inboxPreview } from "../../apps/web/components/conversations/inboxPreview.ts";
 
 const listingBuyer: ConversationCapabilityInput = {
   role: "buyer",
@@ -202,5 +203,33 @@ describe("parseMessageInput (task 5.3, DEC21, DEC91 a)", () => {
 describe("DEC91 d: the inbox text of an image message without text", () => {
   it("one, two or three images", () => {
     expect([1, 2, 3].map(imageCountText)).toEqual(["صورة", "صورتان", "3 صور"]);
+  });
+});
+
+describe("item ي (task m1): an inbox card's preview", () => {
+  const none = {
+    last_seq: 3,
+    last_message_preview: null,
+    last_message_image_count: 0,
+    last_message_offer_amount: null,
+    last_message_type: null,
+  };
+  it("item ي «لا رسائل بعد» only at last_seq 0, a preview for every message type otherwise", () => {
+    expect(inboxPreview({ ...none, last_seq: 0 })).toEqual({ kind: "none" });
+    expect(
+      inboxPreview({ ...none, last_message_preview: "مرحبا", last_message_type: "text" }),
+    ).toEqual({
+      kind: "text",
+      text: "مرحبا",
+    });
+    expect(
+      inboxPreview({ ...none, last_message_image_count: 2, last_message_type: "image" }),
+    ).toEqual({ kind: "images", count: 2 });
+    expect(
+      inboxPreview({ ...none, last_message_offer_amount: 35000, last_message_type: "offer" }),
+    ).toEqual({ kind: "offer", amount: 35000 });
+    expect(inboxPreview({ ...none, last_message_type: "system" })).toEqual({ kind: "system" });
+    // A message with nothing to preview (its rows gone) still never says «لا رسائل بعد».
+    expect(inboxPreview(none)).toEqual({ kind: "message" });
   });
 });

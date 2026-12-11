@@ -238,7 +238,7 @@ describe("owner condition 2 (BR38, DEC49, DEC65) and TC55", () => {
     expect(transport.sent[0]?.subject).toBe(t("email.notification.groups.offers.subject"));
     // Optional email opens the notifications list and says how to stop it.
     expect(transport.sent[0]?.text).toContain(`${TEST_ORIGIN}/notifications`);
-    expect(transport.sent[0]?.text).toContain(`${TEST_ORIGIN}/account/notifications`);
+    expect(transport.sent[0]?.text).toContain(`${TEST_ORIGIN}/account#email`);
     expect(transport.sent[0]?.text.trimEnd().endsWith(notRegistered)).toBe(true);
   });
 

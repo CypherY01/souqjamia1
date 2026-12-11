@@ -11,6 +11,7 @@ import {
   fillLogin,
   logIn,
   newEmail,
+  PASSWORD,
   openAccountMenu,
   signUpThroughApi,
   WCAG_22_AA,
@@ -131,6 +132,44 @@ test("FR03: request, the emailed link, a new password, then the login with it", 
   await expect(page).toHaveURL(/\/$/);
   await openAccountMenu(page);
   await expect(page.locator("header").first().getByText("عضو اختبار الاستعادة")).toBeVisible();
+});
+
+test("item ط: the current password again keeps the form, then a new one succeeds", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const email = newEmail("recover-same");
+  await signUpThroughApi(playwright, baseURL, email);
+
+  await page.goto("/recover");
+  await page.getByLabel("البريد الإلكتروني").fill(email);
+  await captchaSolved(page);
+  await page.getByRole("button", { name: "إرسال الرابط" }).click();
+  await expect(
+    page.getByRole("main").getByRole("status").filter({ hasText: "تحقق من بريدك" }),
+  ).toBeVisible();
+  await page.goto(await mailedLink(email));
+  await page.getByRole("button", { name: "متابعة لتعيين كلمة المرور" }).click();
+  await expect(page).toHaveURL(/\/account\/reset$/);
+
+  // The password the account has now: the message under the field, never «انتهت مهلة الرابط».
+  const field = page.getByLabel("كلمة المرور الجديدة", { exact: true });
+  await field.fill(PASSWORD);
+  await page.getByRole("button", { name: "حفظ كلمة المرور" }).click();
+  await expect(page.getByText("اختر كلمة مرور مختلفة عن السابقة.")).toBeVisible();
+  await expect(page.getByText("انتهت مهلة الرابط")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/account\/reset$/);
+  await expect(field).toBeFocused();
+
+  // The same recovery session still sets a new password.
+  await field.fill(NEW_PASSWORD);
+  await page.getByRole("button", { name: "حفظ كلمة المرور" }).click();
+  await expect(page).toHaveURL(/\/login\?reset=1$/);
+  await fillLogin(page, email, NEW_PASSWORD);
+  await captchaSolved(page);
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("TC03: a spent or broken link offers a new one; a missing token says so", async ({ page }) => {

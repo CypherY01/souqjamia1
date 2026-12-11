@@ -334,3 +334,26 @@ test("FR31 without the app's scripts the messages show, with «رسائل أقد
   );
   expect(cursor[0]?.seq).toBe(0);
 });
+
+test("item ي the side list's card follows a sent message, not «لا رسائل بعد» (a stale server part)", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("desktop-1440");
+  const seller = await party(playwright, baseURL, "بائع القائمة");
+  const buyer = await party(playwright, baseURL, "مشتري القائمة");
+  const listing = await insertListing(seller.id, { title: `مسطرة ${uniqueWord()}` });
+  await logIn(page, buyer.email);
+  const id = await startThroughApi(page, listing);
+  await page.goto(`/messages/${id}`);
+  // DEC89: the starter's new conversation is listed with no message yet (last_seq 0).
+  const card = page.getByRole("listitem").filter({ has: page.locator('a[aria-current="page"]') });
+  await expect(card).toContainText("لا رسائل بعد");
+
+  await typeAndSend(page, "هل المسطرة متاحة؟");
+  await expect(bubble(page, "هل المسطرة متاحة؟").getByText("محفوظة")).toBeVisible();
+  // The card beside the thread shows the message without a reload.
+  await expect(card).toContainText("أنت: هل المسطرة متاحة؟");
+  await expect(card).not.toContainText("لا رسائل بعد");
+});

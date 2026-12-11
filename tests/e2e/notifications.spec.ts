@@ -1,6 +1,6 @@
-// Task 3.8 (plan/task-3.8.md): /notifications (API078, API079, API115) and
-// /account/notifications (API029) with real sessions on the local stack, at the three widths
-// with axe. FR48, FR68, BR38, DEC49, DEC65. The worker's email is tested in integration.
+// Task 3.8 (plan/task-3.8.md): /notifications (API078, API079, API115) and the email switches
+// (API029, item ح of task m1: /account#email) with real sessions on the local stack, at the three
+// widths with axe. FR48, FR68, BR38, DEC49, DEC65. The worker's email is tested in integration.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -65,7 +65,7 @@ test("/notifications: the empty state for a new member; RTL and axe", async ({
   await expect(page.getByRole("heading", { name: "لا إشعارات بعد" })).toBeVisible();
   await expect(page.getByRole("link", { name: "تفضيلات البريد" })).toHaveAttribute(
     "href",
-    "/account/notifications",
+    "/account#email",
   );
   await rtlAndAxe(page);
 });
@@ -105,7 +105,13 @@ test("/notifications: unread items, the header count, opening one and marking al
   await expect(page.locator("header").first()).not.toContainText("غير مقروءة");
 });
 
-test("/account/notifications: optional groups off, required email shown, one group saved", async ({
+test("item ح: /account/notifications answers 308 to /account#email", async ({ request }) => {
+  const response = await request.get("/account/notifications", { maxRedirects: 0 });
+  expect(response.status()).toBe(308);
+  expect(response.headers()["location"]).toBe("/account#email");
+});
+
+test("item ح: the email switches in /account are off, the required email has none, one saves", async ({
   page,
   playwright,
   baseURL,
@@ -113,33 +119,43 @@ test("/account/notifications: optional groups off, required email shown, one gro
   const email = newEmail("notify-prefs");
   await signUpThroughApi(playwright, baseURL, email);
   await logIn(page, email);
-  await page.goto("/account");
+  await page.goto("/notifications");
   await page.getByRole("link", { name: "تفضيلات البريد" }).click();
-  await expect(page).toHaveURL(/\/account\/notifications$/);
-  await expect(page.getByRole("heading", { level: 1, name: "تفضيلات البريد" })).toBeVisible();
+  await expect(page).toHaveURL(/\/account#email$/);
+  const section = page.getByRole("region", { name: "تفضيلات البريد" });
+  await expect(section).toBeVisible();
+  // No link to the old page is left on /account.
+  await expect(page.locator('a[href="/account/notifications"]')).toHaveCount(0);
 
-  // BR38: required email is a fact with a badge, not a control.
-  const required = page.getByRole("region", { name: "بريد الأمان والإدارة" });
-  await expect(required).toContainText("إلزامي");
-  await expect(required.getByRole("checkbox")).toHaveCount(0);
-  // DEC49, DEC65: the four optional groups (no meetups since DEC96), all off.
-  const groups = page.getByRole("group", { name: "مجموعات البريد الاختيارية" });
-  await expect(groups.getByRole("checkbox")).toHaveCount(4);
-  for (const box of await groups.getByRole("checkbox").all()) await expect(box).not.toBeChecked();
+  // BR38: the required email has no switch and no text; DEC49, DEC65: the four optional groups
+  // (no meetups since DEC96), all off, with no explanation under them.
+  await expect(section).not.toContainText("إلزامي");
+  const groups = section.getByRole("group", { name: "البريد الاختياري" });
+  const switches = groups.getByRole("switch");
+  await expect(switches).toHaveCount(4);
+  for (const box of await switches.all()) {
+    await expect(box).toBeEnabled();
+    await expect(box).not.toBeChecked();
+  }
   await rtlAndAxe(page);
 
-  await page.getByRole("button", { name: "حفظ التفضيلات" }).click();
-  await expect(page.locator(":focus")).toContainText("لم تغيّر شيئاً بعد.");
-
-  await groups.getByLabel("عروض الأسعار").check();
-  await page.getByRole("button", { name: "حفظ التفضيلات" }).click();
-  await expect(page.locator(":focus")).toContainText("حُفظت التفضيلات.");
+  // Turning one on saves it at once (API029), with a short status.
+  await groups.getByRole("switch", { name: "عروض الأسعار" }).check();
+  await expect(section.getByRole("status")).toHaveText("حُفظ.");
   const { me } = await meOf(page);
   expect(me?.preferences).toEqual({
     email_groups: { offers: true, deals: false, reviews: false, reports: false },
     version: 2,
   });
   await page.reload();
-  await expect(groups.getByLabel("عروض الأسعار")).toBeChecked();
-  await expect(groups.getByLabel("الصفقات")).not.toBeChecked();
+  await expect(groups.getByRole("switch", { name: "عروض الأسعار" })).toBeChecked();
+  await expect(groups.getByRole("switch", { name: "الصفقات" })).not.toBeChecked();
+
+  // And off again.
+  await groups.getByRole("switch", { name: "عروض الأسعار" }).uncheck();
+  await expect(section.getByRole("status")).toHaveText("حُفظ.");
+  expect((await meOf(page)).me?.preferences).toEqual({
+    email_groups: { offers: false, deals: false, reviews: false, reports: false },
+    version: 3,
+  });
 });
