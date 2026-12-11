@@ -68,6 +68,8 @@
     "archive": "أرشفة",
     "restore": "استرجاع",
     "restoreOf": "استرجاع الإعلان: {title}",
+    "publishLike": "انشر مثله",
+    "publishLikeOf": "انشر إعلاناً مثل: {title}",
     "cancel": "إلغاء"
   },
   "confirm": {

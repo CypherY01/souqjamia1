@@ -1,5 +1,5 @@
-// Task 4.6 (FR25 to FR27, UC08, UC09, BR37, DEC18, DEC19, DEC87, RL05): the wanted request rules
-// shared by the server and the pages. The database has the same values in
+// Task 4.6 (FR25 to FR27, UC08, UC09, BR37, DEC18, DEC19, DEC87, RL05; DEC98, DEC101): the wanted
+// request rules shared by the server and the pages. The database has the same values in
 // 20261128120000_wanted_requests.sql (the CHECKs and the app functions), and
 // tests/integration/wanted.test.ts compares them.
 import { CategoryKey, type WantedStatus } from "./enums.ts";
@@ -10,7 +10,7 @@ import {
   type ListingTextResult,
 } from "./listing.ts";
 import { MARKET_QUERY_RAW_MAX } from "./market.ts";
-import { parseAmount, type ParseAmountError } from "./money.ts";
+import { parseAmount, wholeRiyalsError, type ParseAmountError } from "./money.ts";
 import { countChars, normalizeText } from "./text.ts";
 
 /** UC08, DEC18: code points after NFC and trim. */
@@ -22,12 +22,12 @@ export const WANTED_DESCRIPTION_MAX = 1000;
 export const WANTED_BUDGET_MAX_MINOR = 5_000_000;
 /** RL05: active wanted requests per member. */
 export const WANTED_ACTIVE_MAX = 20;
-/** DEC18: the first end of a request. */
-export const WANTED_INITIAL_DAYS = 60;
+/** DEC18, DEC101: the first end of a request. */
+export const WANTED_INITIAL_DAYS = 30;
 /** DEC19: one reopening within this many days of the first closure... */
 export const WANTED_REOPEN_WINDOW_DAYS = 30;
-/** ...and never active after this day from creation (BR37). */
-export const WANTED_LIFETIME_DAYS = 90;
+/** ...and never active after this day from creation (BR37, DEC101). */
+export const WANTED_LIFETIME_DAYS = 60;
 /** DEC87: successful edits (API046) per member per hour. */
 export const WANTED_EDITS_PER_HOUR = 30;
 /** The latest requests on the home page (chapter 02, item 4). */
@@ -64,7 +64,7 @@ export type WantedBudgetResult =
 
 /**
  * DEC18, DEC50, TC37: the budget of the form. "none" is null, "free" is 0; an amount is typed in
- * riyals (Western or Arabic-Indic digits), more than zero, at most two decimals and 50,000
+ * whole riyals (Western or Arabic-Indic digits, DEC98), more than zero and at most 50,000
  * riyals, never rounded (zero is the separate "free" choice).
  */
 export function parseWantedBudget(kind: BudgetKind, amount: string): WantedBudgetResult {
@@ -83,13 +83,17 @@ export function budgetKindOf(budget: number | null): BudgetKind {
   return budget === 0 ? "free" : "amount";
 }
 
-/** The text fields of WantedInput after the structure check. */
+/** The text fields and the budget of WantedInput after the structure check. */
 export interface WantedTextValues {
   readonly title?: string;
   readonly description?: string;
+  readonly budget_minor?: number | null;
 }
 
-/** The text rules on the fields that were sent, every problem at once; empty means valid. */
+/**
+ * The text rules and DEC98's whole riyals on the fields that were sent, every problem at once;
+ * empty means valid.
+ */
 export function wantedFieldErrors(input: WantedTextValues): ListingFieldError[] {
   const errors: ListingFieldError[] = [];
   if (input.title !== undefined) {
@@ -99,6 +103,10 @@ export function wantedFieldErrors(input: WantedTextValues): ListingFieldError[] 
   if (input.description !== undefined) {
     const description = parseWantedDescription(input.description);
     if (!description.ok) errors.push({ field: "description", code: description.error });
+  }
+  if (input.budget_minor !== undefined && input.budget_minor !== null) {
+    const whole = wholeRiyalsError(input.budget_minor);
+    if (whole !== null) errors.push({ field: "budget_minor", code: whole });
   }
   return errors;
 }

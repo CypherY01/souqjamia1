@@ -2,7 +2,7 @@
 // DEC15, TC14, TC73. The site takes no payment: an accepted offer is a preliminary price
 // agreement only, it reserves nothing (FR36, BR12, DEC93 g).
 import type { OfferStatus } from "./enums.ts";
-import { parseAmount, type ParseAmountError } from "./money.ts";
+import { parseAmount, wholeRiyalsError, type ParseAmountError } from "./money.ts";
 
 /** BR09, TC73: 1 SAR. */
 export const OFFER_MIN_MINOR = 100;
@@ -21,8 +21,8 @@ export type OfferAmountResult =
   | { readonly ok: false; readonly error: OfferAmountError };
 
 /**
- * An offer typed in riyals (Arabic-Indic digits accepted, DEC50), 1 to 50,000 SAR with at most
- * two decimals, as halalas. Never rounds (TC73: 0.99 is too_small, 1 and 50,000 are accepted).
+ * An offer typed in whole riyals (Arabic-Indic digits accepted, DEC50, DEC98), 1 to 50,000 SAR,
+ * as halalas. Never rounds (TC73: 0.99 is too_small, 1 and 50,000 are accepted).
  */
 export function parseOfferAmount(input: string): OfferAmountResult {
   const parsed = parseAmount(input);
@@ -33,10 +33,12 @@ export function parseOfferAmount(input: string): OfferAmountResult {
 }
 
 /** The server's check of API057's amount_minor (an integer already): the contract's field code. */
-export function offerAmountError(amountMinor: number): "too_small" | "too_big" | null {
+export function offerAmountError(
+  amountMinor: number,
+): "too_small" | "too_big" | "too_many_decimals" | null {
   if (amountMinor < OFFER_MIN_MINOR) return "too_small";
   if (amountMinor > OFFER_MAX_MINOR) return "too_big";
-  return null;
+  return wholeRiyalsError(amountMinor);
 }
 
 /** DEC93 a: a pending offer past its end is expired, in every read (as the database does). */

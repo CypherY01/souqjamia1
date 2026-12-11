@@ -73,6 +73,8 @@
     "soldOn": "بيع في",
     "ownTitle": "هذا إعلانك",
     "ownBody": "هكذا يراه الزوار.",
-    "manage": "إدارة إعلاناتي"
+    "manage": "إدارة إعلاناتي",
+    "publishLike": "انشر مثله",
+    "noImagesLabel": "إعلان بلا صور، فئة {category}"
   }
 }

@@ -46,6 +46,14 @@ export function restorableUntil(
   return new Date(Date.parse(listing.archived_at) + LISTING_RESTORE_DAYS * DAY_MS).toISOString();
 }
 
+/**
+ * DEC100: «انشر مثله» copies a sold or archived listing that moderation has not hidden into the
+ * wizard, as a new listing. The /sell page applies the same rule to the owner's read.
+ */
+export function canPublishLike(listing: ListingLifecycle): boolean {
+  return (listing.status === "sold" || listing.status === "archived") && !listing.moderation_hidden;
+}
+
 /** FR23: an edit needs an active listing that moderation has not hidden. */
 export function canEditListing(listing: ListingLifecycle): boolean {
   return listing.status === "active" && !listing.moderation_hidden;

@@ -1,7 +1,7 @@
 // Task 4.2 (FR16 to FR22, BR04 to BR08, DEC04 to DEC08, DEC28, RL05): the listing rules shared by
 // the server and the wizard. The database has the same values in 20261124090000_listings.sql (the
 // CHECKs and app.publish_listing), and tests/integration/listings-publish.test.ts compares them.
-import { parseAmount, type ParseAmountResult } from "./money.ts";
+import { parseAmount, wholeRiyalsError, type ParseAmountResult } from "./money.ts";
 import { countChars, normalizeText } from "./text.ts";
 
 /** DEC04, BR05: code points after NFC and trim. */
@@ -9,8 +9,8 @@ export const LISTING_TITLE_MIN = 5;
 export const LISTING_TITLE_MAX = 100;
 export const LISTING_DESCRIPTION_MIN = 10;
 export const LISTING_DESCRIPTION_MAX = 2000;
-/** DEC08, BR06: images per listing. */
-export const LISTING_IMAGES_MIN = 1;
+/** DEC08, BR06, DEC97: images per listing (a listing without images shows its category icon). */
+export const LISTING_IMAGES_MIN = 0;
 export const LISTING_IMAGES_MAX = 10;
 /** DEC05, BR07: 0 to 50,000 riyals, stored as halalas. */
 export const LISTING_PRICE_MAX_MINOR = 5_000_000;
@@ -88,8 +88,8 @@ export function listingTextLength(input: string): number {
 }
 
 /**
- * DEC05, DEC50, TC08: a price typed in riyals (Western or Arabic-Indic digits), at most two
- * decimals and 50,000 riyals, never rounded. Zero is a free item (BR08).
+ * DEC05, DEC50, DEC98, TC08: a price typed in whole riyals (Western or Arabic-Indic digits), at
+ * most 50,000 riyals, never rounded. Zero is a free item (BR08).
  */
 export function parseListingPrice(input: string): ParseAmountResult {
   const parsed = parseAmount(input);
@@ -123,6 +123,8 @@ export function listingFieldErrors(input: ListingInputValues): ListingFieldError
   if (!title.ok) errors.push({ field: "title", code: title.error });
   const description = parseListingDescription(input.description);
   if (!description.ok) errors.push({ field: "description", code: description.error });
+  const whole = wholeRiyalsError(input.price_minor);
+  if (whole !== null) errors.push({ field: "price_minor", code: whole });
   if (input.price_minor === 0 && input.is_negotiable) {
     errors.push({ field: "is_negotiable", code: "not_allowed" });
   }
