@@ -1,6 +1,8 @@
 // Task 4.2 (FR16 to FR22, section 6.3): the wizard's rules per step and its payload, without React,
 // so the unit tests run them. The same functions as the server (@souq/domain); the server stays
-// the authority and checks everything again.
+// the authority and checks everything again. Task m1: images are optional (DEC97), amounts are
+// whole riyals (DEC98), «مجاني» is a choice of the price step (item د), and «انشر مثله» starts
+// from a sold or archived listing's fields (DEC100).
 import {
   LISTING_DESCRIPTION_MAX,
   LISTING_DESCRIPTION_MIN,
@@ -51,6 +53,7 @@ export const EMPTY_FIELDS: SellDraftFields = {
   categoryId: "",
   condition: "",
   priceText: "",
+  free: false,
   negotiable: false,
 };
 
@@ -118,9 +121,8 @@ export function fieldErrorText(field: SellField, code: string): string {
   return t(`sell.fieldErrors.${field}.${key}` as MessageKey, values(field));
 }
 
-/** Step 1: one to ten images, all ready (BR06). */
+/** Step 1: none to ten images (BR06, DEC97), all ready. */
 export function imagesErrors(images: readonly ImageSummary[]): SellErrors {
-  if (images.length === 0) return { media_ids: fieldErrorText("media_ids", "too_small") };
   if (images.length > LISTING_IMAGES_MAX) {
     return { media_ids: fieldErrorText("media_ids", "too_big") };
   }
@@ -146,8 +148,12 @@ export function detailsErrors(fields: SellDraftFields, catalog: SellCatalog): Se
   return errors;
 }
 
-/** Step 3: a price from 0 to 50,000 riyals with two decimals at most, never rounded (FR19). */
+/**
+ * Step 3: «مجاني», or a price from 0 to 50,000 whole riyals, never rounded (FR19, DEC98). A free
+ * item is not negotiable (BR08).
+ */
 export function priceErrors(fields: SellDraftFields): SellErrors {
+  if (fields.free) return {};
   const price = parseListingPrice(fields.priceText);
   if (!price.ok)
     return { price_minor: t(`sell.fieldErrors.price_minor.${price.error}`, values("price_minor")) };
@@ -157,20 +163,46 @@ export function priceErrors(fields: SellDraftFields): SellErrors {
   return {};
 }
 
-/** The halalas of the typed price, or null while it is not valid. */
+/** The halalas of the price (0 for «مجاني»), or null while the typed one is not valid. */
 export function priceOf(fields: SellDraftFields): number | null {
+  if (fields.free) return 0;
   const price = parseListingPrice(fields.priceText);
   return price.ok ? price.halalas : null;
 }
 
 /**
- * Task 4.4: a stored price as the riyals the member typed (Western digits, two decimals only when
- * there are halalas), so the edit page starts from it and parseListingPrice reads it back exactly.
+ * Task 4.4: a stored price as the riyals the member typed (Western digits), so the edit page starts
+ * from it and parseListingPrice reads it back exactly. Every stored price is whole riyals (DEC98);
+ * any other would show its halalas, and parseListingPrice would refuse it rather than round it.
  */
 export function priceTextOf(halalas: number): string {
   const riyals = Math.trunc(halalas / 100);
   const rest = halalas % 100;
   return rest === 0 ? String(riyals) : `${String(riyals)}.${String(rest).padStart(2, "0")}`;
+}
+
+/** The listing fields «انشر مثله» copies (DEC100): no images, no state, no id. */
+export interface ListingCopySource {
+  title: string;
+  description: string;
+  category: { id: string };
+  condition: string;
+  price_minor: number;
+  is_negotiable: boolean;
+}
+
+/** DEC100: the wizard's fields for a new listing like `source` (a price of 0 is «مجاني»). */
+export function fieldsFromListing(source: ListingCopySource): SellDraftFields {
+  const free = source.price_minor === 0;
+  return {
+    title: source.title,
+    description: source.description,
+    categoryId: source.category.id,
+    condition: source.condition,
+    priceText: free ? "" : priceTextOf(source.price_minor),
+    free,
+    negotiable: !free && source.is_negotiable,
+  };
 }
 
 export function stepErrors(
@@ -209,16 +241,18 @@ export function buildPayload(
 ): ListingPayload | null {
   const title = parseListingTitle(fields.title);
   const description = parseListingDescription(fields.description);
-  const price = parseListingPrice(fields.priceText);
+  const halalas = priceOf(fields);
   const ids = images.map((image) => image.uploadId);
-  if (!title.ok || !description.ok || !price.ok || ids.some((id) => id === null)) return null;
+  if (!title.ok || !description.ok || halalas === null || ids.some((id) => id === null)) {
+    return null;
+  }
   return {
     title: title.value,
     description: description.value,
     category_id: fields.categoryId,
     condition: fields.condition,
-    price_minor: price.halalas,
-    is_negotiable: price.halalas > 0 && fields.negotiable,
+    price_minor: halalas,
+    is_negotiable: halalas > 0 && fields.negotiable,
     media_ids: ids.filter((id): id is string => id !== null),
   };
 }

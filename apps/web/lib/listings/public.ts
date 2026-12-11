@@ -4,12 +4,14 @@
 // named columns). Framework-free, so integration tests run it as is.
 //  - Images: a URL only when the public copies exist (public_ready); otherwise primary_image is
 //    null and the page shows «الصور قيد التجهيز» (owner note on task 4.2). No link to a missing
-//    public file, so no broken image and no 404 from Storage.
+//    public file, so no broken image and no 404 from Storage. DEC97: has_images is false for a
+//    listing published without images, which shows its category's icon instead.
 //  - The cursor (NFR14, TC29) is signed and bound to the filters and the order: its keys are the
 //    last card's match tier, its sort value (created_at as text, to the microsecond, or the
 //    price) and its id.
 //  - Task 4.5: is_favorite on every card and on the listing for a member (app.favorite_flags in
-//    the same transaction); a guest's answer has no such field.
+//    the same transaction); a guest's answer has no such field, nor the member's own listing
+//    (DEC102).
 //  - The seller's avatar (task 4.7, DEC88): its public URLs when its copies exist, else null (the
 //    initial fallback). Student badge false (7.6), rating count 0 (6.2): «بائع جديد».
 import {
@@ -21,7 +23,7 @@ import {
 } from "@souq/domain";
 import type { CatalogRef } from "../catalog.ts";
 import type { AppDb, Tx } from "../db/app-client.ts";
-import { favoriteIds } from "../favorites/flags.ts";
+import { favoriteFieldOf, favoriteFlags } from "../favorites/flags.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { publicImageSet, type ImageSet } from "../media/public.ts";
@@ -36,6 +38,8 @@ export interface ListingCard {
   condition: enums.Condition;
   category: CatalogRef;
   primary_image: ImageSet | null;
+  /** DEC97: false for a listing published without images (its category's icon is shown). */
+  has_images: boolean;
   status: enums.ListingStatus;
   seller_student_badge: boolean;
   created_at: string;
@@ -190,6 +194,7 @@ export function cardOf(row: CardColumns, supabaseUrl: string): ListingCard {
       row.primary_public_ready && row.primary_media_id !== null
         ? publicImageSet(supabaseUrl, row.primary_media_id)
         : null,
+    has_images: row.primary_media_id !== null,
     status: row.status,
     seller_student_badge: row.seller_student_badge,
     created_at: row.created_at.toISOString(),
@@ -255,13 +260,15 @@ export async function searchListings(
     const ids = result.rows.slice(0, limit).map((row) => row.listing_id);
     return {
       rows: result.rows,
-      saved: ctx.claims === null ? null : await favoriteIds(tx, ids),
+      saved: ctx.claims === null ? null : await favoriteFlags(tx, ids),
     };
   });
   const page = rows.slice(0, limit);
   const cards = page.map((row): ListingCard => {
-    const card = cardOf(row, ctx.supabaseUrl);
-    if (saved !== null) card.is_favorite = saved.has(row.listing_id);
+    const card: ListingCard = {
+      ...cardOf(row, ctx.supabaseUrl),
+      ...favoriteFieldOf(saved, row.listing_id),
+    };
     if (filters.q !== null) card.match = matchKindOf(row.match_tier);
     return card;
   });
@@ -325,7 +332,7 @@ export async function readPublicListing(
     return {
       row,
       images: await readImages(tx, id),
-      saved: ctx.claims === null ? null : (await favoriteIds(tx, [id])).has(id),
+      saved: ctx.claims === null ? null : await favoriteFlags(tx, [id]),
       // DEC95 c (task 5.7): a block with the seller and no conversation of the reader's here.
       blocked: ctx.claims === null ? false : await contactBlocked(tx, { listingId: id }),
     };
@@ -345,10 +352,11 @@ export async function readPublicListing(
     ...refsOf(row),
     primary_image:
       primary?.public_ready === true ? publicImageSet(ctx.supabaseUrl, primary.media_id) : null,
+    has_images: images.length > 0,
     status: row.status,
     seller_student_badge: row.seller_student_badge,
     created_at: row.created_at.toISOString(),
-    ...(saved === null ? {} : { is_favorite: saved }),
+    ...favoriteFieldOf(saved, id),
     description: row.description,
     images: ready,
     seller: {

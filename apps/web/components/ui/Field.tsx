@@ -3,6 +3,7 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { countChars } from "@souq/domain";
 import { t } from "@souq/i18n";
+import { AmountInput } from "./AmountInput";
 import { Icon } from "./Icon";
 import { cx } from "../../lib/cx";
 import styles from "./Field.module.css";
@@ -123,7 +124,8 @@ export function TextField({
 
 /**
  * An amount in riyals. Accepts Western and Arabic-Indic digits (DEC50); the server converts them
- * with parseAmount from @souq/domain and rejects more than two decimals instead of rounding.
+ * with parseAmount from @souq/domain. DEC98: whole riyals, digits only: AmountInput blocks any other
+ * typed or pasted character, and the server refuses a fraction (never rounded).
  */
 export function AmountField({
   id,
@@ -135,11 +137,11 @@ export function AmountField({
 }: Omit<TextFieldProps, "type">) {
   return (
     <FieldFrame id={id} label={label} hint={hint} error={error} optional={optional}>
-      <input
+      <AmountInput
         {...rest}
         id={id}
         type="text"
-        inputMode="decimal"
+        inputMode="numeric"
         autoComplete="off"
         dir="ltr"
         className={cx(styles.control, styles.amount)}

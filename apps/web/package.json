@@ -16,6 +16,7 @@
     "@supabase/realtime-js": "catalog:",
     "@supabase/ssr": "catalog:",
     "@supabase/supabase-js": "catalog:",
+    "lucide-react": "catalog:",
     "next": "catalog:",
     "pg": "catalog:",
     "react": "catalog:",

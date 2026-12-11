@@ -8,9 +8,17 @@
 //  - A done action takes the listing out of the tab and says where it went. A refusal stays
 //    under its listing: STATE_CONFLICT with a refresh link, DEADLINE_PASSED, LIMIT_REACHED,
 //    FORBIDDEN, NOT_FOUND.
+//  - DEC100: «انشر مثله» on a sold or archived listing not hidden by moderation opens /sell
+//    prefilled with a copy (a new listing, no images); the listing itself does not change.
+//  - DEC97: a listing without images shows its category's icon.
 //  - «أظهر المزيد» is a link to the next page (works without JavaScript); with React it fetches
 //    API033 and adds the cards, keeping them on a failure.
-import { allowedListingActions, canEditListing, type ListingAction } from "@souq/domain";
+import {
+  allowedListingActions,
+  canEditListing,
+  canPublishLike,
+  type ListingAction,
+} from "@souq/domain";
 import { formatDate, t } from "@souq/i18n";
 import { useEffect, useRef, useState, type MouseEvent, type SubmitEvent } from "react";
 import { api, type ApiFailure } from "../../lib/client/api";
@@ -25,6 +33,7 @@ import { Dialog } from "../ui/Dialog";
 import { DateText, Price } from "../ui/Display";
 import { SubmitButton } from "../ui/SubmitButton";
 import { ImagesPending } from "./ImagesPending";
+import { NoImage } from "./NoImage";
 import styles from "./my-listings.module.css";
 
 interface MyListingsProps {
@@ -109,13 +118,18 @@ function Item({ item, now, busy, failure, onAction, index }: ItemProps) {
   const time = when(item);
   const image = item.primary_image;
   const publicPage = !item.moderation_hidden && item.status !== "archived";
+  const publishLike = canPublishLike(item);
   const title = item.title;
   return (
     <li className={styles.item} data-index={index} tabIndex={-1}>
       <article className={styles.card}>
         <div className={styles.media}>
           {image === null ? (
-            <ImagesPending compact />
+            item.has_images ? (
+              <ImagesPending compact />
+            ) : (
+              <NoImage category={item.category} compact />
+            )
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -169,6 +183,15 @@ function Item({ item, now, busy, failure, onAction, index }: ItemProps) {
                 aria-label={t("myListings.actions.editOf", { title })}
               >
                 {t("myListings.actions.edit")}
+              </LinkButton>
+            )}
+            {publishLike && (
+              <LinkButton
+                href={routes.sellLike(item.id)}
+                variant="secondary"
+                aria-label={t("myListings.actions.publishLikeOf", { title })}
+              >
+                {t("myListings.actions.publishLike")}
               </LinkButton>
             )}
             {actions.includes("mark_sold") && (

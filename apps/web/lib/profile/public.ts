@@ -13,7 +13,7 @@
 import type { enums } from "@souq/domain";
 import type { CatalogRef } from "../catalog.ts";
 import type { Tx } from "../db/app-client.ts";
-import { favoriteIds } from "../favorites/flags.ts";
+import { favoriteFieldOf, favoriteFlags } from "../favorites/flags.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import {
@@ -153,15 +153,14 @@ async function listingPage(
   const saved =
     ctx.claims === null
       ? null
-      : await favoriteIds(
+      : await favoriteFlags(
           tx,
           page.map((row) => row.listing_id),
         );
-  const cards = page.map((row) => {
-    const card = cardOf(row, ctx.supabaseUrl);
-    if (saved !== null) card.is_favorite = saved.has(row.listing_id);
-    return card;
-  });
+  const cards = page.map((row) => ({
+    ...cardOf(row, ctx.supabaseUrl),
+    ...favoriteFieldOf(saved, row.listing_id),
+  }));
   const last = page.at(-1);
   return {
     cards,

@@ -99,7 +99,9 @@ export function EditListingForm({
     description: listing.description,
     categoryId: listing.categoryId,
     condition: listing.condition,
-    priceText: priceTextOf(listing.priceMinor),
+    // Item د (task m1): a price of 0 is the «مجاني» choice.
+    priceText: listing.priceMinor === 0 ? "" : priceTextOf(listing.priceMinor),
+    free: listing.priceMinor === 0,
     negotiable: listing.negotiable,
   }));
   const [version, setVersion] = useState(listing.version);

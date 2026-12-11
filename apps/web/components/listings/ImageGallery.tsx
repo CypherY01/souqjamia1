@@ -1,14 +1,25 @@
 // A listing's images (task 4.3, FR13, UC04): a strip that scrolls sideways and snaps to each
 // picture, and thumbnails that are links to them (#image-n). Image selection without JavaScript.
 // Only images whose public copies exist come here; none yet is «الصور قيد التجهيز» (owner note on
-// task 4.2).
+// task 4.2), and a listing published without images shows its category's icon (DEC97).
 import { formatNumber, t } from "@souq/i18n";
 import { stripBidiControls } from "@souq/domain";
+import type { CatalogRef } from "../../lib/catalog";
 import type { ImageSet } from "../../lib/media/public";
 import { ImagesPending } from "./ImagesPending";
+import { NoImage } from "./NoImage";
 import styles from "./listings.module.css";
 
-export function ImageGallery({ images, title }: { images: ImageSet[]; title: string }) {
+interface ImageGalleryProps {
+  images: ImageSet[];
+  title: string;
+  /** DEC97: false for a listing published without images. */
+  hasImages: boolean;
+  category: CatalogRef;
+}
+
+export function ImageGallery({ images, title, hasImages, category }: ImageGalleryProps) {
+  if (!hasImages) return <NoImage category={category} />;
   if (images.length === 0) return <ImagesPending />;
   const total = formatNumber(images.length);
   const name = stripBidiControls(title);

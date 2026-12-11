@@ -12,6 +12,7 @@
 //  - No Idempotency-Key: expected_version keeps the same request from applying twice.
 // Framework-free, so integration tests run it as is.
 import {
+  canPublishLike,
   enums,
   LISTING_ACTIONS,
   LISTING_IMAGES_MAX,
@@ -19,6 +20,7 @@ import {
   LISTING_PRICE_MAX_MINOR,
   parseListingDescription,
   parseListingTitle,
+  wholeRiyalsError,
 } from "@souq/domain";
 import { z } from "zod";
 import { requireMember, type GuardContext } from "../auth/guards.ts";
@@ -61,6 +63,9 @@ export function listingPatchErrors(input: ListingPatchBody): FieldError[] {
     const description = parseListingDescription(input.description);
     if (!description.ok) errors.push({ field: "description", code: description.error });
   }
+  // DEC98: whole riyals.
+  const whole = input.price_minor === undefined ? null : wholeRiyalsError(input.price_minor);
+  if (whole !== null) errors.push({ field: "price_minor", code: whole });
   if (input.price_minor === 0 && input.is_negotiable === true) {
     errors.push({ field: "is_negotiable", code: "not_allowed" });
   }
@@ -140,6 +145,20 @@ export async function readMyListings(
   return ctx.db.withActor(identity.claims, ctx.traceId, (tx) =>
     listOwnerListings(tx, ctx.appSecret, ctx.supabaseUrl, request),
   );
+}
+
+/**
+ * DEC100: the source of «انشر مثله»: the member's own sold or archived listing that moderation has
+ * not hidden (canPublishLike), read with the owner's read (app.owner_listing). Anything else
+ * (another member's, unknown, active or hidden) is null, the same for every reason, so the wizard
+ * starts empty and tells nothing. No write: the copy is published by API034 as any listing.
+ */
+export async function readListingCopySource(
+  ctx: ManageContext,
+  id: string,
+): Promise<OwnerListing | null> {
+  const listing = await readListingForOwner(ctx, id);
+  return listing !== null && canPublishLike(listing) ? listing : null;
 }
 
 /** The member's own listing for the edit page, or null (another member's or unknown). */

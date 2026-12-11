@@ -1,13 +1,16 @@
 "use client";
 
 // Task 4.2: the publication wizard (/sell). FR16 to FR22, FR60, BR04 to BR08, DEC07, DEC96,
-// section 6.3, TC07, TC08, TC09, TC33, TC82.
-//  - Four steps in order: images, details, price, review (DEC96 removed the meeting place). "Next" checks the step
-//    with the server's rules (@souq/domain); "Back" keeps everything. The step is in the URL
-//    (?step=), so the browser's back button goes to the previous step.
+// section 6.3, TC07, TC08, TC09, TC33, TC82; task m1: DEC97, DEC98, DEC99, DEC100, item د.
+//  - Four steps in order: images (optional, DEC97), details, price, review (DEC96 removed the
+//    meeting place). "Next" checks the step with the server's rules (@souq/domain); "Back" keeps
+//    everything. The step is in the URL (?step=), so the browser's back button goes to the
+//    previous step.
 //  - The tab's draft (lib/client/sell-draft.ts): text, choices and upload ids, saved on every
-//    change unless the member marked the tab as a shared device. Restored images are asked again
-//    (API039); expired ones are picked again, and the text stays (TC33).
+//    change and restored silently (DEC99). Restored images are asked again (API039); expired ones
+//    are picked again, and the text stays (TC33).
+//  - DEC100: «انشر مثله» (/sell?from=<id>) starts at step 1 with the fields of the member's sold
+//    or archived listing, read on the server (`prefill`), instead of the tab's draft; no images.
 //  - Publication (API034) with one Idempotency-Key per draft until it succeeds (FR22, TC09): a
 //    retry after a lost answer returns the same listing. A field error goes back to its step
 //    (section 6.3); MEDIA_INVALID and MEDIA_NOT_READY mark the image.
@@ -22,8 +25,6 @@ import {
   removeDraft,
   SELL_DRAFT_VERSION,
   saveDraft,
-  setSharedDevice,
-  sharedDevice,
   type DraftStore,
   type SellDraftFields,
   type SellDraftPublish,
@@ -34,7 +35,6 @@ import { FailureAlert } from "../auth/messages";
 import { SafeText } from "../text/SafeText";
 import { Alert } from "../ui/Alert";
 import { Button, LinkButton } from "../ui/Button";
-import { Checkbox } from "../ui/Field";
 import { Price } from "../ui/Display";
 import { Stepper } from "../ui/Stepper";
 import { SubmitButton } from "../ui/SubmitButton";
@@ -59,6 +59,8 @@ interface SellWizardProps {
   /** The session's member: the draft belongs to them only (TC82). */
   owner: string;
   catalog: SellCatalog;
+  /** DEC100: the fields of the listing «انشر مثله» copies, or null for the tab's draft. */
+  prefill: SellDraftFields | null;
 }
 
 interface Published {
@@ -66,15 +68,17 @@ interface Published {
   id: string;
   title: string;
   priceMinor: number;
+  hasImages: boolean;
 }
 
 interface ListingData {
   id: string;
   title: string;
   price_minor: number;
+  has_images: boolean;
 }
 
-type Notice = "restored" | "interrupted" | null;
+type Notice = "interrupted" | null;
 
 const HEADING_ID = "sell-step-heading";
 
@@ -100,7 +104,7 @@ function outcomeUnknown(failure: ApiFailure): boolean {
  * The wizard needs the tab's storage, which only the browser has. Until React hydrates, a form
  * whose button waits («جارٍ التحميل», task 4.0); then the wizard with the restored draft.
  */
-export function SellWizard({ owner, catalog }: SellWizardProps) {
+export function SellWizard({ owner, catalog, prefill }: SellWizardProps) {
   const hydrated = useHydrated();
   if (!hydrated) {
     return (
@@ -116,12 +120,11 @@ export function SellWizard({ owner, catalog }: SellWizardProps) {
       </form>
     );
   }
-  return <Wizard owner={owner} catalog={catalog} />;
+  return <Wizard owner={owner} catalog={catalog} prefill={prefill} />;
 }
 
 interface Start {
   store: DraftStore | null;
-  shared: boolean;
   fields: SellDraftFields;
   step: SellStep;
   images: RestoredImage[];
@@ -129,15 +132,19 @@ interface Start {
   notice: Notice;
 }
 
-/** FR60: the draft of this tab, read once when the wizard mounts (in the browser only). */
-function startOf(owner: string): Start {
+/**
+ * FR60, DEC99: the draft of this tab, read once when the wizard mounts (in the browser only), or
+ * DEC100's copy, which replaces it.
+ */
+function startOf(owner: string, prefill: SellDraftFields | null): Start {
   const store = browserStore();
-  const shared = sharedDevice(store);
-  const draft = shared ? null : loadDraft(store, owner);
+  if (prefill !== null) {
+    return { store, fields: prefill, step: 1, images: [], publish: null, notice: null };
+  }
+  const draft = loadDraft(store, owner);
   if (draft === null) {
     return {
       store,
-      shared,
       fields: EMPTY_FIELDS,
       step: 1,
       images: [],
@@ -150,17 +157,16 @@ function startOf(owner: string): Start {
   );
   return {
     store,
-    shared,
     fields: draft.fields,
     step: draft.step,
     images,
     publish: draft.publish,
-    notice: images.length < draft.images.length ? "interrupted" : "restored",
+    notice: images.length < draft.images.length ? "interrupted" : null,
   };
 }
 
-function Wizard({ owner, catalog }: SellWizardProps) {
-  const [start] = useState(() => startOf(owner));
+function Wizard({ owner, catalog, prefill }: SellWizardProps) {
+  const [start] = useState(() => startOf(owner, prefill));
   const images = useListingImages(start.images);
   const [step, setStep] = useState<SellStep>(start.step);
   const [fields, setFields] = useState<SellDraftFields>(start.fields);
@@ -172,7 +178,6 @@ function Wizard({ owner, catalog }: SellWizardProps) {
     listing: Published | null;
     earlier: boolean;
   } | null>(null);
-  const [shared, setShared] = useState(start.shared);
   const [notice, setNotice] = useState<Notice>(start.notice);
   const store = start.store;
   const storageMissing = store === null;
@@ -180,14 +185,15 @@ function Wizard({ owner, catalog }: SellWizardProps) {
   const focusTarget = useRef<string | null>(null);
   const refreshPreviews = images.refreshPreviews;
 
-  // The URL says the restored step, so the browser's back button starts from it.
+  // The URL says the restored step, so the browser's back button starts from it (and a copy's
+  // ?from= goes, so a reload restores the draft instead of copying again, DEC100).
   useEffect(() => {
     window.history.replaceState(null, "", urlOf(start.step));
   }, [start.step]);
 
-  // FR60: saved on every change, unless this tab is a shared device (item 3).
+  // FR60, DEC99: saved on every change.
   useEffect(() => {
-    if (shared || published !== null) return;
+    if (published !== null) return;
     saveDraft(store, {
       v: SELL_DRAFT_VERSION,
       owner,
@@ -199,7 +205,7 @@ function Wizard({ owner, catalog }: SellWizardProps) {
       })),
       publish,
     });
-  }, [store, shared, published, owner, step, fields, images.items, publish]);
+  }, [store, published, owner, step, fields, images.items, publish]);
 
   // The browser's back and forward buttons move between the steps.
   useEffect(() => {
@@ -290,7 +296,12 @@ function Wizard({ owner, catalog }: SellWizardProps) {
       removeDraft(store);
       setPublished({
         listing: result.ok
-          ? { id: result.data.id, title: result.data.title, priceMinor: result.data.price_minor }
+          ? {
+              id: result.data.id,
+              title: result.data.title,
+              priceMinor: result.data.price_minor,
+              hasImages: result.data.has_images,
+            }
           : null,
         earlier,
       });
@@ -374,7 +385,13 @@ function Wizard({ owner, catalog }: SellWizardProps) {
               </p>
             </>
           )}
-          <p>{published.earlier ? t("sell.result.earlier") : t("sell.result.body")}</p>
+          <p>
+            {published.earlier
+              ? t("sell.result.earlier")
+              : published.listing?.hasImages === false
+                ? t("sell.result.bodyNoImages")
+                : t("sell.result.body")}
+          </p>
         </Alert>
         <div className={styles.nav}>
           {published.listing !== null && (
@@ -425,24 +442,14 @@ function Wizard({ owner, catalog }: SellWizardProps) {
         onSubmit(event);
       }}
     >
-      <div className={styles.draft}>
-        <Checkbox
-          id="sell-shared"
-          label={t("sell.draft.shared")}
-          checked={shared}
-          extra={t("sell.draft.sharedHint")}
-          onChange={(event) => {
-            const next = event.target.checked;
-            setShared(next);
-            setSharedDevice(store, next);
-          }}
-        />
-        {storageMissing && <Alert variant="info" title={t("sell.draft.unavailable")} />}
-        {notice === "restored" && <Alert variant="info" title={t("sell.draft.restored")} />}
-        {notice === "interrupted" && (
-          <Alert variant="warning" title={t("sell.images.interrupted")} />
-        )}
-      </div>
+      {(storageMissing || notice !== null) && (
+        <div className={styles.draft}>
+          {storageMissing && <Alert variant="info" title={t("sell.draft.unavailable")} />}
+          {notice === "interrupted" && (
+            <Alert variant="warning" title={t("sell.images.interrupted")} />
+          )}
+        </div>
+      )}
       <Stepper
         label={t("sell.stepper.label")}
         steps={SELL_STEPS.map((item) => stepTitle(item))}

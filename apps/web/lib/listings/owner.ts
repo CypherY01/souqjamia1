@@ -27,6 +27,8 @@ export interface OwnerListing {
   condition: enums.Condition;
   category: CatalogRef;
   primary_image: ImageSet | null;
+  /** DEC97: false for a listing without images. */
+  has_images: boolean;
   status: enums.ListingStatus;
   seller_student_badge: boolean;
   created_at: string;
@@ -101,6 +103,7 @@ function toOwnerListing(row: ListingRow, images: OwnerImage[]): OwnerListing {
       label_en: row.category_label_en,
     },
     primary_image: images[0]?.image ?? null,
+    has_images: images.length > 0,
     status: row.status,
     seller_student_badge: false,
     created_at: row.created_at.toISOString(),

@@ -6,7 +6,9 @@
 // Task 5.1: «تواصل» (ContactButton) from API032's capabilities: the conversation (API051), the
 // guest's sign-in, or the reason it is unavailable.
 // Task 4.4: the seller's note links to «إعلاناتي».
-// Task 4.5: the favorite control next to the price (the seller may save their own, DEC86).
+// Task 4.5: the favorite control next to the price; none on the seller's own listing (DEC102).
+// DEC97: a listing without images shows its category's icon. DEC100: «انشر مثله» for the seller
+// of a sold listing (an archived one has no public page).
 // Task 4.7: the seller's avatar, and the name links to the public profile (MemberSummary).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -42,12 +44,18 @@ export default async function ListingPage({ params }: Props) {
   if (listing === null) notFound();
   const newTab = t("ui.newTab");
   const { seller } = listing;
+  const own = listing.capabilities.disabled_reason === "own_content";
 
   return (
     <article className={styles.page}>
       <div className={styles.top}>
         <div className={styles.gallery}>
-          <ImageGallery images={listing.images} title={listing.title} />
+          <ImageGallery
+            images={listing.images}
+            title={listing.title}
+            hasImages={listing.has_images}
+            category={listing.category}
+          />
         </div>
         <div className={styles.summary}>
           <h1 className={styles.title}>
@@ -58,14 +66,16 @@ export default async function ListingPage({ params }: Props) {
             <Price halalas={listing.price_minor} />
             {listing.is_negotiable && <NegotiableBadge />}
           </p>
-          <FavoriteButton
-            listingId={listing.id}
-            title={listing.title}
-            saved={listing.is_favorite === true}
-            mode={await pageFavoriteMode()}
-            returnTo={routes.listing(listing.id)}
-            size="page"
-          />
+          {!own && (
+            <FavoriteButton
+              listingId={listing.id}
+              title={listing.title}
+              saved={listing.is_favorite === true}
+              mode={await pageFavoriteMode()}
+              returnTo={routes.listing(listing.id)}
+              size="page"
+            />
+          )}
           {listing.status === "sold" && (
             <Alert variant="info" title={t("market.listing.soldTitle")}>
               {listing.sold_at !== null && (
@@ -84,13 +94,18 @@ export default async function ListingPage({ params }: Props) {
             disabledReason={listing.capabilities.disabled_reason}
             returnTo={routes.listing(listing.id)}
           />
-          {listing.capabilities.disabled_reason === "own_content" && (
+          {own && (
             <Alert variant="info" title={t("market.listing.ownTitle")}>
               <p>{t("market.listing.ownBody")}</p>
-              <p>
+              <p className={styles.ownActions}>
                 <LinkButton href={routes.account.listings} variant="secondary">
                   {t("market.listing.manage")}
                 </LinkButton>
+                {listing.status === "sold" && (
+                  <LinkButton href={routes.sellLike(listing.id)} variant="secondary">
+                    {t("market.listing.publishLike")}
+                  </LinkButton>
+                )}
               </p>
             </Alert>
           )}

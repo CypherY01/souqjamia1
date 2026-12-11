@@ -1,7 +1,9 @@
 "use client";
 
-// Task 4.2, steps 2 to 4 of the wizard (FR18 to FR21, BR04, BR05, BR08; DEC96: no place step). Controlled
-// fields: the wizard keeps the values, so going back keeps them and the tab's draft saves them.
+// Task 4.2, steps 2 to 4 of the wizard (FR18 to FR21, BR04, BR05, BR08; DEC96: no place step).
+// Controlled fields: the wizard keeps the values, so going back keeps them and the tab's draft
+// saves them. Item د (task m1): «مجاني» sets the price to 0 and disables the amount and «قابل
+// للتفاوض»; unchecking it gives them back as they were. DEC98: whole riyals.
 import {
   LISTING_DESCRIPTION_MAX,
   LISTING_TITLE_MAX,
@@ -14,7 +16,6 @@ import {
 import { formatNumber, t, type MessageKey } from "@souq/i18n";
 import type { SellDraftFields } from "../../lib/client/sell-draft";
 import { SafeText } from "../text/SafeText";
-import { Alert } from "../ui/Alert";
 import { ChoiceCards } from "../ui/ChoiceCards";
 import { Price } from "../ui/Display";
 import { AmountField, Checkbox, Select, TextField } from "../ui/Field";
@@ -97,31 +98,36 @@ export function DetailsStep({
 }
 
 export function PriceStep({ fields, errors, onChange }: StepProps) {
-  const halalas = priceOf(fields);
-  const free = halalas === 0;
+  // BR08: a free item (the choice, or a typed 0) cannot be negotiable.
+  const free = priceOf(fields) === 0;
   return (
     <>
+      <Checkbox
+        id="sell-free"
+        label={t("sell.price.free")}
+        checked={fields.free}
+        onChange={(event) => {
+          onChange({ free: event.target.checked });
+        }}
+      />
       <AmountField
         id="sell-price"
         label={t("sell.price.label")}
-        hint={t("sell.price.hint")}
-        error={errors.price_minor}
-        value={fields.priceText}
+        error={fields.free ? undefined : errors.price_minor}
+        value={fields.free ? "0" : fields.priceText}
+        disabled={fields.free}
         onChange={(event) => {
           const priceText = event.target.value;
           const next = priceOf({ ...fields, priceText });
-          // BR08: a free item cannot be negotiable.
           onChange(next === 0 ? { priceText, negotiable: false } : { priceText });
         }}
       />
-      {free && <Alert variant="info" title={t("sell.price.free")} />}
       <Checkbox
         id="sell-negotiable"
         label={t("sell.price.negotiable")}
         checked={fields.negotiable && !free}
         disabled={free}
         error={errors.is_negotiable}
-        extra={free ? t("sell.price.negotiableFree") : t("sell.price.negotiableHint")}
         onChange={(event) => {
           onChange({ negotiable: event.target.checked });
         }}
@@ -176,6 +182,7 @@ export function ReviewStep({ fields, catalog, images, onEdit }: ReviewStepProps)
           <h3 id="review-images">{t("sell.review.images")}</h3>
           <EditLink step={1} onEdit={onEdit} />
         </div>
+        {images.length === 0 && <p className={styles.hint}>{t("sell.review.noImages")}</p>}
         <ol className={styles.thumbs}>
           {images.map((item, index) => (
             <li key={item.key} className={styles.thumb}>

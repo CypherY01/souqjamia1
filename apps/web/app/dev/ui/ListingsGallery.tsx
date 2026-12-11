@@ -2,13 +2,16 @@
 // gallery, the market filters and results (exact and close), and the market's page states.
 // Task 4.5: the favorite control in each state (unsaved, saved, sending, guest, failures) and
 // the favorites list with an available and an unavailable item.
+// DEC97 (task m1): a card and the listing page of a listing without images, and the seven
+// category icons; DEC102: a member's own card has no favorite control.
 // The pictures are inline SVG data (img-src allows data:), so the gallery needs no Storage.
-import { favoriteView } from "@souq/domain";
+import { enums, favoriteView } from "@souq/domain";
 import { formatWait, t } from "@souq/i18n";
 import { FavoriteButton } from "../../../components/listings/FavoriteButton";
 import { FavoritesList } from "../../../components/listings/FavoritesList";
 import { ImageGallery } from "../../../components/listings/ImageGallery";
 import { ImagesPending } from "../../../components/listings/ImagesPending";
+import { NoImage } from "../../../components/listings/NoImage";
 import { ListingCard } from "../../../components/listings/ListingCard";
 import { MarketFilters } from "../../../components/listings/MarketFilters";
 import { MarketResults } from "../../../components/listings/MarketResults";
@@ -60,6 +63,8 @@ function card(
     condition: "good",
     category,
     primary_image: GREEN,
+    has_images: true,
+    is_favorite: false,
     status: "active",
     seller_student_badge: false,
     created_at: createdAt.toISOString(),
@@ -69,11 +74,25 @@ function card(
   return value;
 }
 
+/** A category reference for the gallery (the label is the same fake one). */
+function refOf(key: enums.CategoryKey): CatalogRef {
+  return { ...category, key };
+}
+
 export function ListingsGallery({ now }: { now: Date }) {
   const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 60 * 60 * 1000);
+  // DEC102: the reader's own listing has no is_favorite.
+  const ownCard: Card = card(10, t("dev.listings.own"), {}, hoursAgo(6));
+  delete ownCard.is_favorite;
   const cards: Card[] = [
     card(1, t("dev.listings.ready"), { is_negotiable: true }, hoursAgo(1)),
     card(2, t("dev.listings.pending"), { primary_image: null }, hoursAgo(0)),
+    card(
+      9,
+      t("dev.listings.noImage"),
+      { primary_image: null, has_images: false, category: refOf("electronics") },
+      hoursAgo(2),
+    ),
     card(3, t("dev.listings.free"), { price_minor: 0 }, hoursAgo(5)),
     card(
       4,
@@ -85,7 +104,7 @@ export function ListingsGallery({ now }: { now: Date }) {
     card(
       6,
       t("dev.listings.longTitle"),
-      { condition: "new_boxed", price_minor: 120050 },
+      { condition: "new_boxed", price_minor: 120000 },
       hoursAgo(3),
     ),
   ];
@@ -107,7 +126,30 @@ export function ListingsGallery({ now }: { now: Date }) {
             />
           </li>
         ))}
+        <li>
+          {/* DEC102: the member's own listing (no is_favorite), no favorite control. */}
+          <ListingCard
+            card={ownCard}
+            now={now}
+            favorite={{ mode: "member", returnTo: routes.market }}
+          />
+        </li>
       </ul>
+
+      <h3>{t("dev.listings.noImageIcons")}</h3>
+      <ul className={styles.listingGrid}>
+        {enums.CategoryKey.map((key) => (
+          <li key={key} className={styles.listingIcon}>
+            <NoImage category={refOf(key)} compact />
+            <p>{key}</p>
+          </li>
+        ))}
+      </ul>
+
+      <h3>{t("dev.listings.noImageFull")}</h3>
+      <div className={styles.listingMedia}>
+        <NoImage category={category} />
+      </div>
 
       <h3>{t("dev.listings.pendingFull")}</h3>
       <div className={styles.listingMedia}>
@@ -116,7 +158,12 @@ export function ListingsGallery({ now }: { now: Date }) {
 
       <h3>{t("dev.listings.gallery")}</h3>
       <div className={styles.listingMedia}>
-        <ImageGallery images={[GREEN, GOLD, DARK]} title={t("dev.listings.ready")} />
+        <ImageGallery
+          images={[GREEN, GOLD, DARK]}
+          title={t("dev.listings.ready")}
+          hasImages
+          category={category}
+        />
       </div>
 
       <h3>{t("dev.listings.filters")}</h3>

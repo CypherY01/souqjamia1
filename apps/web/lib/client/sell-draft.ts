@@ -5,15 +5,15 @@
 //    a preview, a signed link or a password.
 //  - The draft belongs to one member: another member's draft is removed when read (an account
 //    change in the same tab), and logout, login and signup remove it (clearSellDraft).
-//  - "Shared device" removes it and stops saving in this tab (item 3).
+//  - DEC99: always saved and restored silently (no "shared device" choice and no message).
 //  - Storage may be missing or refuse (private mode, blocked site data): every access is in
 //    try/catch, and the wizard works without saving.
 import { SELL_STEPS, type SellStep } from "@souq/domain";
 
 export const SELL_DRAFT_KEY = "souq.sell-draft";
-export const SELL_SHARED_KEY = "souq.sell-draft.shared";
 // DEC96: version 2 has four steps and no meeting place, so a five-step draft is not restored.
-export const SELL_DRAFT_VERSION = 2;
+// Item د (task m1): version 3 has the «مجاني» choice.
+export const SELL_DRAFT_VERSION = 3;
 const MAX_IMAGES = 10;
 const MAX_TEXT = 10_000;
 
@@ -24,6 +24,8 @@ export interface SellDraftFields {
   condition: string;
   /** As typed, so "٣٥٠" stays "٣٥٠" (DEC50). */
   priceText: string;
+  /** Item د: «مجاني» (price 0, not negotiable); priceText and negotiable wait underneath. */
+  free: boolean;
   negotiable: boolean;
 }
 
@@ -83,6 +85,7 @@ function parseFields(value: unknown): SellDraftFields | null {
     !isText(v.categoryId) ||
     !isText(v.condition) ||
     !isText(v.priceText) ||
+    typeof v.free !== "boolean" ||
     typeof v.negotiable !== "boolean"
   ) {
     return null;
@@ -93,6 +96,7 @@ function parseFields(value: unknown): SellDraftFields | null {
     categoryId: v.categoryId,
     condition: v.condition,
     priceText: v.priceText,
+    free: v.free,
     negotiable: v.negotiable,
   };
 }
@@ -170,30 +174,7 @@ export function removeDraft(store: DraftStore | null): void {
   }
 }
 
-/** Item 3: whether this tab was marked as a shared device. */
-export function sharedDevice(store: DraftStore | null): boolean {
-  try {
-    return store?.getItem(SELL_SHARED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-/** Marks or unmarks the tab as a shared device. Marking removes the draft. */
-export function setSharedDevice(store: DraftStore | null, shared: boolean): void {
-  try {
-    if (shared) {
-      store?.removeItem(SELL_DRAFT_KEY);
-      store?.setItem(SELL_SHARED_KEY, "1");
-    } else {
-      store?.removeItem(SELL_SHARED_KEY);
-    }
-  } catch {
-    // Without storage nothing is saved anyway.
-  }
-}
-
-/** TC82: logout, login and signup remove any draft in this tab. */
+/** TC82, DEC99: logout, login, signup and a deletion request remove any draft in this tab. */
 export function clearSellDraft(store: DraftStore | null = browserStore()): void {
   removeDraft(store);
 }

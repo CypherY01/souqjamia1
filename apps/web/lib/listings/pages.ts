@@ -14,7 +14,7 @@ import { serverEnv } from "../env.ts";
 import { ApiError } from "../http/errors.ts";
 import { traceIdOf } from "../http/trace.ts";
 import { countSearch, searchLimits } from "./limits.ts";
-import { readListingForOwner, readMyListings } from "./manage.ts";
+import { readListingCopySource, readListingForOwner, readMyListings } from "./manage.ts";
 import { myListingsRequest, type OwnerListing, type OwnerListingPage } from "./owner.ts";
 import {
   readPublicListing,
@@ -166,6 +166,26 @@ export async function loadFavoritesPage(
       error: error instanceof ApiError ? error.code : "unexpected",
     });
     return { kind: "failed" };
+  }
+}
+
+/**
+ * DEC100: the listing «انشر مثله» copies into /sell, or null. A failed read is null too: the
+ * wizard starts empty (the member can still write a listing), and the log keeps the trace.
+ */
+export async function loadListingCopySource(
+  auth: SessionAuth,
+  id: string,
+): Promise<OwnerListing | null> {
+  const traceId = traceIdOf(await headers());
+  try {
+    return await readListingCopySource(ownerContext(auth, traceId), id);
+  } catch (error) {
+    log.warn("sell.copy_failed", {
+      trace_id: traceId,
+      error: error instanceof ApiError ? error.code : "unexpected",
+    });
+    return null;
   }
 }
 

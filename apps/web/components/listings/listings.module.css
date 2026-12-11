@@ -159,6 +159,25 @@
   font-size: var(--text-sm);
 }
 
+/* DEC97: a listing without images, its category's icon on a calm surface. */
+.noImageCompact,
+.noImage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-subtle-green);
+  color: var(--color-primary);
+}
+
+.noImageCompact {
+  block-size: 100%;
+}
+
+.noImage {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-card);
+}
+
 /* ---------- market results ---------- */
 
 .results {

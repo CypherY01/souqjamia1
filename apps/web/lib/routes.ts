@@ -33,6 +33,8 @@ export const routes = {
   // FR78, task 3.1: the state of a restricted or deletion-pending account.
   restricted: "/restricted",
   sell: "/sell",
+  // DEC100: «انشر مثله», the wizard prefilled from the member's sold or archived listing.
+  sellLike: (id: string) => `/sell?from=${encodeURIComponent(id)}`,
   // Task 4.3: a listing's public page (API032), shared as a deep link (TC81).
   listing: (id: string) => `/listing/${encodeURIComponent(id)}`,
   // Task 4.7: a member's public profile (API017 to API019) and its tabs (owner item e).

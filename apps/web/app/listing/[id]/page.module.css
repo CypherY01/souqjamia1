@@ -103,3 +103,10 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* Task 4.4 and DEC100: the seller's links, side by side when they fit. */
+.ownActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
