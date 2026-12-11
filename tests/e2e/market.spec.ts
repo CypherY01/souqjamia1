@@ -77,6 +77,19 @@ test("owner m2 review items 5 and 9: «إعادة ضبط» restores every defaul
   const word = uniqueWord();
   await insertListing(seller, { title: `جهاز ${word}`, category: "electronics" });
 
+  // At 360 two lines with nothing cut or scrolled sideways: the category on the first, the
+  // condition and the order half and half under it (owner, m2 review).
+  await page.goto("/market");
+  const category = await page.getByLabel("الفئة", { exact: true }).boundingBox();
+  const condition = await page.getByLabel("حالة الغرض", { exact: true }).boundingBox();
+  const sort = await page.getByLabel("الترتيب", { exact: true }).boundingBox();
+  if (category === null || condition === null || sort === null) throw new Error("no filters");
+  expect(condition.y).toBeGreaterThan(category.y + category.height - 1);
+  expect(Math.round(sort.y)).toBe(Math.round(condition.y));
+  expect(Math.abs(sort.width - condition.width)).toBeLessThan(2);
+  await expect(page.getByLabel("الترتيب", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("حالة الغرض", { exact: true })).toBeInViewport({ ratio: 1 });
+
   // An empty value never stays in the link (the proxy's redirect, item 9).
   await page.goto(`/market?q=&category=&condition=&sort=`);
   await expect(page).toHaveURL(/\/market$/);

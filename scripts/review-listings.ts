@@ -10,6 +10,8 @@
 //    master and w150, w600, w1200 without metadata), the private files and their public copies
 //    in Storage, the media rows, the listing and its image, published a few hours apart.
 // Running it again adds nothing while the seller has listings. pnpm db:reset removes it all.
+// At the end it gives the fake review buyer a new random password and prints it with the email on
+// this terminal only (owner, m2 review): never in a file or a log.
 import { randomBytes, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { assertReviewTarget } from "./review-target.ts";
@@ -968,6 +970,39 @@ export async function seedReviewLoad(
   }
 }
 
+/**
+ * Owner, m2 review: a new random password for the review buyer, for the owner's local review.
+ * Local only (assertReviewTarget), set through the Auth admin API, returned to the caller and
+ * never written to a file or a log; the main block prints it on the terminal at the end of
+ * pnpm review:listings. pnpm review:shots sets another one each run.
+ */
+export async function setReviewBuyerPassword(
+  stack: ReviewStack,
+  password: string,
+  deps: ReviewDeps = realDeps,
+): Promise<void> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  let userId: string | undefined;
+  try {
+    const user = await db.query<{ id: string }>(
+      "select id::text as id from auth.users where email = $1",
+      [REVIEW_BUYER_EMAIL],
+    );
+    userId = user.rows[0]?.id;
+  } finally {
+    await db.end();
+  }
+  if (userId === undefined) throw new Error("حساب مشتري المراجعة غير موجود.");
+  const response = await deps.fetch(`${stack.apiUrl}/auth/v1/admin/users/${userId}`, {
+    method: "PUT",
+    headers: { apikey: stack.secretKey, "content-type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  if (!response.ok) throw new Error(`تعذّر تعيين كلمة مرور المراجعة (${String(response.status)}).`);
+}
+
 if (import.meta.main) {
   try {
     const { readLocalStack } = await import("./local-supabase.ts");
@@ -1007,6 +1042,17 @@ if (import.meta.main) {
       console.log(
         `بيانات المراجعة الكثيرة (م2): ${String(load.listings)} إعلان بصورة طولية أو عرضية، و${String(load.messages)} رسالة في محادثة المراجعة، و${String(load.conversations)} محادثة لمشتري المراجعة (${REVIEW_BUYER_EMAIL}).`,
       );
+    }
+    // Owner, m2 review: the review buyer's sign-in, on this terminal only (no file, no log).
+    if (conversation !== null) {
+      const password = randomBytes(18).toString("base64url");
+      await setReviewBuyerPassword(stack, password);
+      console.log("");
+      console.log(
+        "حساب المراجعة (محلي فقط، تتغيّر كلمة مروره مع كل تشغيل لهذا الأمر أو لـ pnpm review:shots):",
+      );
+      console.log(`البريد: ${REVIEW_BUYER_EMAIL}`);
+      console.log(`كلمة المرور: ${password}`);
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

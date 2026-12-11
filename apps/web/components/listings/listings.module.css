@@ -228,29 +228,49 @@
   margin-block-end: var(--space-4);
 }
 
-/* Three compact selects, the no-JavaScript button and «إعادة ضبط»; on a phone the line scrolls
-   sideways. */
+/* Owner, m2 review (filters at 360): below 768px two lines with no sideways scrolling and nothing
+   cut: the category on the whole first line, the condition and the order half and half under it,
+   then the no-JavaScript button and «إعادة ضبط». From 768px one line. */
 .filterRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-2);
-  overflow-x: auto;
-  padding-block: 2px;
 }
 
-.compact {
-  flex: none;
+.filterRow > :first-child {
+  grid-column: 1 / -1;
+}
+
+.filterRow > .applyButton,
+.filterRow > .reset {
+  justify-self: start;
 }
 
 .compactSelect {
+  inline-size: 100%;
   min-block-size: var(--control-md);
-  max-inline-size: 12rem;
   padding-inline: var(--space-3);
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-pill);
   background-color: var(--color-card);
   color: var(--color-text);
   font-size: var(--text-sm);
+}
+
+@media (min-width: 768px) {
+  .filterRow {
+    display: flex;
+  }
+
+  .compact {
+    flex: none;
+  }
+
+  .compactSelect {
+    inline-size: auto;
+    max-inline-size: 12rem;
+  }
 }
 
 .compactSelect:focus-visible,

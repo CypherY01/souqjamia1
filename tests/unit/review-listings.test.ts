@@ -9,6 +9,8 @@ import {
   seedReviewConversation,
   seedReviewMessages,
   seedReviewListings,
+  seedReviewLoad,
+  setReviewBuyerPassword,
   type ReviewDeps,
 } from "../../scripts/review-listings.ts";
 import { assertReviewTarget, NotLocalTargetError } from "../../scripts/review-target.ts";
@@ -102,6 +104,23 @@ describe("review:listings runs on the local Supabase only (owner condition on ta
     ).rejects.toThrow(NotLocalTargetError);
     expect(deps.calls).toEqual([]);
     expect(REVIEW_BUYER_EMAIL.endsWith("@souqjamia1.test")).toBe(true);
+  });
+
+  // Owner, m2 review: the review buyer's password and the busy review data follow the same rule.
+  it("the review buyer's password and the m2 review data stop before any connection when not local", async () => {
+    const remote = {
+      apiUrl: "https://abcdefghijklmnop.supabase.co",
+      secretKey: "x",
+      dbUrl: LOCAL_DB,
+    };
+    const deps = recordingDeps();
+    await expect(setReviewBuyerPassword(remote, "not-a-real-password", deps)).rejects.toThrow(
+      NotLocalTargetError,
+    );
+    await expect(
+      seedReviewLoad(remote, "00000000-0000-4000-8000-000000000001", deps),
+    ).rejects.toThrow(NotLocalTargetError);
+    expect(deps.calls).toEqual([]);
   });
 
   // Task 5.2: the review messages follow the same rule, and are clearly fake.

@@ -21,6 +21,7 @@ import {
   seedReviewLoad,
   seedReviewMessages,
   seedReviewWanted,
+  setReviewBuyerPassword,
 } from "../../scripts/review-listings.ts";
 import { assertReviewTarget } from "../../scripts/review-target.ts";
 
@@ -39,24 +40,6 @@ async function queryOne<T extends object>(dbUrl: string, text: string, params: u
   } finally {
     await client.end();
   }
-}
-
-async function setBuyerPassword(
-  stack: ReturnType<typeof readLocalStack>,
-  password: string,
-): Promise<void> {
-  const user = await queryOne<{ id: string }>(
-    stack.dbUrl,
-    "select id::text as id from auth.users where email = $1",
-    [REVIEW_BUYER_EMAIL],
-  );
-  if (user === undefined) throw new Error("حساب مشتري المراجعة غير موجود.");
-  const response = await fetch(`${stack.apiUrl}/auth/v1/admin/users/${user.id}`, {
-    method: "PUT",
-    headers: { apikey: stack.secretKey, "content-type": "application/json" },
-    body: JSON.stringify({ password }),
-  });
-  if (!response.ok) throw new Error(`تعذّر تعيين كلمة مرور المراجعة (${String(response.status)}).`);
 }
 
 async function logIn(page: Page, password: string): Promise<void> {
@@ -150,7 +133,7 @@ async function main(): Promise<void> {
     await shoot(page, dir, "signup", "/signup");
     await shoot(page, dir, "recover", "/recover");
     const password = randomBytes(24).toString("base64url");
-    await setBuyerPassword(stack, password);
+    await setReviewBuyerPassword(stack, password);
     await logIn(page, password);
     await shoot(page, dir, "home", "/");
     await shoot(page, dir, "listing", `/listing/${listing.id}`);
