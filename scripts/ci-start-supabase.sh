@@ -6,7 +6,9 @@
 #
 # The diagnosis has no secrets: `supabase status` without any line naming a key, secret or JWT
 # (never `status -o env`), `docker ps -a`, and the last 40 log lines of each project container
-# with JWT-like and secret-key-like strings masked.
+# with JWT-like and secret-key-like strings masked. Since m2 (owner, 11 December 2026: an empty
+# `docker ps -a` twice, so no container was made and the CLI's own error was missing), also
+# the last 40 lines of the attempt's own `supabase start` output, with the same masking.
 #
 # Usage: scripts/ci-start-supabase.sh (from the repository root; extra env such as
 # SUPABASE_AUTH_CAPTCHA_ENABLED passes through to the CLI).
@@ -15,6 +17,8 @@ set -uo pipefail
 EXCLUDED="studio,postgres-meta,imgproxy"
 PROJECT_LABEL="com.supabase.cli.project=souqjamia1"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+START_LOG="$(mktemp)"
+trap 'rm -f "${START_LOG}"' EXIT
 
 supabase_cli() {
   pnpm --filter @souq/db exec supabase "$@"
@@ -26,10 +30,24 @@ mask() {
     -e 's/sb_(secret|publishable)_[A-Za-z0-9_-]+/[masked-key]/g'
 }
 
+# Runs `supabase start`: its output goes to the job log as before and to START_LOG, so a
+# failed attempt can show its last lines in the summary. Returns the CLI's exit status.
+start_attempt() {
+  supabase_cli start -x "${EXCLUDED}" 2>&1 | tee "${START_LOG}"
+  return "${PIPESTATUS[0]}"
+}
+
 diagnose() {
   local attempt="$1"
   {
     echo "### Start local Supabase: attempt ${attempt} failed"
+    echo
+    echo "<details open><summary>supabase start (last 40 lines)</summary>"
+    echo
+    echo '```'
+    tail -n 40 "${START_LOG}" | mask
+    echo '```'
+    echo "</details>"
     echo
     echo "<details><summary>supabase status (service addresses only)</summary>"
     echo
@@ -71,7 +89,7 @@ diagnose() {
   } >> "${SUMMARY}"
 }
 
-if supabase_cli start -x "${EXCLUDED}"; then
+if start_attempt; then
   exit 0
 fi
 
@@ -79,7 +97,7 @@ echo "::warning title=Start local Supabase::attempt 1 failed; diagnosis in the r
 diagnose 1
 supabase_cli stop --no-backup || true
 
-if supabase_cli start -x "${EXCLUDED}"; then
+if start_attempt; then
   exit 0
 fi
 
