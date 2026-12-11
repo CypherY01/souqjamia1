@@ -131,6 +131,13 @@ test("FR63 TC49 DEC95 the blocked member sees the neutral line only, then the bl
   // DEC95 b: the blocked member sees the same neutral line, never who blocked whom.
   await buyerSide.page.goto(`/messages/${id}`);
   await expect(buyerSide.page.getByText(NEUTRAL)).toBeVisible();
+  // Owner review 2 of m2 (item 3): no box and no disabled «أرسل», only the one line, for both.
+  for (const side of [page, buyerSide.page]) {
+    await expect(side.getByRole("textbox", { name: "رسالتك" })).toHaveCount(0);
+    await expect(side.getByRole("button", { name: "أرسل", exact: true })).toHaveCount(0);
+    await expect(side.getByLabel(/^أضف صوراً/)).toHaveCount(0);
+    await expect(side.getByText(NEUTRAL)).toHaveCount(1);
+  }
   await expect(buyerSide.page.getByText("حظرتَ هذا العضو", { exact: true })).toHaveCount(0);
   await expect(buyerSide.page.getByRole("button", { name: "رفع الحظر" })).toHaveCount(0);
   // DEC95 c: a new conversation with the seller is disabled, without saying why.

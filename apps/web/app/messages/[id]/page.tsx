@@ -111,7 +111,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
     );
   }
 
-  const { conversation, messages, inbox, referenceMinor } = result;
+  const { conversation, messages, inbox, referenceMinor, otherConversations } = result;
   return (
     <div className={styles.frame} data-chat-frame="">
       {inbox !== null && (
@@ -172,6 +172,14 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             {t("ui.dot")}
             {t("conversations.conversation.partyUnavailable")}
           </InfoStrip>
+        )}
+        {/* DEC104 (task m2): the reader's other conversations with the same member. */}
+        {otherConversations && (
+          <p className={styles.otherChats}>
+            <Link href={routes.messagesWith(conversation.other_party.id)} className={styles.link}>
+              {t("conversations.conversation.otherChats")}
+            </Link>
+          </p>
         )}
         <ContextCard context={conversation.context} />
         <MessageThread

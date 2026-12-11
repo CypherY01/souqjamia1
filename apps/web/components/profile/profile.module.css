@@ -152,3 +152,74 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* DEC104 (task m2): «راسل البائع» under the header, and its «عن أي إعلان أو طلب؟» list. */
+.contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.contactProblem {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.contactItems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contactItem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--control-md);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.contactItem:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.contactItem:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.contactItem:disabled {
+  cursor: progress;
+}
+
+.contactKind {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.contactTitle {
+  min-inline-size: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.contactAmount {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}

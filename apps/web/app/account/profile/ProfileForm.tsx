@@ -4,11 +4,13 @@
 // the function the server uses (parseDisplayName); the server stays the authority.
 //   200  saved: the new version and values, a notice that takes the focus, and a refresh so the
 //        site header shows the new name.
+// Owner review 2 of m2 (item 4a): the notices go to the page's one message (ProfileFeedback), and
+// «حفظ» waits until a field differs from the saved values (no «لم تغيّر شيئاً بعد»).
 //   409  STATE_CONFLICT: the profile changed elsewhere since the page opened; show the current
 //        values (a reload) before editing again.
 //   422  the field error under its field. 429: the DEC78 wait. Anything else: the failure alert.
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { parseDisplayName } from "@souq/domain";
 import { formatWait, t } from "@souq/i18n";
 import { FailureAlert, fieldMessage } from "../../../components/auth/messages";
@@ -17,6 +19,7 @@ import { SubmitButton } from "../../../components/ui/SubmitButton";
 import { Select, TextField } from "../../../components/ui/Field";
 import { api, type ApiFailure } from "../../../lib/client/api";
 import { routes } from "../../../lib/routes";
+import { useProfileFeedback } from "./ProfileFeedback";
 import styles from "./profile.module.css";
 
 export type Blocked = "EMAIL_NOT_CONFIRMED" | "TERMS_NOT_ACKNOWLEDGED";
@@ -42,8 +45,6 @@ interface MeData {
 
 type Errors = Partial<Record<"display_name" | "college_id", string>>;
 
-type Notice = "saved" | "unchanged" | "conflict" | null;
-
 const NAME_ID = "profile-name";
 const COLLEGE_ID = "profile-college";
 
@@ -51,14 +52,31 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
   const router = useRouter();
   const [saved, setSaved] = useState<ProfileValues>(initial);
   const [errors, setErrors] = useState<Errors>({});
-  const [failure, setFailure] = useState<ApiFailure | null>(null);
-  const [notice, setNotice] = useState<Notice>(null);
   const [submitting, setSubmitting] = useState(false);
-  const feedback = useRef<HTMLDivElement>(null);
+  const [dirty, setDirty] = useState(false);
+  const { show } = useProfileFeedback();
 
-  useEffect(() => {
-    if (failure !== null || notice !== null) feedback.current?.focus();
-  }, [failure, notice]);
+  function showFailure(failure: ApiFailure): void {
+    show(
+      failure.code === "RATE_LIMITED" && failure.retryAfter !== null ? (
+        <Alert variant="danger" title={t("account.profile.formError")} live>
+          <p>{t("account.profile.rateLimited", { wait: formatWait(failure.retryAfter) })}</p>
+        </Alert>
+      ) : (
+        <FailureAlert title={t("account.profile.formError")} failure={failure} />
+      ),
+    );
+  }
+
+  /** Whether the form's values differ from the saved ones (the name compared after NFC and trim). */
+  function changed(form: HTMLFormElement, against: ProfileValues): boolean {
+    const data = new FormData(form);
+    const nameValue = data.get("display_name");
+    const collegeValue = data.get("college_id");
+    const name = typeof nameValue === "string" ? nameValue.normalize("NFC").trim() : "";
+    const college = typeof collegeValue === "string" ? collegeValue : "";
+    return name !== against.displayName || college !== against.collegeId;
+  }
 
   function showFieldErrors(next: Errors): void {
     setErrors(next);
@@ -68,8 +86,6 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setFailure(null);
-    setNotice(null);
     const form = new FormData(event.currentTarget);
     const nameValue = form.get("display_name");
     const collegeValue = form.get("college_id");
@@ -81,7 +97,7 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
     setErrors({});
     const collegeId = typeof collegeValue === "string" ? collegeValue : "";
     if (name.value === saved.displayName && collegeId === saved.collegeId) {
-      setNotice("unchanged");
+      setDirty(false);
       return;
     }
 
@@ -102,12 +118,20 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
         collegeId: result.data.college?.id ?? "",
         version: result.data.version,
       });
-      setNotice("saved");
+      setDirty(false);
+      show(<Alert variant="success" title={t("account.profile.saved")} live />);
       router.refresh();
       return;
     }
     if (result.code === "STATE_CONFLICT") {
-      setNotice("conflict");
+      show(
+        <Alert variant="warning" title={t("account.profile.conflict.title")} live>
+          <p>{t("account.profile.conflict.body")}</p>
+          <p>
+            <a href={routes.account.profile}>{t("account.profile.conflict.reload")}</a>
+          </p>
+        </Alert>,
+      );
       return;
     }
     if (result.code === "VALIDATION_FAILED") {
@@ -122,7 +146,7 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
         return;
       }
     }
-    setFailure(result);
+    showFailure(result);
   }
 
   return (
@@ -133,33 +157,10 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
       onSubmit={(event) => {
         void onSubmit(event);
       }}
+      onChange={(event) => {
+        setDirty(changed(event.currentTarget, saved));
+      }}
     >
-      {(notice !== null || failure !== null) && (
-        <div ref={feedback} tabIndex={-1} className={styles.feedback}>
-          {notice === "saved" && (
-            <Alert variant="success" title={t("account.profile.saved")} live />
-          )}
-          {notice === "unchanged" && (
-            <Alert variant="info" title={t("account.profile.unchanged")} live />
-          )}
-          {notice === "conflict" && (
-            <Alert variant="warning" title={t("account.profile.conflict.title")} live>
-              <p>{t("account.profile.conflict.body")}</p>
-              <p>
-                <a href={routes.account.profile}>{t("account.profile.conflict.reload")}</a>
-              </p>
-            </Alert>
-          )}
-          {failure !== null &&
-            (failure.code === "RATE_LIMITED" && failure.retryAfter !== null ? (
-              <Alert variant="danger" title={t("account.profile.formError")} live>
-                <p>{t("account.profile.rateLimited", { wait: formatWait(failure.retryAfter) })}</p>
-              </Alert>
-            ) : (
-              <FailureAlert title={t("account.profile.formError")} failure={failure} />
-            ))}
-        </div>
-      )}
       <TextField
         id={NAME_ID}
         name="display_name"
@@ -180,6 +181,7 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
       />
       <div>
         <SubmitButton
+          disabled={!dirty}
           disabledReason={blocked === null ? undefined : t(`account.profile.blocked.${blocked}`)}
           loading={submitting}
           loadingLabel={t("account.profile.submitting")}

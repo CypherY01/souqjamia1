@@ -1,23 +1,22 @@
 "use client";
 
 // Task 5.3 (FR69, BR26, DEC21, DEC91, plan/screens.md): chat images.
-//  - ChatImagePicker: the writing box's images, up to three, each with its upload state
-//    (UploadStatus). The file input waits for React (task 4.0), as uploading needs JavaScript.
+//  - ChatImagePicker: the writing box's images, up to three, as 64px thumbnails with ✕ (owner
+//    review 2 of m2). The file input waits for React (task 4.0), as uploading needs JavaScript.
 //  - MessageImages: a message's images from the server's 60-second w600 links (DEC91 b), loaded
 //    at once (no lazy loading), so they show without JavaScript too. Pressing one asks API041 for
 //    a 60-second w1200 link and opens it in a dialog. A thumbnail whose link fails asks API041 once,
 //    then says «الصورة غير متاحة». No link is kept anywhere but this page.
 import { IMAGE_MIME_TYPES, MESSAGE_MAX_IMAGES } from "@souq/domain";
-import { formatNumber, t } from "@souq/i18n";
-import { ImagePlus } from "lucide-react";
+import { formatNumber, formatWait, t } from "@souq/i18n";
+import { Image as ImageIcon, ImagePlus, RotateCw, TriangleAlert, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "../../lib/client/api";
-import { recheckable } from "../../lib/client/upload";
+import { recheckable, type UploadPhase, type UploadState } from "../../lib/client/upload";
 import { useHydrated } from "../../lib/client/use-hydrated";
 import type { Attachment } from "../../lib/conversations/messages";
+import { cx } from "../../lib/cx";
 import { routes } from "../../lib/routes";
-import { UploadStatus } from "../media/UploadStatus";
-import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { FilePicker } from "../ui/FilePicker";
 import type { ChatImages } from "./useChatImages";
@@ -58,58 +57,107 @@ export function ChatImageButton({ images, preview = false }: ChatImagePickerProp
   );
 }
 
+const BUSY: readonly UploadPhase[] = ["checking", "uploading", "processing"];
+
+/** The safe reason a chosen image cannot be sent, or null while it is fine or on its way. */
+function problemOf(state: UploadState): string | null {
+  switch (state.phase) {
+    case "rejected":
+      return t(`media.reasons.${state.reason ?? "processing_failed"}`);
+    case "failed":
+      return state.failure === "rateLimited"
+        ? t("media.failures.rateLimited", { wait: formatWait(state.retryAfter ?? 60) })
+        : t(`media.failures.${state.failure ?? "network"}`);
+    case "expired":
+      return t("media.failures.expired");
+    default:
+      return null;
+  }
+}
+
 /**
- * The chosen images above the box, each with its upload state (UploadStatus), «3 من 3» when full,
- * and a notice when more than three were chosen. Nothing while there is no image (DEC103: the
- * rules are in the button's name and in the error when one is broken).
+ * Owner review 2 of m2 (item 1): the chosen images above the box as one row of 64px thumbnails,
+ * each with ✕, no file name and no «جاهزة». The upload state is on the picture (a spinner while it
+ * is on its way, a red frame and a retry button when it failed) and in the buttons' names; one line
+ * under the row says why the first broken image cannot go. The row never wraps (three at most),
+ * so the box and «أرسل» stay in view.
  */
 export function ChatImagePicker({ images, preview = false }: ChatImagePickerProps) {
   const count = images.items.length;
-  const max = formatNumber(MESSAGE_MAX_IMAGES);
   if (count === 0 && images.trimmed === null) return null;
+  const firstProblem = images.items.map((item) => problemOf(item.state)).find((p) => p !== null);
   return (
     <div className={styles.imagePicker}>
-      {images.trimmed !== null && (
-        <Alert
-          variant="warning"
-          title={t("conversations.messages.images.trimmed", {
-            count: formatNumber(images.trimmed),
-            max,
-          })}
-          live
-        />
-      )}
       {count > 0 && (
-        <>
-          <p className={styles.muted}>
-            {t("conversations.messages.images.count", { count: formatNumber(count), max })}
-            {t("ui.dot")}
-            {t("conversations.messages.images.private")}
-          </p>
-          <ul className={styles.imageUploads}>
-            {images.items.map((item) => (
-              <li key={item.key}>
-                <UploadStatus
-                  state={item.state}
-                  fileName={item.fileName}
-                  purpose="chat"
-                  removing={item.removing}
-                  preview={preview}
-                  onRetry={
-                    item.file === null && !recheckable(item.state)
-                      ? undefined
-                      : () => {
-                          images.retry(item);
-                        }
-                  }
-                  onRemove={() => {
-                    void images.remove(item);
+        <ul className={styles.thumbs}>
+          {images.items.map((item, index) => {
+            const n = formatNumber(index + 1);
+            const busy = BUSY.includes(item.state.phase) || item.removing;
+            const problem = problemOf(item.state);
+            const canRetry =
+              problem !== null && (item.file !== null || recheckable(item.state)) && !preview;
+            const src = item.localUrl ?? item.state.previewUrl;
+            return (
+              <li
+                key={item.key}
+                className={cx(styles.thumb, problem !== null && styles.thumbFailed)}
+                data-chat-thumb=""
+                data-phase={item.state.phase}
+              >
+                {src === null ? (
+                  <ImageIcon size={24} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+                ) : (
+                  // A blob: URL of this tab, or the gallery's sample: never the image optimizer.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className={styles.thumbImage} src={src} alt={""} />
+                )}
+                {busy && <span className={styles.thumbSpinner} aria-hidden="true" />}
+                {canRetry && (
+                  <button
+                    type="button"
+                    className={styles.thumbRetry}
+                    aria-label={t("conversations.messages.images.retryOne", { n })}
+                    onClick={() => {
+                      images.retry(item);
+                    }}
+                  >
+                    <RotateCw size={18} strokeWidth={2} aria-hidden="true" focusable="false" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.thumbRemove}
+                  aria-label={t("conversations.messages.images.removeOne", {
+                    n,
+                    state: t(`media.status.${item.state.phase}`),
+                  })}
+                  disabled={item.removing}
+                  onClick={() => {
+                    if (!preview) void images.remove(item);
                   }}
-                />
+                >
+                  <X size={14} strokeWidth={2.5} aria-hidden="true" focusable="false" />
+                </button>
               </li>
-            ))}
-          </ul>
-        </>
+            );
+          })}
+        </ul>
+      )}
+      {/* One line at a time: why an image cannot go, else that only three were kept. */}
+      {firstProblem !== undefined ? (
+        <p className={styles.composerError} role="alert">
+          <TriangleAlert size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+          {firstProblem}
+        </p>
+      ) : (
+        images.trimmed !== null && (
+          <p className={styles.muted} role="status">
+            {t("conversations.messages.images.trimmed", {
+              count: formatNumber(images.trimmed),
+              max: formatNumber(MESSAGE_MAX_IMAGES),
+            })}
+          </p>
+        )
       )}
     </div>
   );

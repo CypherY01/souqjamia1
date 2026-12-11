@@ -75,6 +75,8 @@ const boundaryPairs: [string, string][] = [
   ["primary", "subtle-green"], // task 4.2: a selected choice card, the current step
   ["on-surface-dark", "surface-dark"], // focus ring in the footer
   ["primary", "surface-muted"], // focus ring in the chat area
+  ["danger", "surface-muted"], // owner review 2 of m2: a chat thumbnail that failed
+  ["control-border", "surface-muted"], // a chat thumbnail's frame
 ];
 
 describe("design tokens (chapter 02, WCAG 2.2 AA)", () => {

@@ -296,3 +296,9 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
 اعتمدها المالك في 10 ديسمبر 2026 مع تفاصيل المهمة م1 (البند أ). إصدار العقد 0.6.0، وأُزيلت عمليتان.
 
 82. **DEC96، اللقاءات ونقاط اللقاء خارج المرحلة الأولى:** API059 وAPI060 في `x-phase1-excluded`. أُزيلت المخططات `Meetup` و`MeetupInput` و`MeetupAction` و`MeetupNote` و`PlaceText` و`MeetupStatus` و`MeetupCancelReason` و`MeetingPointKind` و`MeetingPointRef` والرد `MeetupOk` والوسم `meetups`، والقيمة `meetup` من `MessageType` و`NotificationContextType`، و`meetup_limit_reached` من `DisabledReason`، و`can_propose_meetup` و`disabled_reasons.meetup` من `ConversationCapabilities`، و`Message.meetup`، و`EmailGroups.meetups`، و`Catalog.meeting_points` (API030 للفئات والكليات)، والحقلان `location` و`location_id` من بطاقات الإعلان والطلب ومدخلاتهما وتعديلاتهما، والمعامل `location` من API031 وAPI042، والنوع `meeting_point` من `CatalogKind` و`kind` من `CatalogEntry` (المهمة 7.7). البنود 9 و16 و41 وذكر اللقاءات في 40 و77 و79 تاريخية. والحدث `meetup.changed` أُزيل من `realtime.md`.
+
+### إضافات المهمة م2 (DEC104)
+
+اعتمدها المالك في 12 ديسمبر 2026 (مراجعة المالك 2 لـ م2، الخيار ج). إصدار العقد 0.6.1، إضافة متوافقة.
+
+83. **API052:** معامل اختياري `other_id` يحصر الصفحة في محادثات القارئ مع هذا العضو، بنفس الترتيب والظهور (DEC89)، والمؤشر مربوط به مع `q`. معرّف لا تجمعه به محادثة يعيد صفحة فارغة، ومعرّف بصيغة غير UUID 400 `BAD_REQUEST` بالرمز `other_id`/`invalid`. والعدّان في `meta` للصندوق كله.

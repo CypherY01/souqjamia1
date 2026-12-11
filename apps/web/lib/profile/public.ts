@@ -24,7 +24,7 @@ import {
   type PublicProfile,
   type PublicReadContext,
 } from "../listings/public.ts";
-import { publicImageSet } from "../media/public.ts";
+import { publicImageSet, type ImageSet } from "../media/public.ts";
 import {
   WANTED_CARD_COLUMNS,
   wantedCardOf,
@@ -291,5 +291,72 @@ export async function readProfilePage(
       listings,
       wanted,
     };
+  });
+}
+
+/** DEC104 (task m2): one open item of a profile that «راسل البائع» can start a conversation on. */
+export interface ContactItem {
+  type: "listing" | "wanted";
+  id: string;
+  title: string;
+  /** A listing's price, a request's budget (null: no budget). */
+  amountMinor: number | null;
+  image: ImageSet | null;
+}
+
+/** At most this many of each kind in the «عن أي إعلان أو طلب؟» list. */
+export const CONTACT_ITEMS_MAX = 20;
+
+/**
+ * DEC104: the profile's open items (active listings, newest first, then active wanted requests)
+ * the reader can start a conversation on: for a member, those a block stops (DEC95 c, the same
+ * app.contact_blocked as the listing and wanted pages) are left out. Null for the generic 404.
+ */
+export async function readProfileContactItems(
+  ctx: PublicReadContext,
+  id: string,
+): Promise<ContactItem[] | null> {
+  if (!UUID.test(id)) return null;
+  return ctx.db.withActor(ctx.claims, ctx.traceId, async (tx) => {
+    if ((await profileRow(tx, id)) === null) return null;
+    const listings = await tx.query<ListingRow>(
+      `select ${LISTING_COLUMNS}
+         from app.profile_listings($1, 'active'::public.listing_status, null, null, $2)`,
+      [id, CONTACT_ITEMS_MAX],
+    );
+    const wanted = await tx.query<WantedCardColumns>(
+      `select ${WANTED_CARD_COLUMNS} from app.profile_wanted($1)`,
+      [id],
+    );
+    const items: ContactItem[] = [
+      ...listings.rows.map((row): ContactItem => {
+        const card = cardOf(row, ctx.supabaseUrl);
+        return {
+          type: "listing",
+          id: card.id,
+          title: card.title,
+          amountMinor: card.price_minor,
+          image: card.primary_image,
+        };
+      }),
+      ...wanted.rows.slice(0, CONTACT_ITEMS_MAX).map((row): ContactItem => ({
+        type: "wanted",
+        id: row.wanted_id,
+        title: row.title,
+        amountMinor: row.budget_minor,
+        image: null,
+      })),
+    ];
+    if (ctx.claims === null || items.length === 0) return items;
+    const blocked = await tx.query<{ id: string }>(
+      `select x.id::text as id
+         from unnest($1::uuid[], $2::text[]) as x(id, kind)
+        where app.contact_blocked(
+                case when x.kind = 'listing' then x.id end,
+                case when x.kind = 'wanted' then x.id end)`,
+      [items.map((item) => item.id), items.map((item) => item.type)],
+    );
+    const stopped = new Set(blocked.rows.map((row) => row.id));
+    return items.filter((item) => !stopped.has(item.id));
   });
 }

@@ -6,8 +6,9 @@
 //    400 BAD_REQUEST and changes nothing. The roles come from the database. No Idempotency-Key
 //    (owner item h): the unique constraint returns the same conversation to every retry.
 //  - The answer of API051 is API053's ConversationDetail, read in the same transaction.
-//  - API052: a signed cursor (last_activity_at to the microsecond, id) bound to q; meta has the
-//    conversation count and, separately, the incoming unread total (FR30).
+//  - API052: a signed cursor (last_activity_at to the microsecond, id) bound to q and other_id;
+//    meta has the conversation count and, separately, the incoming unread total (FR30). DEC104
+//    (task m2): other_id keeps the conversations with that one member (none: an empty page).
 //  - The other party (DEC89): when their profile is hidden, the name stays, without avatar or
 //    college, and the UI shows no profile link (other_party_available false).
 // Framework-free, so integration tests run it as is.
@@ -118,6 +119,8 @@ export interface InboxContext extends ConversationsContext {
 
 export interface InboxRequest {
   q: string | null;
+  /** DEC104: the conversations with this member only. */
+  otherId: string | null;
   cursor: string | null;
   limit: number;
 }
@@ -346,24 +349,30 @@ export function inboxRequest(params: URLSearchParams): InboxRequest {
   const parsed = parseInboxQuery(params.get("q"));
   if (!parsed.ok) throw new ApiError("BAD_REQUEST", { fieldErrors: [parsed.error] });
   const cursor = params.get("cursor");
+  const other = params.get("other_id");
+  if (other !== null && other !== "" && !UUID.test(other)) {
+    throw new ApiError("BAD_REQUEST", { fieldErrors: [{ field: "other_id", code: "invalid" }] });
+  }
   return {
     q: parsed.q,
+    otherId: other === null || other === "" ? null : other.toLowerCase(),
     cursor: cursor === null || cursor === "" ? null : cursor,
     limit: parseLimit(params.get("limit")),
   };
 }
 
-function cursorFilters(q: string | null): Record<string, unknown> {
-  return { list: "conversations", q };
+function cursorFilters(q: string | null, otherId: string | null): Record<string, unknown> {
+  return otherId === null ? { list: "conversations", q } : { list: "conversations", q, otherId };
 }
 
 function afterOf(
   appSecret: string,
   cursor: string | null,
   q: string | null,
+  otherId: string | null,
 ): [string, string] | [null, null] {
   if (cursor === null) return [null, null];
-  const keys = decodeCursor(appSecret, cursor, cursorFilters(q));
+  const keys = decodeCursor(appSecret, cursor, cursorFilters(q, otherId));
   const [key, id] = keys;
   if (keys.length !== 2 || typeof key !== "string" || typeof id !== "string" || !UUID.test(id)) {
     throw new ApiError("INVALID_CURSOR");
@@ -377,11 +386,11 @@ export async function readMyConversations(
   request: InboxRequest,
 ): Promise<ConversationPage> {
   const { identity } = await requireMember(ctx, { db: ctx.db });
-  const after = afterOf(ctx.appSecret, request.cursor, request.q);
+  const after = afterOf(ctx.appSecret, request.cursor, request.q, request.otherId);
   const { rows, counts } = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
     const list = await tx.query<InboxRow>(
-      `select ${INBOX_COLUMNS} from app.my_conversations($1, $2, $3::uuid, $4)`,
-      [request.q, after[0], after[1], request.limit + 1],
+      `select ${INBOX_COLUMNS} from app.my_conversations($1, $2, $3::uuid, $4, $5::uuid)`,
+      [request.q, after[0], after[1], request.limit + 1, request.otherId],
     );
     const meta = await tx.query<{ conversation_count: number; unread_incoming_total: number }>(
       "select conversation_count, unread_incoming_total from app.my_conversation_counts()",
@@ -411,7 +420,7 @@ export async function readMyConversations(
         ? encodeCursor(
             ctx.appSecret,
             [last.activity_key, last.conversation_id],
-            cursorFilters(request.q),
+            cursorFilters(request.q, request.otherId),
           )
         : null,
     conversationCount: counts?.conversation_count ?? 0,

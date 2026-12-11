@@ -99,7 +99,17 @@ test("DEC88 upload an avatar, see it on the profile and the listing page, then r
   });
   await expect(page.getByText("جاهزة", { exact: true })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "حفظ الصورة" }).click();
-  await expect(page.getByText("حُفظت الصورة.")).toBeVisible();
+  // Owner review 2 of m2 (item 4): the member sees the new picture at once (the chosen file),
+  // with one message, then the page shows the public copy by itself, without a reload.
+  const section = page.getByRole("region", { name: "الصورة الشخصية" });
+  await expect(section.locator("img[data-avatar-local]")).toHaveAttribute("src", /^blob:/);
+  await expect(page.locator("[data-profile-feedback]")).toHaveCount(1);
+  await expect(page.locator("[data-profile-feedback]")).toContainText(
+    "حُفظت الصورة، وتظهر للآخرين خلال لحظات.",
+  );
+  await expect(section.locator('img[src*="/media-public/"]')).toBeVisible({ timeout: 30_000 });
+  await expect(section.locator("img[data-avatar-local]")).toHaveCount(0);
+  await expect(page.locator("[data-profile-feedback]")).toHaveText("حُفظت الصورة.");
 
   // avatar.publish runs in the worker: the initial until the public copies exist.
   const avatar = page.locator(`header img[src*="/media-public/"]`);
@@ -176,4 +186,199 @@ test("DEC88 a suspended member's profile is the generic «غير متاح» page
   expect(api.status()).toBe(404);
   // "me" is API016's own route, never a profile id.
   expect((await page.request.get("/api/profile/me")).status()).toBe(405);
+});
+
+/** Picks an image in the avatar form and waits until it is ready to save. */
+async function chooseAvatar(page: Page): Promise<void> {
+  const input = page.getByLabel("اختر صورة");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
+    name: "صورتي.png",
+    mimeType: "image/png",
+    buffer: await png(320, 320),
+  });
+  await expect(page.getByText("جاهزة", { exact: true })).toBeVisible({ timeout: 30_000 });
+}
+
+test("owner review 2 of m2: a late avatar says so once, and «تحقق الآن» shows it when it is ready", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.setTimeout(90_000);
+  only360();
+  await page.clock.install();
+  await member(page, playwright, baseURL);
+  // API015 answers as if the public copies were never made, until the route is removed.
+  const late = "**/api/me";
+  await page.route(late, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const body = (await response.json()) as { data: Record<string, unknown> };
+    await route.fulfill({ response, json: { ...body, data: { ...body.data, avatar: null } } });
+  });
+  await page.goto("/account/profile");
+  await chooseAvatar(page);
+  await page.getByRole("button", { name: "حفظ الصورة" }).click();
+  await expect(page.locator("[data-profile-feedback]")).toContainText("وتظهر للآخرين خلال لحظات");
+
+  await page.clock.fastForward("01:05");
+  const feedback = page.locator("[data-profile-feedback]");
+  await expect(feedback).toContainText("تأخر تجهيز الصورة.", { timeout: 10_000 });
+  await expect(feedback).toHaveCount(1);
+  // Still the member's own picture meanwhile.
+  await expect(
+    page.getByRole("region", { name: "الصورة الشخصية" }).locator("img[data-avatar-local]"),
+  ).toBeVisible();
+
+  await page.unroute(late);
+  await expect(async () => {
+    await feedback.getByRole("button", { name: "تحقق الآن" }).click();
+    await expect(feedback).toHaveText("حُفظت الصورة.", { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(
+    page.getByRole("region", { name: "الصورة الشخصية" }).locator('img[src*="/media-public/"]'),
+  ).toBeVisible();
+});
+
+test("owner review 2 of m2: /account/profile shows one message at a time, never «لم تغيّر شيئاً بعد»", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.setTimeout(90_000);
+  only360();
+  await member(page, playwright, baseURL);
+  await page.goto("/account/profile");
+  const feedback = page.locator("[data-profile-feedback]");
+  await expect(feedback).toHaveCount(0);
+
+  await chooseAvatar(page);
+  await page.getByRole("button", { name: "حفظ الصورة" }).click();
+  await expect(feedback).toHaveCount(1);
+  await expect(feedback).toContainText("حُفظت الصورة");
+
+  // The name's save replaces it: still one message.
+  await page.getByLabel("الاسم").fill("اسم برسالة واحدة");
+  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
+  await expect(feedback).toHaveText("حُفظت التغييرات.");
+  await expect(feedback).toHaveCount(1);
+  await expect(page.getByText("لم تغيّر شيئاً بعد.")).toHaveCount(0);
+  await expect(page.getByText("الصورة قيد التجهيز")).toHaveCount(0);
+  await rtlAndAxe(page);
+});
+
+test("DEC104 «راسل البائع»: one item starts its conversation, several open the choice, an existing one opens", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.setTimeout(90_000);
+  const seller = await signUpThroughApi(
+    playwright,
+    baseURL,
+    newEmail("contact-seller"),
+    "بائع للمراسلة",
+  );
+  const word = uniqueWord();
+  const lamp = await insertListing(seller, { title: `مصباح مكتب ${word}` });
+  await member(page, playwright, baseURL);
+
+  // One open item: the conversation on it, at once.
+  await page.goto(`/profile/${seller}`);
+  const button = page.getByRole("button", { name: /^راسل البائع/ });
+  await expect(button).toBeEnabled();
+  await rtlAndAxe(page);
+  await button.click();
+  await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
+  const onLamp = await sql<{ listing_id: string | null }>(
+    "select listing_id::text as listing_id from public.conversation where id = $1",
+    [page.url().split("/").at(-1) ?? ""],
+  );
+  expect(onLamp[0]?.listing_id).toBe(lamp);
+  const first = page.url();
+
+  // An existing conversation: the button is a link to it.
+  await page.goto(`/profile/${seller}`);
+  await page.getByRole("link", { name: "راسل البائع" }).click();
+  await expect(page).toHaveURL(first);
+
+  // A second conversation with the same seller: each conversation links to the others (DEC104).
+  const desk = await insertListing(seller, { title: `مكتب خشبي ${word}` });
+  await page.goto(`/listing/${desk}`);
+  await page.getByRole("button", { name: /^تواصل بشأن/ }).click();
+  await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "محادثاتك الأخرى معه" }).click();
+  await expect(page).toHaveURL(new RegExp(`/messages\\?other_id=${seller}$`));
+  await expect(page.getByText("محادثاتك مع")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^افتح المحادثة مع/ })).toHaveCount(2);
+  await rtlAndAxe(page);
+
+  // A new profile with a listing and a wanted request: «عن أي إعلان أو طلب؟».
+  const other = await signUpThroughApi(
+    playwright,
+    baseURL,
+    newEmail("contact-other"),
+    "عضو بعنصرين",
+  );
+  await insertListing(other, { title: `طاولة ${word}` });
+  await insertWanted(other, { title: `مطلوب كرسي ${word}` });
+  await page.goto(`/profile/${other}`);
+  await page.getByRole("button", { name: "راسل البائع" }).click();
+  const dialog = page.getByRole("dialog", { name: "عن أي إعلان أو طلب؟" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: new RegExp(`طاولة ${word}`) })).toBeVisible();
+  await rtlAndAxe(page);
+  await dialog.getByRole("button", { name: new RegExp(`مطلوب كرسي ${word}`) }).click();
+  await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
+  const onWanted = await sql<{ wanted_id: string | null }>(
+    "select wanted_id::text as wanted_id from public.conversation where id = $1",
+    [page.url().split("/").at(-1) ?? ""],
+  );
+  expect(onWanted[0]?.wanted_id).not.toBeNull();
+});
+
+test("DEC104 «راسل البائع»: a guest signs in first, the owner and a blocked member see no button, nor a profile with nothing open", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  only360();
+  const seller = await signUpThroughApi(
+    playwright,
+    baseURL,
+    newEmail("contact-guest"),
+    "بائع للزائر",
+  );
+  await insertListing(seller, { title: `دفتر للزائر ${uniqueWord()}` });
+  const empty = await signUpThroughApi(
+    playwright,
+    baseURL,
+    newEmail("contact-empty"),
+    "عضو بلا عناصر",
+  );
+
+  // A guest: a link to the login page that comes back to the profile.
+  await page.goto(`/profile/${seller}`);
+  const link = page.getByRole("link", { name: "راسل البائع" });
+  await expect(link).toHaveAttribute(
+    "href",
+    `/login?${new URLSearchParams({ next: `/profile/${seller}` }).toString()}`,
+  );
+  // Nothing open: no button.
+  await page.goto(`/profile/${empty}`);
+  await expect(page.locator("[data-profile-contact]")).toHaveCount(0);
+
+  // The owner: no button.
+  const ownerEmail = newEmail("contact-owner");
+  const owner = await signUpThroughApi(playwright, baseURL, ownerEmail, "صاحب ملف");
+  await insertListing(owner, { title: `قلم ${uniqueWord()}` });
+  await logIn(page, ownerEmail);
+  await page.goto(`/profile/${owner}`);
+  await expect(page.locator("[data-profile-contact]")).toHaveCount(0);
+
+  // A block in either direction: no button.
+  await sql("insert into public.block (blocker_id, blocked_id) values ($1, $2)", [seller, owner]);
+  await page.goto(`/profile/${seller}`);
+  await expect(page.locator("[data-profile-contact]")).toHaveCount(0);
 });

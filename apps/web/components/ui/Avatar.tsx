@@ -15,12 +15,37 @@ interface AvatarProps {
   size?: AvatarSize;
   /** True when the name is written next to it, so the avatar adds nothing for a screen reader. */
   decorative?: boolean;
+  /**
+   * Owner review 2 of m2 (item 4): the member's own new picture before its public copies exist, a
+   * blob: URL of their tab (/account/profile only). Wins over image and the initial.
+   */
+  localSrc?: string | null;
 }
 
 const PIXELS: Record<AvatarSize, number> = { sm: 40, md: 64, lg: 112 };
 
-export function Avatar({ name, image, size = "md", decorative = false }: AvatarProps) {
+export function Avatar({
+  name,
+  image,
+  size = "md",
+  decorative = false,
+  localSrc = null,
+}: AvatarProps) {
   const className = cx(styles.avatar, styles[size]);
+  const pixels = PIXELS[size];
+  if (localSrc !== null) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className={cx(className, styles.image)}
+        src={localSrc}
+        width={pixels}
+        height={pixels}
+        alt={decorative ? "" : name}
+        data-avatar-local=""
+      />
+    );
+  }
   if (image === null) {
     return (
       <span
@@ -31,7 +56,6 @@ export function Avatar({ name, image, size = "md", decorative = false }: AvatarP
       </span>
     );
   }
-  const pixels = PIXELS[size];
   return (
     // The worker already made the sizes (w150, w600, DEC08): no next/image optimizer.
     // eslint-disable-next-line @next/next/no-img-element

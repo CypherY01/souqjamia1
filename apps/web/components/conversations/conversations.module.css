@@ -364,6 +364,34 @@
 }
 
 /* The head: one line with «المحادثة مع» and the name, and the block control at its end. */
+/* DEC104 (task m2): «محادثاتك مع …» above a member's conversations, and the link to the others
+   from a conversation. */
+.withLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding-block: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.otherChats {
+  flex: none;
+  margin: 0;
+  padding-block: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 1024px) {
+  .otherChats {
+    padding-inline: var(--space-4);
+    background-color: var(--color-card);
+  }
+}
+
 .chatHeader {
   display: flex;
   flex-wrap: wrap;
@@ -675,6 +703,29 @@
   }
 }
 
+/* Owner review 2 of m2 (item 3): the one line in the box's place when nothing can be sent. */
+.composerClosed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.composerClosed > svg {
+  flex: none;
+}
+
+@media (min-width: 1024px) {
+  .composerClosed {
+    margin: var(--space-2) var(--space-4) var(--space-3);
+  }
+}
+
 .composerRow {
   display: flex;
   align-items: flex-end;
@@ -718,13 +769,102 @@
   gap: var(--space-2);
 }
 
-.imageUploads {
+/* Owner review 2 of m2 (item 1): one row of 64px thumbnails (three at most, never wrapping). */
+.thumbs {
   display: flex;
-  flex-direction: column;
+  flex-wrap: nowrap;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.thumb {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  overflow: hidden;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.thumbFailed {
+  border-width: 2px;
+  border-color: var(--color-danger);
+}
+
+.thumbImage {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.thumbSpinner {
+  position: relative;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 3px solid var(--color-card);
+  border-block-start-color: var(--color-primary);
+  border-radius: var(--radius-pill);
+  animation: thumb-spin 0.9s linear infinite;
+}
+
+@keyframes thumb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumbSpinner {
+    animation-duration: 2.7s;
+  }
+}
+
+.thumbRetry,
+.thumbRemove {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-dark);
+  color: var(--color-on-surface-dark);
+  cursor: pointer;
+}
+
+/* Centred by the thumbnail's grid (relative, above the picture). */
+.thumbRetry {
+  position: relative;
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+/* WCAG 2.2 AA target size: the ✕ is 24px. */
+.thumbRemove {
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.thumbRetry:focus-visible,
+.thumbRemove:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.thumbRemove:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .messageImages {

@@ -4,6 +4,7 @@
 // the favorite control, owner item d), «طلبات الشراء» (the active requests, DEC88 item a) and
 // «التقييمات» (empty until task 6.2). «أظهر المزيد» is a link to the next page, so it works without
 // JavaScript. A hidden, deleted or unknown profile is the generic «غير متاح» page (DEC88 item c).
+// DEC104 (task m2): «راسل البائع» under the header (ProfileContactButton, loadProfileContact).
 import { User } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,7 +21,8 @@ import { LinkButton } from "../../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../../components/ui/States";
 import { WantedCard } from "../../../components/wanted/WantedCard";
 import { pageFavoriteMode, pageNow } from "../../../lib/listings/pages";
-import { loadProfilePage, profileTabOf } from "../../../lib/profile/pages";
+import { ProfileContactButton } from "../../../components/profile/ProfileContactButton";
+import { loadProfileContact, loadProfilePage, profileTabOf } from "../../../lib/profile/pages";
 import type { ProfileTab } from "../../../lib/profile/public";
 import { routes } from "../../../lib/routes";
 
@@ -101,6 +103,8 @@ export default async function ProfilePage(props: Props) {
   const own = result.viewerId === profile.id;
   const now = pageNow();
   const favoriteMode = await pageFavoriteMode();
+  // DEC104 (task m2): «راسل البائع» for anyone but the profile's owner.
+  const contact = own ? ({ kind: "none" } as const) : await loadProfileContact(profile.id);
   const count: Record<ProfileTab, number | null> = {
     listings: counts.active,
     sold: counts.sold,
@@ -128,6 +132,11 @@ export default async function ProfilePage(props: Props) {
           </ul>
         </div>
       </header>
+      {contact.kind === "guest" && <ProfileContactButton kind="guest" profileId={profile.id} />}
+      {contact.kind === "conversation" && (
+        <ProfileContactButton kind="conversation" conversationId={contact.id} />
+      )}
+      {contact.kind === "items" && <ProfileContactButton kind="items" items={contact.items} />}
       {own && (
         <div className={styles.own}>
           <InfoStrip

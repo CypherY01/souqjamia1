@@ -16,6 +16,7 @@ import { serverEnv } from "../../../lib/env";
 import { traceIdOf } from "../../../lib/http/trace";
 import { routes } from "../../../lib/routes";
 import { AvatarForm } from "./AvatarForm";
+import { ProfileFeedbackProvider } from "./ProfileFeedback";
 import { ProfileForm, type Blocked } from "./ProfileForm";
 import styles from "./profile.module.css";
 
@@ -50,22 +51,25 @@ export default async function ProfilePage() {
       <p className={styles.public}>
         <a href={routes.profile(me.id)}>{t("profile.member.openProfile")}</a>
       </p>
-      <AvatarForm
-        name={me.display_name}
-        avatar={me.avatar}
-        pending={avatarPending}
-        version={me.version}
-        blocked={blocked}
-      />
-      <ProfileForm
-        initial={{
-          displayName: me.display_name,
-          collegeId: current?.id ?? "",
-          version: me.version,
-        }}
-        colleges={options}
-        blocked={blocked}
-      />
+      {/* Owner review 2 of m2 (item 4a): one message on the page at a time. */}
+      <ProfileFeedbackProvider avatarPending={avatarPending}>
+        <AvatarForm
+          name={me.display_name}
+          avatar={me.avatar}
+          pending={avatarPending}
+          version={me.version}
+          blocked={blocked}
+        />
+        <ProfileForm
+          initial={{
+            displayName: me.display_name,
+            collegeId: current?.id ?? "",
+            version: me.version,
+          }}
+          colleges={options}
+          blocked={blocked}
+        />
+      </ProfileFeedbackProvider>
       <p className={styles.back}>
         <a href={routes.account.home}>{t("account.profile.back")}</a>
       </p>

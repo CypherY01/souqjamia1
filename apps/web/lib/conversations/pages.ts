@@ -23,7 +23,7 @@ import {
 import { messagesRequest, readConversationWithMessages, type MessagePage } from "./messages.ts";
 
 export type InboxPageResult =
-  | { kind: "ok"; page: ConversationPage; q: string | null }
+  | { kind: "ok"; page: ConversationPage; q: string | null; otherId: string | null }
   | { kind: "invalid" }
   | { kind: "failed" };
 
@@ -36,6 +36,8 @@ export type ConversationPageResult =
       inbox: ConversationPage | null;
       /** Task 5.5: today's price or budget, for the offer dialog. */
       referenceMinor: number | null;
+      /** DEC104: the reader has another listed conversation with the same member. */
+      otherConversations: boolean;
     }
   | { kind: "notFound" }
   | { kind: "failed" };
@@ -64,6 +66,7 @@ export async function loadInboxPage(
       kind: "ok",
       page: await readMyConversations(memberContext(auth, traceId), request),
       q: request.q,
+      otherId: request.otherId,
     };
   } catch (error) {
     if (
@@ -102,15 +105,22 @@ export async function loadConversationPage(
       request,
     );
     let inbox: ConversationPage | null = null;
+    let otherConversations = false;
     try {
       inbox = await readMyConversations(ctx, inboxRequest(new URLSearchParams()));
+      // DEC104: «محادثاتك الأخرى معه» when another conversation with this member is listed.
+      const withOther = await readMyConversations(
+        ctx,
+        inboxRequest(new URLSearchParams({ other_id: conversation.other_party.id, limit: "2" })),
+      );
+      otherConversations = withOther.items.some((item) => item.id !== conversation.id);
     } catch (error) {
       log.error("conversations.inbox_read_failed", {
         trace_id: traceId,
         error: error instanceof ApiError ? error.code : "unexpected",
       });
     }
-    return { kind: "ok", conversation, messages: page, inbox, referenceMinor };
+    return { kind: "ok", conversation, messages: page, inbox, referenceMinor, otherConversations };
   } catch (error) {
     if (error instanceof ApiError && error.code === "NOT_FOUND") return { kind: "notFound" };
     log.error("conversations.read_failed", {

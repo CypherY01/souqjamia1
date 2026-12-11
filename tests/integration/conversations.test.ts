@@ -616,6 +616,53 @@ describe("API052 the inbox (FR30, DEC89)", () => {
     });
   });
 
+  it("DEC104 other_id keeps the conversations with one member, pages with its own cursor, and a third party reads none of them", async () => {
+    const member = await newMember();
+    const named = await newMember("سامي الاختباري");
+    const withSeller = [
+      detailOf(await start(member.identity, { listing_id: await listing(seller.id) })).id,
+      detailOf(await start(member.identity, { listing_id: await listing(seller.id) })).id,
+    ];
+    const withNamed = detailOf(
+      await start(member.identity, { listing_id: await listing(named.id) }),
+    );
+
+    const sellers = await inbox(member.identity, { other_id: seller.id });
+    expect(sellers.items.map((item) => item.id).sort()).toEqual([...withSeller].sort());
+    expect(sellers.items.every((item) => item.other_party.id === seller.id)).toBe(true);
+    // The counts stay the whole inbox's.
+    expect(sellers.conversationCount).toBe(3);
+    expect(
+      (await inbox(member.identity, { other_id: named.id.toUpperCase() })).items.map(
+        (item) => item.id,
+      ),
+    ).toEqual([withNamed.id]);
+
+    // Pages: the cursor is bound to other_id.
+    const first = await inbox(member.identity, { other_id: seller.id, limit: "1" });
+    expect(first.items).toHaveLength(1);
+    const second = await inbox(member.identity, {
+      other_id: seller.id,
+      limit: "1",
+      cursor: first.nextCursor ?? "",
+    });
+    expect([...first.items, ...second.items].map((item) => item.id).sort()).toEqual(
+      [...withSeller].sort(),
+    );
+    await expect(
+      inbox(member.identity, { limit: "1", cursor: first.nextCursor ?? "" }),
+    ).rejects.toMatchObject({ code: "INVALID_CURSOR" });
+
+    // No shared conversation, or an unknown id: an empty page. A malformed id: BAD_REQUEST.
+    const stranger = await newMember();
+    expect((await inbox(member.identity, { other_id: stranger.id })).items).toEqual([]);
+    expect((await inbox(stranger.identity, { other_id: seller.id })).items).toEqual([]);
+    expect((await inbox(stranger.identity, { other_id: member.id })).items).toEqual([]);
+    await expect(inbox(member.identity, { other_id: "not-an-id" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
   it("API052 the inbox indexes serve each party's list (EXPLAIN, sequential scans off)", async () => {
     await rolledBack(async (client) => {
       await client.query("set local enable_seqscan = off");

@@ -34,7 +34,7 @@ export interface ContactButtonProps {
   initialProblem?: string;
 }
 
-function problemOf(code: string, retryAfter: number | null): string {
+export function contactProblemOf(code: string, retryAfter: number | null): string {
   switch (code) {
     case "NOT_FOUND":
       return t("conversations.contact.error.unavailable");
@@ -120,7 +120,7 @@ export function ContactButton({
     });
     if (!result.ok) {
       setPending(false);
-      setProblem(problemOf(result.code, result.retryAfter));
+      setProblem(contactProblemOf(result.code, result.retryAfter));
       return;
     }
     router.push(routes.conversation(result.data.id));

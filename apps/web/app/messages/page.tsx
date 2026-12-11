@@ -7,12 +7,14 @@
 // the list, an empty inbox, a search without results, a bad link (cursor), and a failed read
 // with a retry; the loading state is loading.tsx. On wide screens a panel beside the list says
 // «اختر محادثة». DEC103 (task m2): one frame with the list pane (InboxPanel: the title, the unread
-// count, the search) and, from 1024px, the empty conversation pane.
+// count, the search) and, from 1024px, the empty conversation pane. DEC104 (task m2): ?other_id=
+// keeps the conversations with one member («محادثاتك مع …», and a way back to all of them).
 import { Inbox } from "lucide-react";
 import type { Metadata } from "next";
 import { t } from "@souq/i18n";
 import { ConversationList } from "../../components/conversations/ConversationList";
 import { InboxPanel } from "../../components/conversations/InboxPanel";
+import { SafeText } from "../../components/text/SafeText";
 import { Alert } from "../../components/ui/Alert";
 import { LinkButton } from "../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../components/ui/States";
@@ -64,9 +66,13 @@ export default async function MessagesPage({
   const result = await loadInboxPage(auth, params);
   const here = params.size === 0 ? routes.messages : `${routes.messages}?${params.toString()}`;
   const q = result.kind === "ok" ? result.q : null;
+  const otherId = result.kind === "ok" ? result.otherId : null;
+  const otherName =
+    result.kind === "ok" ? (result.page.items[0]?.other_party.display_name ?? null) : null;
   const nextHref = (cursor: string) => {
     const next = new URLSearchParams();
     if (q !== null) next.set("q", q);
+    if (otherId !== null) next.set("other_id", otherId);
     next.set("cursor", cursor);
     return `${routes.messages}?${next.toString()}`;
   };
@@ -79,6 +85,19 @@ export default async function MessagesPage({
         unreadTotal={result.kind === "ok" ? result.page.unreadIncomingTotal : null}
         conversationCount={result.kind === "ok" ? result.page.conversationCount : null}
       >
+        {otherId !== null && result.kind === "ok" && (
+          <p className={styles.withLine}>
+            {otherName !== null && (
+              <span>
+                {t("conversations.inbox.withMember")}{" "}
+                <SafeText text={otherName} newTabLabel={t("ui.newTab")} links={false} />
+              </span>
+            )}
+            <a href={routes.messages} className={styles.link}>
+              {t("conversations.inbox.clearSearch")}
+            </a>
+          </p>
+        )}
         {result.kind === "ok" &&
           (result.page.items.length > 0 ? (
             <>
@@ -91,6 +110,8 @@ export default async function MessagesPage({
                 </p>
               )}
             </>
+          ) : otherId !== null ? (
+            <EmptyState title={t("conversations.inbox.withNone")} />
           ) : result.q !== null ? (
             <EmptyState
               title={t("conversations.inbox.noResultsTitle")}

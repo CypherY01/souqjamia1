@@ -50,7 +50,7 @@ import {
 } from "react";
 import { MESSAGE_BODY_MAX, MESSAGES_PAGE_MAX, parseMessageInput } from "@souq/domain";
 import { formatNumber, formatShortDateTime, formatWait, t } from "@souq/i18n";
-import { Check, Clock, Send, TriangleAlert, WifiOff } from "lucide-react";
+import { Ban, Check, Clock, Send, TriangleAlert, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api, type ApiFailure } from "../../lib/client/api";
 import type { RealtimeStatus } from "../../lib/client/realtime";
@@ -689,20 +689,18 @@ export function MessageThread({
           )}
         </form>
       ) : (
-        <div className={styles.composer}>
-          <Button
-            variant="primary"
-            disabledReason={
-              disabledReason === "party_unavailable"
-                ? t("conversations.messages.disabled.party_unavailable")
-                : disabledReason === "blocked"
-                  ? t("conversations.messages.disabled.blocked")
-                  : t("conversations.messages.error.failed")
-            }
-          >
-            {t("conversations.messages.composer.send")}
-          </Button>
-        </div>
+        // Owner review 2 of m2 (item 3): no box and no disabled «أرسل» when nothing can be sent,
+        // only the one line that says so.
+        <p className={styles.composerClosed} data-composer-closed="">
+          <Ban size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+          <span>
+            {disabledReason === "party_unavailable"
+              ? t("conversations.messages.disabled.party_unavailable")
+              : disabledReason === "blocked"
+                ? t("conversations.messages.disabled.blocked")
+                : t("conversations.messages.error.failed")}
+          </span>
+        </p>
       )}
     </section>
   );

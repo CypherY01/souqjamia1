@@ -41,6 +41,8 @@ export const routes = {
   profile: (id: string) => `/profile/${encodeURIComponent(id)}`,
   // Task 5.1: the inbox (API052) and one conversation (API053).
   messages: "/messages",
+  // DEC104 (task m2): the inbox with one member only (API052 other_id).
+  messagesWith: (memberId: string) => `/messages?other_id=${encodeURIComponent(memberId)}`,
   conversation: (id: string) => `/messages/${encodeURIComponent(id)}`,
   notifications: "/notifications",
   // Task 4.1: the upload test page (dev only, 404 with APP_ENV=production, like /dev/ui).

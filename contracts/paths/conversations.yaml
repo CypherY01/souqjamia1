@@ -9,12 +9,21 @@ conversations:
     description: >-
       عدد المحادثات منفصل عن عدد الرسائل الواردة غير المقروءة (FR30). المحادثة قبل أول رسالة تظهر
       لمن بدأها فقط، وفي عدده فقط (DEC89). q يبحث في عنوان السياق واسم الطرف الآخر، لا في نص الرسائل.
-    x-spec-ids: [API052, FR30, BR31, DEC89, TC39]
+      other_id يحصر القائمة في محادثات القارئ مع هذا العضو (DEC104)، والمؤشر مربوط به، ومعرّف لا تجمعه
+      به محادثة يعيد صفحة فارغة. العدّان في meta للصندوق كله دائماً.
+    x-spec-ids: [API052, FR30, BR31, DEC89, DEC104, TC39]
     x-access: member
     parameters:
       - $ref: '../components/parameters.yaml#/Query'
       - $ref: '../components/parameters.yaml#/Cursor'
       - $ref: '../components/parameters.yaml#/Limit'
+      - name: other_id
+        in: query
+        required: false
+        description: محادثات القارئ مع هذا العضو فقط (DEC104).
+        schema:
+          type: string
+          format: uuid
     responses:
       '200':
         $ref: '../components/responses.yaml#/ConversationPage'

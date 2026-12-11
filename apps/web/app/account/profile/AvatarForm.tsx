@@ -4,20 +4,25 @@
 // uploads one avatar-purpose image (API037 to API039, lib/client/upload.ts), then saves it alone
 // with API016 (avatar_id and expected_version), or removes the current one (avatar_id: null). A
 // change counts in DEC78's ten edits an hour. Removal needs no confirmation: it can be undone.
-//   200  saved or removed: a notice that takes the focus, and a refresh (the page shows «الصورة
-//        قيد التجهيز» until avatar.publish has made the public copies).
+//   200  saved or removed: one message on the page (ProfileFeedback) that takes the focus.
 //   409  STATE_CONFLICT: the profile changed elsewhere; reload before trying again.
 //   422  MEDIA_INVALID or MEDIA_NOT_READY (TC75). 429: the DEC78 wait. Anything else: the alert.
 // The version is the newest of the page's and this form's last answer, so a save of the name
 // form (router.refresh) does not make this one stale.
+// Owner review 2 of m2 (item 4): after a save the member sees the new picture at once (the
+// chosen file, on their device only), and while its public copies are being made (DEC88) the
+// form asks API015 every 3 seconds for at most 60: when the avatar is there, the page refreshes
+// by itself; past 60 seconds one warning says it is late, with «تحقق الآن». No polling while the
+// tab is hidden.
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type SubmitEvent } from "react";
 import { IMAGE_MIME_TYPES } from "@souq/domain";
 import { formatWait, t } from "@souq/i18n";
 import { FailureAlert } from "../../../components/auth/messages";
 import { UploadStatus } from "../../../components/media/UploadStatus";
 import { Alert } from "../../../components/ui/Alert";
 import { Avatar } from "../../../components/ui/Avatar";
+import { Button } from "../../../components/ui/Button";
 import { SubmitButton } from "../../../components/ui/SubmitButton";
 import { api, type ApiFailure } from "../../../lib/client/api";
 import {
@@ -31,6 +36,7 @@ import { useHydrated } from "../../../lib/client/use-hydrated";
 import type { ImageSet } from "../../../lib/media/public";
 import { routes } from "../../../lib/routes";
 import type { Blocked } from "./ProfileForm";
+import { useProfileFeedback } from "./ProfileFeedback";
 import { ImagePlus } from "lucide-react";
 import { FilePicker } from "../../../components/ui/FilePicker";
 import styles from "./profile.module.css";
@@ -45,9 +51,8 @@ interface AvatarFormProps {
 
 interface MeData {
   version: number;
+  avatar: ImageSet | null;
 }
-
-type Notice = "saved" | "removed" | "conflict" | "invalid" | "notReady" | null;
 
 interface Upload {
   file: File;
@@ -56,26 +61,31 @@ interface Upload {
 
 const INPUT_ID = "avatar-file";
 
+/** The time now, from event handlers and timers only. */
+function clock(): number {
+  return Date.now();
+}
+
+/** Owner review 2 of m2: how often and how long the page asks whether the avatar is public. */
+export const AVATAR_POLL_EVERY_MS = 3_000;
+export const AVATAR_POLL_FOR_MS = 60_000;
+
 export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFormProps) {
   const router = useRouter();
   const hydrated = useHydrated();
+  const { show } = useProfileFeedback();
   const [answered, setAnswered] = useState(0);
   const [upload, setUpload] = useState<Upload | null>(null);
-  const [notice, setNotice] = useState<Notice>(null);
-  const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [submitting, setSubmitting] = useState<"save" | "remove" | null>(null);
-  const feedback = useRef<HTMLDivElement>(null);
+  /** The saved file's blob: URL until the public copies are there. */
+  const [localSrc, setLocalSrc] = useState<string | null>(null);
+  /** When the current wait for the public copies started (null: not waiting). */
+  const [waitingSince, setWaitingSince] = useState<number | null>(() => (pending ? clock() : null));
   const generation = useRef(0);
-
-  useEffect(() => {
-    if (failure !== null || notice !== null) feedback.current?.focus();
-  }, [failure, notice]);
 
   function start(file: File): void {
     generation.current += 1;
     const mine = generation.current;
-    setNotice(null);
-    setFailure(null);
     void uploadImage(file, "avatar", (state) => {
       if (generation.current === mine) setUpload({ file, state });
     });
@@ -103,9 +113,81 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
     if (id !== null) await removeUpload(id);
   }
 
+  const replaceLocal = useCallback((next: string | null) => {
+    setLocalSrc((current) => {
+      if (current !== null && current !== next) URL.revokeObjectURL(current);
+      return next;
+    });
+  }, []);
+
+  /** Asks API015 once: true when the avatar's public copies exist (the page then refreshes). */
+  const published = useCallback(async (): Promise<boolean> => {
+    const result = await api.request<MeData>(routes.api.me);
+    if (!result.ok || result.data.avatar === null) return false;
+    setWaitingSince(null);
+    replaceLocal(null);
+    show(<Alert variant="success" title={t("profile.avatar.saved")} live />, { focus: false });
+    router.refresh();
+    return true;
+  }, [replaceLocal, router, show]);
+
+  // The late warning's «تحقق الآن» calls the newest checkNow through this ref.
+  const checkRef = useRef<() => void>(() => undefined);
+  const lateAlert = useCallback(
+    (again: boolean) => (
+      <Alert variant="warning" title={t("profile.avatar.late")} live>
+        {again && <p>{t("profile.avatar.stillLate")}</p>}
+        <p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              checkRef.current();
+            }}
+          >
+            {t("profile.avatar.checkNow")}
+          </Button>
+        </p>
+      </Alert>
+    ),
+    [],
+  );
+
+  const checkNow = useCallback(async (): Promise<void> => {
+    if (await published()) return;
+    show(lateAlert(true), { focus: false });
+  }, [lateAlert, published, show]);
+
+  useEffect(() => {
+    checkRef.current = () => {
+      void checkNow();
+    };
+  }, [checkNow]);
+
+  // While waiting: every 3 seconds (not while the tab is hidden), for at most 60.
+  useEffect(() => {
+    if (waitingSince === null) return;
+    let busy = false;
+    const timer = window.setInterval(() => {
+      if (busy || document.visibilityState === "hidden") return;
+      if (clock() - waitingSince >= AVATAR_POLL_FOR_MS) {
+        window.clearInterval(timer);
+        setWaitingSince(null);
+        show(lateAlert(false), { focus: false });
+        return;
+      }
+      busy = true;
+      void published().finally(() => {
+        busy = false;
+      });
+    }, AVATAR_POLL_EVERY_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [lateAlert, published, show, waitingSince]);
+
   async function send(avatarId: string | null, action: "save" | "remove"): Promise<void> {
-    setNotice(null);
-    setFailure(null);
     setSubmitting(action);
     const result = await api.request<MeData>(routes.api.profile, {
       method: "PATCH",
@@ -115,15 +197,46 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
     if (result.ok) {
       setAnswered(result.data.version);
       generation.current += 1;
+      if (action === "save") {
+        replaceLocal(upload === null ? null : URL.createObjectURL(upload.file));
+        setWaitingSince(clock());
+        show(<Alert variant="success" title={t("profile.avatar.savedPending")} live />);
+      } else {
+        replaceLocal(null);
+        setWaitingSince(null);
+        show(<Alert variant="success" title={t("profile.avatar.removed")} live />);
+      }
       setUpload(null);
-      setNotice(action === "save" ? "saved" : "removed");
       router.refresh();
       return;
     }
-    if (result.code === "STATE_CONFLICT") setNotice("conflict");
-    else if (result.code === "MEDIA_INVALID") setNotice("invalid");
-    else if (result.code === "MEDIA_NOT_READY") setNotice("notReady");
-    else setFailure(result);
+    if (result.code === "STATE_CONFLICT") {
+      show(
+        <Alert variant="warning" title={t("profile.avatar.conflict")} live>
+          <p>
+            <a href={routes.account.profile}>{t("account.profile.conflict.reload")}</a>
+          </p>
+        </Alert>,
+      );
+    } else if (result.code === "MEDIA_INVALID") {
+      show(<Alert variant="danger" title={t("profile.avatar.invalid")} live />);
+    } else if (result.code === "MEDIA_NOT_READY") {
+      show(<Alert variant="warning" title={t("profile.avatar.notReady")} live />);
+    } else {
+      showFailure(result);
+    }
+  }
+
+  function showFailure(failure: ApiFailure): void {
+    show(
+      failure.code === "RATE_LIMITED" && failure.retryAfter !== null ? (
+        <Alert variant="danger" title={t("profile.avatar.failed")} live>
+          <p>{t("profile.avatar.rateLimited", { wait: formatWait(failure.retryAfter) })}</p>
+        </Alert>
+      ) : (
+        <FailureAlert title={t("profile.avatar.failed")} failure={failure} />
+      ),
+    );
   }
 
   function onSave(event: SubmitEvent<HTMLFormElement>): void {
@@ -143,41 +256,9 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
   return (
     <section className={styles.avatarSection} aria-labelledby="avatar-title">
       <h2 id="avatar-title">{t("profile.avatar.title")}</h2>
-      {(notice !== null || failure !== null) && (
-        <div ref={feedback} tabIndex={-1} className={styles.feedback}>
-          {notice === "saved" && <Alert variant="success" title={t("profile.avatar.saved")} live />}
-          {notice === "removed" && (
-            <Alert variant="success" title={t("profile.avatar.removed")} live />
-          )}
-          {notice === "conflict" && (
-            <Alert variant="warning" title={t("profile.avatar.conflict")} live>
-              <p>
-                <a href={routes.account.profile}>{t("account.profile.conflict.reload")}</a>
-              </p>
-            </Alert>
-          )}
-          {notice === "invalid" && (
-            <Alert variant="danger" title={t("profile.avatar.invalid")} live />
-          )}
-          {notice === "notReady" && (
-            <Alert variant="warning" title={t("profile.avatar.notReady")} live />
-          )}
-          {failure !== null &&
-            (failure.code === "RATE_LIMITED" && failure.retryAfter !== null ? (
-              <Alert variant="danger" title={t("profile.avatar.failed")} live>
-                <p>{t("profile.avatar.rateLimited", { wait: formatWait(failure.retryAfter) })}</p>
-              </Alert>
-            ) : (
-              <FailureAlert title={t("profile.avatar.failed")} failure={failure} />
-            ))}
-        </div>
-      )}
       <div className={styles.avatarCurrent}>
-        <Avatar name={name} image={avatar} size="lg" decorative />
-        <div>
-          <p className={styles.avatarLabel}>{t("profile.avatar.current")}</p>
-          {pending && <p className={styles.hint}>{t("profile.avatar.pending")}</p>}
-        </div>
+        <Avatar name={name} image={avatar} size="lg" decorative localSrc={localSrc} />
+        <p className={styles.avatarLabel}>{t("profile.avatar.current")}</p>
       </div>
       <form className={styles.form} method="post" noValidate onSubmit={onSave}>
         <div>
@@ -211,18 +292,20 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
             }}
           />
         )}
-        <div>
-          <SubmitButton
-            disabled={!ready}
-            disabledReason={blockedReason}
-            loading={submitting === "save"}
-            loadingLabel={t("account.profile.submitting")}
-          >
-            {t("profile.avatar.save")}
-          </SubmitButton>
-        </div>
+        {upload !== null && (
+          <div>
+            <SubmitButton
+              disabled={!ready}
+              disabledReason={blockedReason}
+              loading={submitting === "save"}
+              loadingLabel={t("account.profile.submitting")}
+            >
+              {t("profile.avatar.save")}
+            </SubmitButton>
+          </div>
+        )}
       </form>
-      {(avatar !== null || pending) && (
+      {(avatar !== null || pending || localSrc !== null) && upload === null && (
         <form method="post" noValidate onSubmit={onRemove}>
           <SubmitButton
             variant="secondary"

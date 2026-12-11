@@ -9,7 +9,18 @@ import { serverEnv } from "../env.ts";
 import { ApiError } from "../http/errors.ts";
 import { DEFAULT_LIMIT } from "../http/cursor.ts";
 import { traceIdOf } from "../http/trace.ts";
-import { readProfilePage, type ProfilePageData, type ProfileTab } from "./public.ts";
+import {
+  inboxRequest,
+  readConversation,
+  readMyConversations,
+} from "../conversations/conversations.ts";
+import {
+  readProfileContactItems,
+  readProfilePage,
+  type ContactItem,
+  type ProfilePageData,
+  type ProfileTab,
+} from "./public.ts";
 
 export type ProfilePageResult =
   | { kind: "ok"; data: ProfilePageData; viewerId: string | null }
@@ -61,5 +72,67 @@ export async function loadProfilePage(
       error: error instanceof ApiError ? error.code : "unexpected",
     });
     return { kind: "failed" };
+  }
+}
+
+/**
+ * DEC104 (task m2): what «راسل البائع» does on /profile/{id}, read for the page's reader:
+ *  - none: the reader's own profile, a block between them, or nothing open to talk about;
+ *  - guest: a link to sign in that comes back to the profile (the profile has an open item);
+ *  - conversation: the reader's latest conversation with this member opens;
+ *  - items: one opens at once, several open «عن أي إعلان أو طلب؟».
+ * A failed read hides the button (the page stays).
+ */
+export type ProfileContact =
+  | { kind: "none" }
+  | { kind: "guest" }
+  | { kind: "conversation"; id: string }
+  | { kind: "items"; items: ContactItem[] };
+
+export async function loadProfileContact(profileId: string): Promise<ProfileContact> {
+  const traceId = traceIdOf(await headers());
+  const env = serverEnv();
+  const auth = await pageSession();
+  if (auth?.identity.userId === profileId) return { kind: "none" };
+  try {
+    const items = await readProfileContactItems(
+      {
+        db: appDb(),
+        traceId,
+        appSecret: env.APP_SECRET,
+        supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+        claims: auth?.identity.claims ?? null,
+      },
+      profileId,
+    );
+    if (items === null) return { kind: "none" };
+    if (auth === null) return items.length > 0 ? { kind: "guest" } : { kind: "none" };
+
+    const ctx = {
+      db: appDb(),
+      traceId,
+      appSecret: env.APP_SECRET,
+      supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+      identity: () => Promise.resolve(auth.identity),
+    };
+    // A member who cannot write yet (email, terms) reads no inbox: the items, and API051 says why.
+    const latest = await readMyConversations(
+      ctx,
+      inboxRequest(new URLSearchParams({ other_id: profileId, limit: "1" })),
+    ).catch(() => null);
+    const first = latest?.items[0];
+    if (first !== undefined) {
+      const detail = await readConversation(ctx, first.id);
+      return detail.capabilities.disabled_reasons.message === "blocked"
+        ? { kind: "none" }
+        : { kind: "conversation", id: first.id };
+    }
+    return items.length > 0 ? { kind: "items", items } : { kind: "none" };
+  } catch (error) {
+    log.error("profile.contact_read_failed", {
+      trace_id: traceId,
+      error: error instanceof ApiError ? error.code : "unexpected",
+    });
+    return { kind: "none" };
   }
 }

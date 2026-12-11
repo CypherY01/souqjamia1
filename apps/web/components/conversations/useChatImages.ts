@@ -23,6 +23,12 @@ export interface ChatImageItem {
   readonly fileName: string;
   readonly state: UploadState;
   readonly removing: boolean;
+  /**
+   * Owner review 2 of m2 (item 1): the chosen file's own picture for the 64px thumbnail, a
+   * blob: URL of this tab (never uploaded or kept). Freed when the image is removed or sent; null
+   * in the /dev/ui gallery.
+   */
+  readonly localUrl: string | null;
 }
 
 /** The /dev/ui gallery's images: plain data a server page can pass. */
@@ -93,7 +99,7 @@ export function imagesBusy(items: readonly ChatImageItem[]): boolean {
 
 export function useChatImages(conversationId: string, initial: readonly PreviewImage[] = []) {
   const [items, setItems] = useState<readonly ChatImageItem[]>(() =>
-    initial.map((image, key) => ({ key, file: null, ...image, removing: false })),
+    initial.map((image, key) => ({ key, file: null, ...image, removing: false, localUrl: null })),
   );
   const [trimmed, setTrimmed] = useState<number | null>(null);
   const count = useRef(initial.length);
@@ -124,7 +130,14 @@ export function useChatImages(conversationId: string, initial: readonly PreviewI
       const added = accepted.map((file) => {
         const key = nextKey.current;
         nextKey.current += 1;
-        return { key, file, fileName: file.name, state: CHECKING, removing: false };
+        return {
+          key,
+          file,
+          fileName: file.name,
+          state: CHECKING,
+          removing: false,
+          localUrl: URL.createObjectURL(file),
+        };
       });
       count.current += added.length;
       setItems((current) => [...current, ...added]);
@@ -166,14 +179,21 @@ export function useChatImages(conversationId: string, initial: readonly PreviewI
         }
       }
       count.current -= 1;
+      if (item.localUrl !== null) URL.revokeObjectURL(item.localUrl);
       setItems((current) => current.filter((other) => other.key !== item.key));
     },
     [update],
   );
 
+  // The blob: URLs are freed here and in remove, not on unmount: React's development double mount
+  // would free them while the list still shows them. A page left with images chosen keeps at most
+  // three until the tab's document goes.
   const clear = useCallback(() => {
     count.current = 0;
-    setItems([]);
+    setItems((current) => {
+      for (const item of current) if (item.localUrl !== null) URL.revokeObjectURL(item.localUrl);
+      return [];
+    });
     setTrimmed(null);
   }, []);
 

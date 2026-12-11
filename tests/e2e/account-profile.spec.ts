@@ -116,11 +116,13 @@ test("/account/profile: save the name and college, and the header shows the new 
   await expect(page.getByLabel("الاسم")).toHaveValue("الاسم قبل التعديل");
   await rtlAndAxe(page);
 
-  // Nothing changed yet: said so, with no request.
-  await page.getByRole("button", { name: "حفظ التغييرات" }).click();
-  await expect(page.getByText("لم تغيّر شيئاً بعد.")).toBeVisible();
+  // Owner review 2 of m2 (item 4a): nothing changed yet, so «حفظ التغييرات» waits, with no notice.
+  const submit = page.getByRole("button", { name: "حفظ التغييرات" });
+  await expect(submit).toBeDisabled();
+  await expect(page.getByText("لم تغيّر شيئاً بعد.")).toHaveCount(0);
 
   await page.getByLabel("الاسم").fill("الاسم بعد التعديل");
+  await expect(submit).toBeEnabled();
   const college = page.getByLabel("الكلية");
   const firstCollege = await college.locator("option").nth(1).getAttribute("value");
   await college.selectOption(firstCollege ?? "");

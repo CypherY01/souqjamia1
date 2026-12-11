@@ -57,7 +57,9 @@
     "imagesMany": "{count} صور",
     "systemMessage": "رسالة من الموقع",
     "message": "رسالة",
-    "searchPlaceholder": "ابحث في المحادثات"
+    "searchPlaceholder": "ابحث في المحادثات",
+    "withMember": "محادثاتك مع",
+    "withNone": "لا محادثات لك مع هذا العضو."
   },
   "context": {
     "listing": "إعلان",
@@ -84,6 +86,7 @@
   "conversation": {
     "back": "كل المحادثات",
     "with": "المحادثة مع",
+    "otherChats": "محادثاتك الأخرى معه",
     "partyUnavailable": "هذا العضو غير متاح الآن، فلا يمكن مراسلته.",
     "notFoundTitle": "المحادثة غير متاحة",
     "notFoundBody": "لا توجد محادثة بهذا الرابط، أو أنك لست أحد طرفيها.",
@@ -156,7 +159,8 @@
       "openFailed": "تعذّر فتح الصورة. أعد المحاولة.",
       "pending": "{images} مع الرسالة",
       "add": "أضف صوراً، حتى {max} صور",
-      "private": "الصور خاصة بينكما"
+      "removeOne": "أزل الصورة {n} ({state})",
+      "retryOne": "أعد رفع الصورة {n}"
     },
     "upToDate": "لا رسائل جديدة."
   },

@@ -68,7 +68,10 @@ async function addImages(page: Page, count: number): Promise<void> {
     })),
   );
   await input.setInputFiles(files);
-  await expect(page.getByText("جاهزة", { exact: true })).toHaveCount(count, { timeout: 45_000 });
+  // Owner review 2 of m2: thumbnails without «جاهزة»; the state is on each one.
+  await expect(page.locator('[data-chat-thumb][data-phase="ready"]')).toHaveCount(count, {
+    timeout: 45_000,
+  });
 }
 
 async function send(page: Page): Promise<void> {
@@ -97,6 +100,35 @@ test("FR69 a conversation with an image is right to left, without horizontal scr
   await addImages(page, 1);
   await send(page);
   await expect(page.getByRole("img", { name: "صورة 1 من 1" })).toBeVisible({ timeout: 15_000 });
+  await rtlAndAxe(page);
+});
+
+test("owner review 2 of m2: three chosen images are 64px thumbnails with ✕, and the box and «أرسل» stay in view", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  test.setTimeout(90_000);
+  await chat(page, playwright, baseURL);
+  await addImages(page, 3);
+  const thumbs = page.locator("[data-chat-thumb]");
+  for (const box of await thumbs.evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().toJSON() as DOMRect),
+  )) {
+    expect(box.height).toBeLessThanOrEqual(65);
+    expect(box.width).toBeLessThanOrEqual(65);
+  }
+  // No file name and no «جاهزة» (the names are صورة-1.png ...).
+  await expect(page.getByText(/صورة-\d\.png/)).toHaveCount(0);
+  await expect(page.getByText("جاهزة", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^أزل الصورة 1/ })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "رسالتك" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "أرسل", exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  // ✕ takes one away.
+  await page.getByRole("button", { name: /^أزل الصورة 3/ }).click();
+  await expect(thumbs).toHaveCount(2);
   await rtlAndAxe(page);
 });
 
