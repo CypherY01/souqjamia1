@@ -390,8 +390,12 @@ test.describe("at one width", () => {
     );
 
     await page.goto("/account/listings?status=sold");
-    await page.getByRole("link", { name: "انشر إعلاناً مثل: آلة حاسبة علمية مباعة" }).click();
-    await expect(page).toHaveURL(/\/sell\?from=[0-9a-f-]{36}$/);
+    const copy = page.getByRole("link", { name: "انشر إعلاناً مثل: آلة حاسبة علمية مباعة" });
+    await expect(copy).toHaveAttribute("href", `/sell?from=${sold}`);
+    await copy.click();
+    // Once the wizard runs it drops ?from= (a reload restores the draft, DEC100): checking the
+    // address in between raced with that (the CI failure on 14bc1df).
+    await expect(page).toHaveURL(/\/sell$/);
     await expectStep(page, "الصور");
     // A new listing: no images are copied (DEC97 lets it go without them).
     await expect(page.getByText("0 من 10")).toBeVisible();
