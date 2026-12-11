@@ -219,7 +219,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | --- | --- |
 | `pg_trgm` | في schema `extensions`. مع `search_path = ''` تُكتب دواله ومشغّلاته بمخططها (`extensions.gin_trgm_ops`، و`operator(extensions.%)`)، و`ILIKE` يستعمل الفهرس بلا ذلك |
 | `public.listing` | RLS مفعّلة وبلا منح ولا سياسات. النص محفوظ بعد NFC والقص (قيد مثل `display_name`)، والعنوان سطر واحد، والوصف يحفظ LF وTAB. `search_text` عمود محسوب من `app.search_normalize(title \|\| ' ' \|\| description)` (DEC67) بفهرس GIN. قيد `listing_free_not_negotiable` (BR08) |
-| `public.listing_image` | الموضع من 1 إلى 10 (الأول الرئيسية)، والصورة في إعلان واحد (`listing_image_media_once`). وصورة واحدة على الأقل لكل إعلان عند الالتزام: المُشغّل المؤجل `listing_images_required` |
+| `public.listing_image` | الموضع من 1 إلى 10 (الأول الرئيسية)، والصورة في إعلان واحد (`listing_image_media_once`). ولا حدّ أدنى للصور: من 0 إلى 10 (DEC97؛ حُذف المُشغّل المؤجل `listing_images_required` في `m1_rules`) |
 | `app.active_categories()` | لـ `souq_web` (API030): الصفوف النشطة بترتيب العرض (و`app.active_meeting_points()` حُذفت بـ DEC96) |
 | `app.publish_listing(key, input)` | لـ `souq_web` (API034). بالترتيب: `assert_active_member`، والبنية (`BAD_REQUEST`)، و`idempotency_claim`، وRL05 (`RL05:hour` و`RL05:day`، مشتركان مع طلبات الشراء في 4.6)، وقفل صف `profile` للبائع ثم حد 200 (`LIMIT_REACHED`)، والحقول، والصور مقفلة بترتيب المعرّف (`MEDIA_INVALID` و`MEDIA_NOT_READY` بالحقل `media_ids.<n>`)، ثم الإدراج و`expires_at` فارغ للصور ومهمة `media.publish`. ترجع `(listing_id, created)` |
 | `app.owner_listing(id)` و`app.owner_listing_images(id)` | لـ `souq_web`: إعلان العضو نفسه وصوره، و`public_ready` حين توجد المقاسات العامة الثلاثة |
@@ -274,7 +274,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | الكائن | العمل |
 | --- | --- |
 | `public.favorite` | `(user_id, listing_id)` مفتاح أساسي (TC06: قيد في القاعدة، لا فحص ثم إدراج)، و`created_at` وقت الحفظ. RLS مفعّل بلا سياسة ولا صلاحية: المتصفح لا يقرؤه. الفهرسان `(user_id, created_at desc, listing_id desc)` للقائمة و`(listing_id)` |
-| `app.save_favorite(listing)` | لـ `souq_web` (API049): `assert_active_member`، ثم `NOT_FOUND` لإعلان لا يراه العامة (`app.public_listing_visible`)، وقفل صف `profile`، والحفظ المكرر لا يغيّر شيئاً ولا يُعدّ، ثم سقف 500 (`LIMIT_REACHED`، يُعدّ «غير المتاح» أيضاً)، والإدراج، ثم حد النجاح `DEC86:hour` (120). المباع وإعلان العضو نفسه يُحفظان |
+| `app.save_favorite(listing)` | لـ `souq_web` (API049): `assert_active_member`، ثم `NOT_FOUND` لإعلان لا يراه العامة (`app.public_listing_visible`)، وقفل صف `profile`، والحفظ المكرر لا يغيّر شيئاً ولا يُعدّ، ثم سقف 500 (`LIMIT_REACHED`، يُعدّ «غير المتاح» أيضاً)، والإدراج، ثم حد النجاح `DEC86:hour` (120). المباع يُحفظ، وإعلان العضو نفسه `SELF_ACTION` (DEC102، `m1_rules`) |
 | `app.remove_favorite(listing)` | لـ `souq_web` (API050): `assert_active_member` ثم الحذف. تنجح دائماً، بلا حد |
 | `app.my_favorites(after_key, after_id, limit)` | لـ `souq_web` (API048): مفضلة العضو بالأحدث حفظاً ثم المعرّف، والمؤشر `(saved_key, listing_id)`. `available` هو `public_listing_visible`، وإن كان خطأً فكل أعمدة البطاقة null (UC05) |
 | `app.favorite_flags(listing_ids)` | لـ `souq_web`: ما حفظه القارئ من القائمة (51 على الأكثر)، لـ `is_favorite` في API031 وAPI032. القارئ من `app.public_viewer()`، فالزائر والجلسة المحدودة بلا صفوف ولا خطأ |
@@ -290,8 +290,8 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 
 | الكائن | العمل |
 | --- | --- |
-| `public.wanted_request` | الطلب ودورة حياته. CHECK للنصوص (5 إلى 100 و10 إلى 1000 محرفاً بعد NFC والقص)، والميزانية null أو 0 إلى 5,000,000، و`reopen_count` 0 أو 1، و`expires_at` لا يتجاوز الإنشاء + 90 يوماً (BR37). قيد `wanted_lifecycle_columns`: كل حالة بأعمدتها كاملة، والمعاد فتحه يحفظ أول إغلاقه. `search_text` مولَّد كالإعلان (DEC67). RLS مفعّل بلا سياسة ولا صلاحية |
-| `app.create_wanted(key, input)` | لـ `souq_web` (API045)، بترتيب `app.publish_listing`: البنية، ثم `idempotency_claim` (`POST /api/wanted`)، ثم RL05 **بنفس عدادي الإعلانات ومفتاحهما**، ثم قفل `profile` وسقف 20 نشطاً الآن، ثم الحقول (`unavailable` للفئة أو المكان المعطّل). الانتهاء بعد 60 يوماً |
+| `public.wanted_request` | الطلب ودورة حياته. CHECK للنصوص (5 إلى 100 و10 إلى 1000 محرفاً بعد NFC والقص)، والميزانية null أو 0 إلى 5,000,000، و`reopen_count` 0 أو 1، و`expires_at` لا يتجاوز الإنشاء + 60 يوماً (BR37، DEC101). قيد `wanted_lifecycle_columns`: كل حالة بأعمدتها كاملة، والمعاد فتحه يحفظ أول إغلاقه. `search_text` مولَّد كالإعلان (DEC67). RLS مفعّل بلا سياسة ولا صلاحية |
+| `app.create_wanted(key, input)` | لـ `souq_web` (API045)، بترتيب `app.publish_listing`: البنية، ثم `idempotency_claim` (`POST /api/wanted`)، ثم RL05 **بنفس عدادي الإعلانات ومفتاحهما**، ثم قفل `profile` وسقف 20 نشطاً الآن، ثم الحقول (`unavailable` للفئة أو المكان المعطّل). الانتهاء بعد 30 يوماً (DEC101) |
 | `app.update_wanted(id, version, patch)` | لـ `souq_web` (API046): تعديل جزئي. `NOT_FOUND` لطلب غيره، و`FORBIDDEN` للمخفي، و`STATE_CONFLICT` لغير النشط الآن أو نسخة قديمة. ما لم يتغير يرجع نفس النسخة ولا يُعدّ، ثم `DEC87:hour` (30). مكان BR41/DEC46 تعليق للمهمة 5.5 |
 | `app.transition_wanted(id, action, version)` | لـ `souq_web` (API047): `found` و`close` من النشط، و`reopen` من الموجود أو المغلق مرة واحدة قبل `app.wanted_reopen_deadline()` (`DEADLINE_PASSED` بعدها)، وسقف 20 تحت قفل `profile` (`LIMIT_REACHED`). غير ذلك `STATE_CONFLICT` |
 | `app.wanted_list(...)` | لـ `souq_web` (API042): النشط الآن وغير المخفي لصاحب ظاهر، بمطابقة DEC84 والترتيب: المجموعة، ثم الأحدث، ثم المعرّف |
@@ -454,6 +454,15 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **6.1 (الصفقات):** إنشاء الصفقة يُفحص بـ `app.pair_blocked`، وتأكيد الصفقة الموجودة يبقى مسموحاً (DEC12، DEC39).
 - **7.2 (البلاغات):** البلاغ لا يفحص الحظر (UC15).
 - **لا تدقيق ولا إشعار** للحظر ولا لإلغاءاته (DEC95 هـ وو).
+
+## قواعد المراجعة m1 (DEC97 وDEC98 وDEC101 وDEC102)
+
+`20261211090000_m1_rules.sql`، وتفاصيله في `plan/task-m1.md`:
+
+- **DEC97:** الإعلان من 0 إلى 10 صور في `app.publish_listing` و`app.update_listing`، وحُذف المُشغّل المؤجل `listing_images_required`. إعلان بلا صور لا يُنشئ مهمة `media.publish`، والتعديل إلى قائمة فارغة يفصل الصور 24 ساعة (RET01).
+- **DEC98:** كل مبلغ بالريال الصحيح، ويُخزَّن بالهللات: CHECK `listing_price_whole_riyals` و`wanted_budget_whole_riyals` و`offer_amount_whole_riyals` (`% 100 = 0`)، والدوال ترفض الكسر بـ `too_many_decimals`. المبالغ المخزنة من قبل قُرّبت صراحة إلى أقرب ريال (والموجب دون نصف ريال صار ريالاً واحداً).
+- **DEC101:** الطلب ينتهي بعد 30 يوماً، ولا يبقى نشطاً بعد اليوم 60 (CHECK `wanted_lifetime`)، وإعادة الفتح تنتهي بالأقرب من الإعادة + 30 والإنشاء + 60.
+- **DEC102:** `app.save_favorite` يرفض إعلان العضو نفسه بـ `SELF_ACTION`، وحُذفت المفضلات القديمة منه، و`app.favorite_flags` يعيد `(listing_id, own)` ليترك الخادم `is_favorite` في إعلان القارئ نفسه.
 
 ## schema `rls`
 
