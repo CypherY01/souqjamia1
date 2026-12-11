@@ -166,7 +166,7 @@ export const REVIEW_LISTINGS: readonly ReviewListing[] = [
     detail: "السعة ١٢٨ جيجا، مع الشاحن.",
     category: "electronics",
     condition: "like_new",
-    priceMinor: 250_050,
+    priceMinor: 250_000,
     negotiable: true,
   },
   {
@@ -491,7 +491,7 @@ export const REVIEW_WANTED: readonly {
     title: "مطلوب دراجة هوائية تجريبية",
     detail: "مقاس 26 أو 28.",
     category: "vehicles",
-    budgetMinor: 30_050,
+    budgetMinor: 30_000,
     urgent: false,
   },
   {

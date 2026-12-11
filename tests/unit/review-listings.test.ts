@@ -6,6 +6,8 @@ import {
   REVIEW_BUYER_EMAIL,
   REVIEW_LISTINGS,
   REVIEW_MESSAGES,
+  REVIEW_SHAPES,
+  REVIEW_WANTED,
   seedReviewConversation,
   seedReviewMessages,
   seedReviewListings,
@@ -150,5 +152,13 @@ describe("review:listings runs on the local Supabase only (owner condition on ta
       // BR08: a free item is not negotiable.
       if (item.priceMinor === 0) expect(item.negotiable).toBe(false);
     }
+  });
+
+  // DEC98: whole riyals only (CHECK listing_price_whole_riyals and the wanted budget's); a
+  // 2,500.50 price stopped pnpm review:listings on a fresh database in the m2 review.
+  it("DEC98 every review price and budget is whole riyals", () => {
+    for (const item of [...REVIEW_LISTINGS, ...REVIEW_SHAPES])
+      expect(item.priceMinor % 100).toBe(0);
+    for (const item of REVIEW_WANTED) expect((item.budgetMinor ?? 0) % 100).toBe(0);
   });
 });
