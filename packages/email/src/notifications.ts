@@ -45,7 +45,8 @@ export class UnknownEmailEventError extends Error {
 export const EMAIL_PATHS = {
   login: "/login",
   notifications: "/notifications",
-  preferences: "/account/notifications",
+  // Item ح (task m1): the email switches are a section of «حسابي».
+  preferences: "/account#email",
 } as const;
 
 /** Plain text, or a value shown left to right and isolated (an address). */

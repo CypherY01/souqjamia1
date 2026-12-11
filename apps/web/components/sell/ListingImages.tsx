@@ -7,6 +7,7 @@
 import { IMAGE_MIME_TYPES, LISTING_IMAGES_MAX } from "@souq/domain";
 import { formatNumber, t } from "@souq/i18n";
 import { useState } from "react";
+import { recheckable } from "../../lib/client/upload";
 import { useHydrated } from "../../lib/client/use-hydrated";
 import { UploadStatus } from "../media/UploadStatus";
 import { Alert } from "../ui/Alert";
@@ -104,7 +105,7 @@ export function ListingImages({ images, error }: ListingImagesProps) {
                   removing={item.removing}
                   expiredText={item.restored ? t("sell.images.expired") : undefined}
                   onRetry={
-                    item.file === null
+                    item.file === null && !recheckable(item.state)
                       ? undefined
                       : () => {
                           images.retry(item);

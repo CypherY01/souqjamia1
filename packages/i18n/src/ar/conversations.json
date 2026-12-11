@@ -58,7 +58,9 @@
     "otherConversations": "محادثاتك الأخرى",
     "imagesOne": "صورة",
     "imagesTwo": "صورتان",
-    "imagesMany": "{count} صور"
+    "imagesMany": "{count} صور",
+    "systemMessage": "رسالة من الموقع",
+    "message": "رسالة"
   },
   "context": {
     "listing": "إعلان",

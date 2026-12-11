@@ -6,11 +6,18 @@
 //     pages built so far (item 7): each later task adds its own.
 //   - An unconfirmed email (confirmation on, DEC63) gets the resend form, and policy versions
 //     published after signup get the acknowledgment form (API119, DEC69, item 8).
+//   - Item ح (task m1): the email switches (API029) are the section #email here; the old
+//     /account/notifications redirects to it (next.config.ts). An unconfirmed member, or one who
+//     has not accepted new terms, sees why they cannot change (API029 refuses both).
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { t } from "@souq/i18n";
 import { PolicyAcknowledgeForm } from "../../components/account/PolicyAcknowledgeForm";
 import { ResendForm } from "../../components/auth/ResendForm";
+import {
+  EmailPreferences,
+  type PreferencesBlocked,
+} from "../../components/notifications/EmailPreferences";
 import { Alert } from "../../components/ui/Alert";
 import { DateText } from "../../components/ui/Display";
 import { loadAccount } from "../../lib/account/me";
@@ -39,6 +46,8 @@ export default async function AccountPage() {
   );
   const denial = memberDenial(state);
   const policies = denial === "TERMS_NOT_ACKNOWLEDGED" ? await currentPolicies(db, traceId) : null;
+  const emailBlocked: PreferencesBlocked | null =
+    denial === "EMAIL_NOT_CONFIRMED" || denial === "TERMS_NOT_ACKNOWLEDGED" ? denial : null;
 
   return (
     <div className={styles.page}>
@@ -100,6 +109,14 @@ export default async function AccountPage() {
         </dl>
       </section>
 
+      <section id="email" className={styles.section} aria-labelledby="account-email-title">
+        <h2 id="account-email-title">{t("notifications.preferences.title")}</h2>
+        <EmailPreferences
+          initial={{ groups: me.preferences.email_groups, version: me.preferences.version }}
+          blocked={emailBlocked}
+        />
+      </section>
+
       <nav className={styles.section} aria-labelledby="account-sections-title">
         <h2 id="account-sections-title">{t("account.home.sections.title")}</h2>
         <ul className={styles.links}>
@@ -130,10 +147,6 @@ export default async function AccountPage() {
           <li>
             <a href={routes.account.security}>{t("account.home.sections.security")}</a>
             <p className={styles.note}>{t("account.home.sections.securityHint")}</p>
-          </li>
-          <li>
-            <a href={routes.account.notifications}>{t("account.home.sections.notifications")}</a>
-            <p className={styles.note}>{t("account.home.sections.notificationsHint")}</p>
           </li>
           <li>
             <a href={routes.account.delete}>{t("account.home.sections.delete")}</a>

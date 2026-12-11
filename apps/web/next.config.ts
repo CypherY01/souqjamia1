@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
       { source: "/favicon.ico", headers },
     ]);
   },
+  // Item ح (task m1): the email switches moved into «حسابي». The old page answers 308 before
+  // any page code runs (a redirect() inside a streamed page would keep status 200).
+  redirects() {
+    return Promise.resolve([
+      { source: "/account/notifications", destination: "/account#email", permanent: true },
+    ]);
+  },
 };
 
 export default function config(phase: string): NextConfig {

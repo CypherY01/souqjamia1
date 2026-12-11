@@ -20,7 +20,13 @@ import { Alert } from "../../../components/ui/Alert";
 import { Avatar } from "../../../components/ui/Avatar";
 import { SubmitButton } from "../../../components/ui/SubmitButton";
 import { api, type ApiFailure } from "../../../lib/client/api";
-import { removeUpload, uploadImage, type UploadState } from "../../../lib/client/upload";
+import {
+  followUpload,
+  recheckable,
+  removeUpload,
+  uploadImage,
+  type UploadState,
+} from "../../../lib/client/upload";
 import { useHydrated } from "../../../lib/client/use-hydrated";
 import type { ImageSet } from "../../../lib/media/public";
 import { routes } from "../../../lib/routes";
@@ -70,6 +76,21 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
     setFailure(null);
     void uploadImage(file, "avatar", (state) => {
       if (generation.current === mine) setUpload({ file, state });
+    });
+  }
+
+  /** Item ل (task m1): a slow upload is asked again (API039), any other failure sent again. */
+  function recheck(): void {
+    if (upload === null) return;
+    const { file, state } = upload;
+    if (!recheckable(state)) {
+      start(file);
+      return;
+    }
+    generation.current += 1;
+    const mine = generation.current;
+    void followUpload(state.uploadId, (next) => {
+      if (generation.current === mine) setUpload({ file, state: next });
     });
   }
 
@@ -185,7 +206,7 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
             fileName={upload.file.name}
             purpose="avatar"
             onRetry={() => {
-              start(upload.file);
+              recheck();
             }}
             onRemove={() => {
               void discard();

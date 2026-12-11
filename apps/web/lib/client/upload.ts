@@ -7,7 +7,9 @@
 //     60-second preview, none for a student card) or rejected with a safe reason.
 // Every outcome is a distinct state (FR80): rejected (the image), failed (the network, the
 // quota, the service), expired (the five minutes ran out), slow (no decision within a minute).
-// Retrying is a new upload: the screen removes the old one with removeUpload (API040).
+// Retrying is a new upload: the screen removes the old one with removeUpload (API040). Item ل
+// (task m1): a slow one is not sent again; «أعد المحاولة» asks API039 again (recheckable,
+// followUpload), and the member removes and uploads it again only if it stays slow.
 // Task 5.3: a chat image names its conversation (UploadTarget, API037's context_id).
 import { declaredImageProblem, enums } from "@souq/domain";
 import { routes } from "../routes.ts";
@@ -200,6 +202,14 @@ export async function uploadImage(
     if (!polled.ok) return set({ phase: "failed", ...failureOf(polled) });
     upload = polled.data;
   }
+}
+
+/**
+ * Item ل (task m1): an upload whose processing outlasted the minute (slow) keeps its upload id,
+ * so «أعد المحاولة» follows it again with followUpload (API039) instead of sending the file again.
+ */
+export function recheckable(state: UploadState): state is UploadState & { uploadId: string } {
+  return state.phase === "failed" && state.failure === "slow" && state.uploadId !== null;
 }
 
 /** API040: removes an unattached upload (before a retry, or when the member removes it). */

@@ -4,7 +4,8 @@
 // uploading, processing, ready (with its 60-second private preview), rejected with the safe
 // reason, failed (network, quota, service, slow) with a retry, and expired. The state is said in
 // text, never by color alone, and announced as it changes. A student card shows no preview after
-// upload (DEC83). The file name is the member's text (SafeText).
+// upload (DEC83). The file name is the member's text (SafeText). Item ل (task m1): a slow one says
+// to wait a minute and press «أعد المحاولة», which asks its state again (the screen's onRetry).
 import { t, formatWait, type MessageKey } from "@souq/i18n";
 import type { enums } from "@souq/domain";
 import type { UploadFailure, UploadPhase } from "../../lib/client/upload";
@@ -115,7 +116,9 @@ export function UploadStatus({
         <div className={styles.actions}>
           {canRetry && retry !== undefined && (
             <Button type="button" variant="secondary" onClick={retry}>
-              {t("media.actions.retry")}
+              {state.phase === "failed" && state.failure === "slow"
+                ? t("media.actions.recheck")
+                : t("media.actions.retry")}
             </Button>
           )}
           {!busy && remove !== undefined && (

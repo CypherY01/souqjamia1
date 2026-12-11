@@ -13,7 +13,13 @@
 //    takes it out of the list: the edit detaches it when saved (API035), never API040.
 import { LISTING_IMAGES_MAX } from "@souq/domain";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { followUpload, removeUpload, uploadImage, type UploadState } from "../../lib/client/upload";
+import {
+  followUpload,
+  recheckable,
+  removeUpload,
+  uploadImage,
+  type UploadState,
+} from "../../lib/client/upload";
 
 export type ServerProblem = "invalid" | "notReady";
 
@@ -206,6 +212,11 @@ export function useListingImages(
 
   const retry = useCallback(
     (item: ImageItem) => {
+      // Item ل (task m1): a slow upload is asked again (API039), not sent again.
+      if (recheckable(item.state)) {
+        follow(item.key, item.state.uploadId);
+        return;
+      }
       const file = item.file;
       if (file === null) return;
       void (async () => {
@@ -214,7 +225,7 @@ export function useListingImages(
         start(item.key, file);
       })();
     },
-    [start, update],
+    [follow, start, update],
   );
 
   const remove = useCallback(

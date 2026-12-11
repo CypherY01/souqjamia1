@@ -40,7 +40,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
       <h1>{t("notifications.page.title")}</h1>
       <p className={styles.intro}>
         {t("notifications.page.intro")}{" "}
-        <a href={routes.account.notifications}>{t("notifications.page.preferencesLink")}</a>
+        <a href={routes.account.emailPreferences}>{t("notifications.page.preferencesLink")}</a>
       </p>
     </>
   );

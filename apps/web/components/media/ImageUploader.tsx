@@ -7,7 +7,13 @@
 import { useRef, useState } from "react";
 import { IMAGE_MIME_TYPES, type enums } from "@souq/domain";
 import { t } from "@souq/i18n";
-import { removeUpload, uploadImage, type UploadState } from "../../lib/client/upload";
+import {
+  followUpload,
+  recheckable,
+  removeUpload,
+  uploadImage,
+  type UploadState,
+} from "../../lib/client/upload";
 import { useHydrated } from "../../lib/client/use-hydrated";
 import { UploadStatus } from "./UploadStatus";
 import styles from "./media.module.css";
@@ -63,6 +69,13 @@ export function ImageUploader({ purpose, idPrefix }: ImageUploaderProps) {
   }
 
   async function retry(item: Item): Promise<void> {
+    // Item ل (task m1): a slow upload is asked again (API039), not sent again.
+    if (recheckable(item.state)) {
+      await followUpload(item.state.uploadId, (state) => {
+        update(item.key, { state });
+      });
+      return;
+    }
     if (item.state.uploadId !== null) await removeUpload(item.state.uploadId);
     update(item.key, { state: CHECKING });
     enqueue(item.key, item.file);

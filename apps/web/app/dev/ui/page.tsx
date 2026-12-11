@@ -11,8 +11,7 @@ import { SiteHeader } from "../../../components/layout/SiteHeader";
 import { UploadStatus, type UploadStatusState } from "../../../components/media/UploadStatus";
 import { MarkAllRead } from "../../../components/notifications/MarkAllRead";
 import { NotificationList } from "../../../components/notifications/NotificationList";
-import { PreferencesForm } from "../../../components/notifications/PreferencesForm";
-import { RequiredEmailNotice } from "../../../components/notifications/RequiredEmailNotice";
+import { EmailPreferences } from "../../../components/notifications/EmailPreferences";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert } from "../../../components/ui/Alert";
 import { Badge, NegotiableBadge, StudentBadge } from "../../../components/ui/Badge";
@@ -115,6 +114,8 @@ const uploadStates: readonly { id: string; state: UploadStatusState }[] = [
   { id: "rejected", state: { ...uploadIdle, phase: "rejected", reason: "unsupported_type" } },
   { id: "animated", state: { ...uploadIdle, phase: "rejected", reason: "animated" } },
   { id: "failed", state: { ...uploadIdle, phase: "failed", failure: "network" } },
+  // Item ل (task m1): the slow state with «أعد المحاولة».
+  { id: "slow", state: { ...uploadIdle, phase: "failed", failure: "slow" } },
   {
     id: "limited",
     state: { ...uploadIdle, phase: "failed", failure: "rateLimited", retryAfter: 600 },
@@ -529,17 +530,15 @@ export default function DevUiPage() {
         </div>
         <h3>{t("dev.notifications.markAll")}</h3>
         <MarkAllRead ids={[sampleNotifications[0]?.id ?? ""]} preview />
-        <h3>{t("dev.notifications.required")}</h3>
-        <RequiredEmailNotice />
         <h3>{t("dev.notifications.form")}</h3>
-        <PreferencesForm
+        <EmailPreferences
           initial={{ groups: sampleGroupsOff, version: 1 }}
           blocked={null}
           preview
           idPrefix="dev-groups"
         />
         <h3>{t("dev.notifications.blocked")}</h3>
-        <PreferencesForm
+        <EmailPreferences
           initial={{ groups: sampleGroupsOff, version: 1 }}
           blocked="TERMS_NOT_ACKNOWLEDGED"
           preview

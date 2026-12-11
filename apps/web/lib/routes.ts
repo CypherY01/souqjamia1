@@ -62,8 +62,9 @@ export const routes = {
     security: "/account/security",
     // Task 3.7: the deletion request (API026, DEC81).
     delete: "/account/delete",
-    // Task 3.8: the optional email groups (API029).
-    notifications: "/account/notifications",
+    // Task 3.8: the optional email groups (API029). Item ح (task m1): a section of /account;
+    // next.config.ts redirects the old /account/notifications here.
+    emailPreferences: "/account#email",
     // Task 5.7: the private block list (API064, API063).
     blocks: "/account/blocks",
   },
