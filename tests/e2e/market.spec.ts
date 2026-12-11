@@ -53,16 +53,60 @@ test("FR06 FR13 the home page, the market and a listing are right to left, witho
   await expect(results(page).getByText("مجاني")).toBeVisible();
   await expect(results(page).getByText("الصور قيد التجهيز").first()).toBeVisible();
   await rtlAndAxe(page);
-  // Owner, m2 note 2: one search field, the filters in one line beside or under it, and the
-  // header's search hidden on /market.
+  // Owner, m2 review items 2 and 7: the header's box is the market's search, filled with the
+  // text (no second box, no «نتائج البحث عن» line); the filters are one line under the title.
   await expect(page.getByLabel("الفئة", { exact: true })).toBeVisible();
   await expect(page.getByRole("searchbox")).toHaveCount(1);
+  await expect(page.getByRole("searchbox", { name: "ابحث في السوق" })).toHaveValue(word);
+  await expect(page.getByText("نتائج البحث عن")).toHaveCount(0);
   await rtlAndAxe(page);
 
   await page.goto(`/listing/${id}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("طاولة دراسة للعرض");
   await rtlAndAxe(page);
   expect(broken).toEqual([]);
+});
+
+test("owner m2 review items 5 and 9: «إعادة ضبط» restores every default and hides, and links carry the chosen filters only", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  only360();
+  const seller = await newSeller(playwright, baseURL);
+  const word = uniqueWord();
+  await insertListing(seller, { title: `جهاز ${word}`, category: "electronics" });
+
+  // An empty value never stays in the link (the proxy's redirect, item 9).
+  await page.goto(`/market?q=&category=&condition=&sort=`);
+  await expect(page).toHaveURL(/\/market$/);
+  await page.goto(`/market?q=${word}&category=&condition=&sort=price_asc`);
+  expect([...new URL(page.url()).searchParams.keys()]).toEqual(["q", "sort"]);
+
+  // A changed filter opens the clean link at once.
+  await expect(
+    page.locator('form[data-market-search] [data-submit-on-change="ready"]'),
+  ).toBeAttached();
+  await page.getByLabel("الفئة", { exact: true }).selectOption({ label: "الإلكترونيات" });
+  await expect(page).toHaveURL(/category=electronics/);
+  expect([...new URL(page.url()).searchParams.keys()].sort()).toEqual(["category", "q", "sort"]);
+
+  // «إعادة ضبط» empties the box and every select, then hides (item 5).
+  await page.getByRole("link", { name: "إعادة ضبط" }).click();
+  await expect(page).toHaveURL(/\/market$/);
+  await expect(page.getByRole("searchbox", { name: "ابحث في السوق" })).toHaveValue("");
+  await expect(page.getByLabel("الفئة", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("حالة الغرض", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("الترتيب", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("link", { name: "إعادة ضبط" })).toHaveCount(0);
+
+  // Without JavaScript «اعرض النتائج» sends the form, and the link still has no empty value.
+  await page.route("**/_next/static/chunks/*.js", (route) => route.abort());
+  await page.goto(`/market?q=${word}`);
+  await page.getByLabel("الفئة", { exact: true }).selectOption({ label: "الإلكترونيات" });
+  await page.getByRole("button", { name: "اعرض النتائج" }).click();
+  await expect(page).toHaveURL(/category=electronics/);
+  expect([...new URL(page.url()).searchParams.keys()].sort()).toEqual(["category", "q"]);
 });
 
 test("FR07 DEC84 the header search works without JavaScript: exact results, then «نتائج قريبة»", async ({
@@ -133,15 +177,17 @@ test("TC04 FR12 the filters live in the URL, applying them shows the first page,
   await expect(results(page).getByRole("article")).toHaveCount(1);
   await expect(results(page).getByRole("article")).toContainText("جهاز كالجديد");
 
-  // No results is not a failure (FR07), and it offers the reset.
+  // No results is not a failure (FR07), and it offers the reset: one line and one button, the
+  // only «إعادة ضبط» on the page (owner, m2 review items 6 and 8).
   await page.goto(`/market?q=${word}&category=vehicles`);
   await expect(page.getByRole("heading", { name: "لا نتائج" })).toBeVisible();
   // Next.js keeps an empty route announcer with role=alert outside the results.
   await expect(results(page).getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "إعادة ضبط" })).toHaveCount(1);
 
-  await page.getByRole("link", { name: "إعادة ضبط" }).first().click();
+  await page.getByRole("link", { name: "إعادة ضبط" }).click();
   await expect(page).toHaveURL(/\/market$/);
-  await expect(page.getByRole("searchbox", { name: "ابحث في الإعلانات" })).toHaveValue("");
+  await expect(page.getByRole("searchbox", { name: "ابحث في السوق" })).toHaveValue("");
 
   // TC29: a bad filter or cursor in a shared link is its own state, with the first page.
   await page.goto(`/market?q=${word}&cursor=forged`);

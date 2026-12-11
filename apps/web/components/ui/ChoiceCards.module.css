@@ -34,15 +34,11 @@
   gap: var(--space-2);
 }
 
+/* Owner, m2 review item 10: full-width rows on a phone, two columns from 768px (the form column
+   is 640px, so a third column would break the words). */
 @media (min-width: 768px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1440px) {
-  .cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -93,9 +89,10 @@
   min-inline-size: 0;
 }
 
+/* Whole words only: a long word moves to the next line, never split («مستعم/ل»). */
 .label {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .optionHint {

@@ -52,12 +52,19 @@
   outline-offset: 2px;
 }
 
+/* Owner, m2 review item 4: one fixed 4:3 frame for every card, whatever the photo's shape: the
+   frame never grows with a tall photo (flex: none, overflow hidden), and the photo covers it. */
 .media {
+  position: relative;
+  flex: none;
+  overflow: hidden;
   aspect-ratio: 4 / 3;
   background-color: var(--color-subtle-green);
 }
 
 .image {
+  position: absolute;
+  inset: 0;
   display: block;
   inline-size: 100%;
   block-size: 100%;
@@ -215,81 +222,20 @@
   color: var(--color-text-muted);
 }
 
-/* ---------- market filters (owner, m2 note 2: one field, then one line of filters) ---------- */
+/* ---------- market filters (owner, m2 review item 2: one line under the title) ---------- */
 
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
   margin-block-end: var(--space-4);
 }
 
-.query {
-  position: relative;
-  display: flex;
-  flex: 1 1 100%;
-  min-inline-size: 0;
-}
-
-@media (min-width: 1024px) {
-  .query {
-    flex: 1 1 18rem;
-  }
-}
-
-.queryInput {
-  flex: 1;
-  min-inline-size: 0;
-  min-block-size: var(--target-size);
-  padding-inline: var(--space-4) calc(var(--target-size) + var(--space-1));
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-pill);
-  background-color: var(--color-card);
-  color: var(--color-text);
-}
-
-.queryInput:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.queryButton {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: var(--space-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--target-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background-color: transparent;
-  color: var(--color-primary);
-  cursor: pointer;
-}
-
-.queryButton:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: -2px;
-}
-
-/* One line: three compact selects and «إعادة ضبط»; on a phone the line scrolls sideways. */
+/* Three compact selects, the no-JavaScript button and «إعادة ضبط»; on a phone the line scrolls
+   sideways. */
 .filterRow {
   display: flex;
-  flex: 1 1 100%;
   align-items: center;
   gap: var(--space-2);
   overflow-x: auto;
   padding-block: 2px;
-}
-
-@media (min-width: 1024px) {
-  .filterRow {
-    flex: 0 1 auto;
-    overflow-x: visible;
-  }
 }
 
 .compact {
@@ -307,9 +253,28 @@
   font-size: var(--text-sm);
 }
 
-.compactSelect:focus-visible {
+.compactSelect:focus-visible,
+.applyButton:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* Without JavaScript only: once SubmitOnChange is ready, a changed select applies at once. */
+.applyButton {
+  flex: none;
+  min-block-size: var(--control-md);
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filters:has([data-submit-on-change="ready"]) .applyButton {
+  display: none;
 }
 
 .reset {

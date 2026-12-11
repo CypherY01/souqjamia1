@@ -44,19 +44,23 @@
 /* ---------- DEC103 (task m2): the messages frame ---------- */
 
 /* One frame: the list pane and the conversation pane side by side from 1024px, inside a card as
-   tall as the window, each scrolling inside itself. Below 1024px one pane per page. */
+   tall as the window, each scrolling inside itself. Below 1024px one pane per page.
+   Owner, m2 review item 1: the frame fills the screen under the header (globals.css makes the
+   body 100dvh and hides the footer on these pages), and only the list and the messages scroll;
+   the head, the context strip and the box stay in place, on every width. */
 .frame {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-3);
+  min-block-size: 0;
 }
 
 @media (min-width: 1024px) {
   .frame {
     display: grid;
     grid-template-columns: minmax(20rem, 1fr) minmax(0, 2fr);
-    block-size: calc(100dvh - 9rem);
-    min-block-size: 32rem;
+    grid-template-rows: minmax(0, 1fr);
     gap: 0;
     overflow: hidden;
     border: 1px solid var(--color-divider);
@@ -68,6 +72,7 @@
 /* The list pane (InboxPanel). */
 .listPane {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-block-size: 0;
 }
@@ -153,14 +158,15 @@
 }
 
 .listBody {
+  position: relative;
   flex: 1;
   min-block-size: 0;
+  overflow-y: auto;
   padding-block-start: var(--space-2);
 }
 
 @media (min-width: 1024px) {
   .listBody {
-    overflow-y: auto;
     padding: var(--space-2);
   }
 }
@@ -325,13 +331,23 @@
 
 /* ---------- the conversation pane ---------- */
 
-/* Below 1024px the pane grows with its content (the chosen images, the offer bar) and the page
-   scrolls; only the messages area has a height limit, so the box stays near the screen. */
+/* The pane fills the frame; the messages area takes what the head, the strip, the offer bar and
+   the box leave (owner, m2 review item 1). */
 .chatPane {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-2);
   min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.chatPane > * {
+  flex: none;
+}
+
+.chatPane > .thread {
+  flex: 1;
 }
 
 @media (min-width: 1024px) {
@@ -495,9 +511,12 @@
   flex: 1;
   flex-direction: column;
   gap: var(--space-2);
-  min-block-size: 12rem;
-  max-block-size: calc(100dvh - 18rem);
+  /* The containing block of the visually hidden texts inside the messages (position: absolute):
+     without it they hang below the screen and the page itself grows (owner, m2 review item 1). */
+  position: relative;
+  min-block-size: 6rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-2);
   border-radius: var(--radius-card);
   background-color: var(--color-surface-muted);
@@ -509,8 +528,6 @@
   }
 
   .scroll {
-    min-block-size: 0;
-    max-block-size: none;
     padding: var(--space-3) var(--space-4);
     border-radius: 0;
   }

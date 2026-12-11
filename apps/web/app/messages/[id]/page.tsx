@@ -113,7 +113,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
 
   const { conversation, messages, inbox, referenceMinor } = result;
   return (
-    <div className={styles.frame}>
+    <div className={styles.frame} data-chat-frame="">
       {inbox !== null && (
         <div className={styles.side}>
           <InboxPanel

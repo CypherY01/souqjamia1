@@ -93,6 +93,30 @@
   font-weight: 600;
 }
 
+/* Red text and icon on white (4.8:1), hover included: red on the grey hover is below 4.5:1, so
+   this row marks the hover with a thicker start edge instead. */
+.rowDanger,
+.rowDanger > svg:first-child {
+  color: var(--color-danger);
+}
+
+.rowDanger {
+  position: relative;
+}
+
+.rowDanger:hover {
+  background-color: var(--color-card);
+}
+
+.rowDanger:hover::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 4px;
+  background-color: var(--color-danger);
+}
+
 .chevron {
   flex: none;
   color: var(--color-text-muted);

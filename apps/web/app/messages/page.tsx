@@ -72,7 +72,7 @@ export default async function MessagesPage({
   };
 
   return (
-    <div className={styles.frame}>
+    <div className={styles.frame} data-chat-frame="">
       <InboxPanel
         headingLevel={1}
         q={q}

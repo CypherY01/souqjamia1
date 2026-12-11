@@ -227,14 +227,6 @@ export function MessageThread({
     (message) => message.message_seq > myLastReadSeq && message.sender_id !== meId,
   );
 
-  // On arrival: the first new message, else the latest one, in view. Not in the /dev/ui gallery
-  // (preview): the page would move under other controls there.
-  const scrollOnArrival = preview === undefined;
-  useEffect(() => {
-    if (!scrollOnArrival) return;
-    (separatorRef.current ?? endRef.current)?.scrollIntoView({ block: "center" });
-  }, [scrollOnArrival]);
-
   // API056: the cursor follows the last shown message while the page is visible (FR64).
   useEffect(() => {
     if (preview !== undefined) return;
@@ -489,6 +481,26 @@ export function MessageThread({
     (entry) => !messages.some((message) => message.client_message_id === entry.clientId),
   );
 
+  // Owner, m2 review item 1: the conversation opens on its latest message, and a new message
+  // keeps the latest in view when the member was already at the bottom or sent it. Only the
+  // messages area scrolls (scrollTop, never scrollIntoView, which moves the page too). Not in the
+  // /dev/ui gallery (preview).
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const atBottom = useRef(true);
+  const scrollOnArrival = preview === undefined;
+  const lastMine = messages.at(-1)?.sender_id === meId;
+  const shownCount = messages.length + shownLocal.length;
+  useEffect(() => {
+    const area = scrollRef.current;
+    if (!scrollOnArrival || area === null) return;
+    if (atBottom.current || lastMine || shownLocal.length > 0) area.scrollTop = area.scrollHeight;
+  }, [scrollOnArrival, shownCount, lastMine, shownLocal.length]);
+  const onScroll = () => {
+    const area = scrollRef.current;
+    if (area === null) return;
+    atBottom.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
+  };
+
   const dropped = joined && live !== "live" && preview === undefined;
   const composerHintIds = describedBy("message-body", undefined, fieldError);
 
@@ -498,7 +510,15 @@ export function MessageThread({
         {t("conversations.messages.title")}
       </h2>
       {/* The scrolling area is focusable, so a keyboard can scroll it (WCAG 2.1.1). */}
-      <div className={styles.scroll} tabIndex={0} role="region" aria-labelledby="thread-title">
+      <div
+        ref={scrollRef}
+        className={styles.scroll}
+        tabIndex={0}
+        role="region"
+        aria-labelledby="thread-title"
+        data-thread-scroll=""
+        onScroll={onScroll}
+      >
         {intro}
         {hasOlder && messages[0] !== undefined && (
           <p className={styles.older}>

@@ -109,8 +109,27 @@ textarea {
   border: 0;
 }
 
-/* Owner, m2 note 2: /market has its own search field with its filters, so the header's search
-   is hidden there (one field, no JavaScript needed). */
-body:has(form[data-market-search]) header form[role="search"] {
+/* Owner, m2 review item 1: the messages pages are as tall as the screen, with no footer, so the
+   page itself never scrolls; the list and the messages scroll inside the frame. */
+body:has([data-chat-frame]) {
+  block-size: 100dvh;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+body:has([data-chat-frame]) > footer {
   display: none;
+}
+
+body:has([data-chat-frame]) main {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  padding-block: var(--space-3);
+}
+
+/* Owner, m2 review item 2: the header is the same on every page, so the scrollbar's room is kept
+   also where the page does not scroll (the messages pages), and nothing shifts between pages. */
+html {
+  scrollbar-gutter: stable;
 }

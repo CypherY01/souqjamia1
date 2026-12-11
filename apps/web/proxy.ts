@@ -9,9 +9,12 @@
 //  4. A nonce-based Content Security Policy and the other security headers (SEC06). Next.js reads
 //     the nonce from the request's CSP header and adds it to its own scripts and styles.
 //  5. Email link pages under /auth/ send no Referer and are never stored (SEC03, task 3.2).
+//  6. A /market or /wanted link with empty filter values goes to the same page without them
+//     (owner, m2 review item 9).
 import { log } from "@souq/log";
 import { NextResponse, type NextRequest } from "next/server";
 import { serverEnv, turnstileStubOn } from "./lib/env";
+import { cleanFilterUrl } from "./lib/http/clean-query";
 import { cookieHeaderWith, readAllCookies } from "./lib/http/cookies";
 import { ApiError } from "./lib/http/errors";
 import { guardRequest } from "./lib/http/guard";
@@ -56,6 +59,18 @@ export async function proxy(request: NextRequest): Promise<NextResponse | Respon
       code: rejected,
     });
     const response = errorResponse(new ApiError(rejected), traceId);
+    for (const [name, value] of securityHeaders(headerOptions)) response.headers.set(name, value);
+    return withSessionCookies(response);
+  }
+
+  // Owner, m2 review item 9: a filter link without its empty values.
+  const clean = cleanFilterUrl(request.method, request.nextUrl);
+  if (clean !== null) {
+    const response = NextResponse.redirect(
+      new URL(clean.pathname + clean.search, env.APP_ORIGIN),
+      307,
+    );
+    response.headers.set(TRACE_HEADER, traceId);
     for (const [name, value] of securityHeaders(headerOptions)) response.headers.set(name, value);
     return withSessionCookies(response);
   }

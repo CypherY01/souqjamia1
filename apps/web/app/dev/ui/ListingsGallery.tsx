@@ -168,6 +168,7 @@ export function ListingsGallery({ now }: { now: Date }) {
 
       <h3>{t("dev.listings.filters")}</h3>
       <MarketFilters
+        showReset
         filters={{
           q: t("dev.listings.query"),
           category: "books_study",
@@ -254,7 +255,6 @@ export function ListingsGallery({ now }: { now: Date }) {
         <EmptyState
           headingLevel={3}
           title={t("market.market.emptyTitle")}
-          body={t("market.market.emptyBody")}
           action={
             <LinkButton href={routes.market} variant="secondary">
               {t("market.market.reset")}

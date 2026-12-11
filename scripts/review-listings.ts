@@ -240,6 +240,128 @@ function picture(category: Category, index: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="${background}"/><circle cx="${String(x)}" cy="300" r="160" fill="${shape}"/></svg>`;
 }
 
+type Db = Pick<pg.Client, "query" | "end">;
+
+interface Tools {
+  toPng(svg: string): Promise<Buffer>;
+  process(
+    source: Buffer,
+  ): Promise<
+    readonly { variant: string; data: Buffer; sha256: string; width: number; height: number }[]
+  >;
+  upload(bucket: string, key: string, data: Buffer): Promise<void>;
+}
+
+async function loadTools(stack: ReviewStack): Promise<Tools> {
+  const [{ default: sharp }, { processImage }, { createMediaStorage }] = await Promise.all([
+    import("sharp"),
+    import("../apps/worker/src/media/process.ts"),
+    import("../apps/worker/src/media/storage.ts"),
+  ]);
+  const storage = createMediaStorage(
+    { url: stack.apiUrl, secretKey: stack.secretKey },
+    new AbortController().signal,
+  );
+  return {
+    toPng: (svg) => sharp(Buffer.from(svg)).png().toBuffer(),
+    process: (source) =>
+      processImage({ bytes: source, declaredMime: "image/png", purpose: "listing" }),
+    upload: (bucket, key, data) => storage.upload(bucket, key, data, "image/webp"),
+  };
+}
+
+/** One review listing with one processed image and its public copies; returns its id. */
+async function insertReviewListing(
+  db: Db,
+  tools: Tools,
+  input: {
+    sellerId: string;
+    categoryId: string | undefined;
+    item: ReviewListing;
+    svg: string;
+    width: number;
+    height: number;
+    hoursAgo: number;
+  },
+): Promise<string> {
+  const source = await tools.toPng(input.svg);
+  const files = await tools.process(source);
+  const mediaId = randomUUID();
+  for (const file of files) {
+    const key = `${mediaId}/${file.variant}.webp`;
+    await tools.upload("media-private", key, file.data);
+    if (file.variant !== "master") await tools.upload("media-public", key, file.data);
+  }
+  await db.query("begin");
+  try {
+    await db.query(
+      `insert into public.media_asset
+         (id, owner_id, purpose, quarantine_key, status, bytes, mime, width, height,
+          checksum_sha256, upload_expires_at, processed_at, raw_removed_at)
+       values ($1, $2, 'listing', $3, 'ready', $4, 'image/png', $6, $7,
+               sha256($5::bytea), app.app_now(), app.app_now(), app.app_now())`,
+      [
+        mediaId,
+        input.sellerId,
+        randomBytes(16).toString("hex"),
+        source.length,
+        source,
+        input.width,
+        input.height,
+      ],
+    );
+    for (const file of files) {
+      for (const visibility of file.variant === "master" ? ["private"] : ["private", "public"]) {
+        await db.query(
+          `insert into public.media_derivative
+             (media_id, variant, visibility, bucket, object_key, bytes, sha256, width, height)
+           values ($1, $2, $3, $4, $5, $6, decode($7, 'hex'), $8, $9)`,
+          [
+            mediaId,
+            file.variant,
+            visibility,
+            visibility === "private" ? "media-private" : "media-public",
+            `${mediaId}/${file.variant}.webp`,
+            file.data.length,
+            file.sha256,
+            file.width,
+            file.height,
+          ],
+        );
+      }
+    }
+    const listing = await db.query<{ id: string }>(
+      `insert into public.listing
+         (seller_id, category_id, title, description, condition, price_minor,
+          is_negotiable, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7,
+               app.app_now() - make_interval(hours => $8), app.app_now() - make_interval(hours => $8))
+       returning id::text as id`,
+      [
+        input.sellerId,
+        input.categoryId,
+        input.item.title,
+        `${DESCRIPTION_LEAD}\n${input.item.detail}`,
+        input.item.condition,
+        input.item.priceMinor,
+        input.item.negotiable,
+        input.hoursAgo,
+      ],
+    );
+    const id = listing.rows[0]?.id;
+    if (id === undefined) throw new Error("no review listing inserted");
+    await db.query(
+      "insert into public.listing_image (listing_id, media_id, position) values ($1, $2, 1)",
+      [id, mediaId],
+    );
+    await db.query("commit");
+    return id;
+  } catch (error) {
+    await db.query("rollback");
+    throw error;
+  }
+}
+
 /** Adds the review listings; returns how many it added (0 when they are already there). */
 export async function seedReviewListings(
   stack: ReviewStack,
@@ -283,105 +405,22 @@ export async function seedReviewListings(
       sellerId = ((await created.json()) as { id: string }).id;
     }
 
-    const [{ default: sharp }, { processImage }, { createMediaStorage }] = await Promise.all([
-      import("sharp"),
-      import("../apps/worker/src/media/process.ts"),
-      import("../apps/worker/src/media/storage.ts"),
-    ]);
-    const storage = createMediaStorage(
-      { url: stack.apiUrl, secretKey: stack.secretKey },
-      new AbortController().signal,
-    );
+    const tools = await loadTools(stack);
     const categories = await db.query<{ id: string; key: Category }>(
       "select id::text as id, key::text as key from public.category",
     );
     const categoryId = new Map(categories.rows.map((row) => [row.key, row.id]));
 
     for (const [index, item] of REVIEW_LISTINGS.entries()) {
-      const source = await sharp(Buffer.from(picture(item.category, index)))
-        .png()
-        .toBuffer();
-      const files = await processImage({
-        bytes: source,
-        declaredMime: "image/png",
-        purpose: "listing",
+      await insertReviewListing(db, tools, {
+        sellerId,
+        categoryId: categoryId.get(item.category),
+        item,
+        svg: picture(item.category, index),
+        width: 800,
+        height: 600,
+        hoursAgo: index * 3,
       });
-      const mediaId = randomUUID();
-      for (const file of files) {
-        await storage.upload(
-          "media-private",
-          `${mediaId}/${file.variant}.webp`,
-          file.data,
-          "image/webp",
-        );
-        if (file.variant !== "master") {
-          await storage.upload(
-            "media-public",
-            `${mediaId}/${file.variant}.webp`,
-            file.data,
-            "image/webp",
-          );
-        }
-      }
-      await db.query("begin");
-      try {
-        await db.query(
-          `insert into public.media_asset
-             (id, owner_id, purpose, quarantine_key, status, bytes, mime, width, height,
-              checksum_sha256, upload_expires_at, processed_at, raw_removed_at)
-           values ($1, $2, 'listing', $3, 'ready', $4, 'image/png', 800, 600,
-                   sha256($5::bytea), app.app_now(), app.app_now(), app.app_now())`,
-          [mediaId, sellerId, randomBytes(16).toString("hex"), source.length, source],
-        );
-        for (const file of files) {
-          for (const visibility of file.variant === "master"
-            ? ["private"]
-            : ["private", "public"]) {
-            await db.query(
-              `insert into public.media_derivative
-                 (media_id, variant, visibility, bucket, object_key, bytes, sha256, width, height)
-               values ($1, $2, $3, $4, $5, $6, decode($7, 'hex'), $8, $9)`,
-              [
-                mediaId,
-                file.variant,
-                visibility,
-                visibility === "private" ? "media-private" : "media-public",
-                `${mediaId}/${file.variant}.webp`,
-                file.data.length,
-                file.sha256,
-                file.width,
-                file.height,
-              ],
-            );
-          }
-        }
-        const listing = await db.query<{ id: string }>(
-          `insert into public.listing
-             (seller_id, category_id, title, description, condition, price_minor,
-              is_negotiable, created_at, updated_at)
-           values ($1, $2, $3, $4, $5, $6, $7,
-                   app.app_now() - make_interval(hours => $8), app.app_now() - make_interval(hours => $8))
-           returning id::text as id`,
-          [
-            sellerId,
-            categoryId.get(item.category),
-            item.title,
-            `${DESCRIPTION_LEAD}\n${item.detail}`,
-            item.condition,
-            item.priceMinor,
-            item.negotiable,
-            index * 3,
-          ],
-        );
-        await db.query(
-          "insert into public.listing_image (listing_id, media_id, position) values ($1, $2, 1)",
-          [listing.rows[0]?.id, mediaId],
-        );
-        await db.query("commit");
-      } catch (error) {
-        await db.query("rollback");
-        throw error;
-      }
     }
     return REVIEW_LISTINGS.length;
   } finally {
@@ -742,6 +781,193 @@ export async function seedReviewMessages(
   }
 }
 
+/** Owner, m2 review item 12: a portrait and a landscape photo, newest in the market. */
+export const REVIEW_SHAPES: readonly (ReviewListing & { width: number; height: number })[] = [
+  {
+    title: "لوحة جدارية طولية تجريبية",
+    detail: "صورتها طولية، لمراجعة البطاقات.",
+    category: "room_furniture",
+    condition: "good",
+    priceMinor: 12_000,
+    negotiable: true,
+    width: 600,
+    height: 1000,
+  },
+  {
+    title: "شاشة عريضة تجريبية",
+    detail: "صورتها عرضية، لمراجعة البطاقات.",
+    category: "electronics",
+    condition: "like_new",
+    priceMinor: 70_000,
+    negotiable: true,
+    width: 1600,
+    height: 600,
+  },
+];
+
+/** At least this many messages in the review conversation, and conversations for the buyer. */
+export const REVIEW_LONG_THREAD = 42;
+export const REVIEW_BUYER_CONVERSATIONS = 15;
+
+function reviewMessage(seq: number): string {
+  const lines = [
+    "السلام عليكم، هل الغرض ما زال متاحاً؟",
+    "نعم متاح، تفضل.",
+    "كم آخر سعر؟ وهل فيه أي عيب يجب أن أعرفه قبل أن نتفق؟",
+    "السعر قابل للتفاوض قليلاً، ولا عيوب ظاهرة.",
+    "ممتاز، متى يناسبك اللقاء؟",
+    "بعد العصر في أي يوم من أيام الأسبوع.",
+  ];
+  return `${lines[(seq - 1) % lines.length] ?? ""} (رسالة تجريبية ${String(seq)})`;
+}
+
+/** Messages seq from+1..to, alternating buyer and seller, a few minutes apart. */
+async function appendMessages(
+  db: Db,
+  conversationId: string,
+  senders: readonly [string, string],
+  from: number,
+  to: number,
+): Promise<void> {
+  for (let seq = from + 1; seq <= to; seq += 1) {
+    await db.query(
+      `insert into public.message (conversation_id, message_seq, sender_id, type, body,
+                                  client_message_id, created_at)
+       values ($1, $2, $3, 'text', $4, gen_random_uuid(),
+               app.app_now() - make_interval(mins => $5))`,
+      [conversationId, seq, senders[seq % 2], reviewMessage(seq), (to - seq) * 7],
+    );
+  }
+  await db.query(
+    "update public.conversation set last_seq = $2, last_activity_at = app.app_now() where id = $1",
+    [conversationId, to],
+  );
+}
+
+/**
+ * Owner, m2 review item 12: the data that hid the layout faults: the two photo shapes, a long
+ * conversation (REVIEW_LONG_THREAD messages) and REVIEW_BUYER_CONVERSATIONS conversations for the
+ * review buyer, each on its own review listing with two messages. Adds only what is missing;
+ * returns what it added.
+ */
+export async function seedReviewLoad(
+  stack: ReviewStack,
+  conversationId: string,
+  deps: ReviewDeps = realDeps,
+): Promise<{ listings: number; messages: number; conversations: number }> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const people = await db.query<{ seller: string; buyer: string }>(
+      `select (select id::text from auth.users where email = $1) as seller,
+              (select id::text from auth.users where email = $2) as buyer`,
+      [REVIEW_SELLER_EMAIL, REVIEW_BUYER_EMAIL],
+    );
+    const sellerId = people.rows[0]?.seller;
+    const buyerId = people.rows[0]?.buyer;
+    if (sellerId === undefined || buyerId === undefined)
+      throw new Error("أعضاء المراجعة غير موجودين بعد.");
+
+    let listings = 0;
+    const shapes: ReviewListing[] = [];
+    for (const shape of REVIEW_SHAPES) {
+      const found = await db.query(
+        "select 1 from public.listing where seller_id = $1 and title = $2",
+        [sellerId, shape.title],
+      );
+      if (found.rows.length === 0) shapes.push(shape);
+    }
+    if (shapes.length > 0) {
+      const tools = await loadTools(stack);
+      for (const shape of REVIEW_SHAPES.filter((item) => shapes.includes(item))) {
+        const category = await db.query<{ id: string }>(
+          "select id::text as id from public.category where key = $1::public.category_key",
+          [shape.category],
+        );
+        const [background, mark] = PALETTE[shape.category];
+        await insertReviewListing(db, tools, {
+          sellerId,
+          categoryId: category.rows[0]?.id,
+          item: shape,
+          svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${String(shape.width)}" height="${String(shape.height)}"><rect width="${String(shape.width)}" height="${String(shape.height)}" fill="${background}"/><rect x="10%" y="10%" width="80%" height="80%" rx="24" fill="none" stroke="${mark}" stroke-width="16"/></svg>`,
+          width: shape.width,
+          height: shape.height,
+          hoursAgo: 0,
+        });
+        listings += 1;
+      }
+    }
+
+    let messages = 0;
+    await db.query("begin");
+    try {
+      const thread = await db.query<{ buyer: string; seller: string; last: string }>(
+        `select buyer_id::text as buyer, seller_id::text as seller, last_seq::text as last
+           from public.conversation where id = $1 for update`,
+        [conversationId],
+      );
+      const row = thread.rows[0];
+      const last = Number(row?.last ?? REVIEW_LONG_THREAD);
+      if (row !== undefined && last < REVIEW_LONG_THREAD) {
+        await appendMessages(db, conversationId, [row.seller, row.buyer], last, REVIEW_LONG_THREAD);
+        messages = REVIEW_LONG_THREAD - last;
+      }
+      await db.query("commit");
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+
+    let conversations = 0;
+    const count = await db.query<{ n: string }>(
+      "select count(*)::text as n from public.conversation where buyer_id = $1",
+      [buyerId],
+    );
+    const missing = REVIEW_BUYER_CONVERSATIONS - Number(count.rows[0]?.n ?? 0);
+    if (missing > 0) {
+      const free = await db.query<{ id: string; title: string; price: number }>(
+        `select l.id::text as id, l.title, l.price_minor as price
+           from public.listing l
+          where l.seller_id = $1 and l.status = 'active'
+            and not exists (select 1 from public.conversation c
+                             where c.listing_id = l.id and c.buyer_id = $2)
+          order by l.created_at desc, l.id
+          limit $3`,
+        [sellerId, buyerId, missing],
+      );
+      for (const listing of free.rows) {
+        await db.query("begin");
+        try {
+          const created = await db.query<{ id: string }>(
+            `insert into public.conversation (listing_id, buyer_id, seller_id, context_snapshot)
+             values ($1, $2, $3, jsonb_build_object('title', $4::text, 'price_minor',
+                     $5::integer, 'is_negotiable', true, 'thumbnail_media_id', null))
+             returning id::text as id`,
+            [listing.id, buyerId, sellerId, listing.title, listing.price],
+          );
+          const id = created.rows[0]?.id;
+          if (id === undefined) throw new Error("no review conversation inserted");
+          await db.query(
+            `insert into public.conversation_member (conversation_id, user_id)
+             values ($1, $2), ($1, $3)`,
+            [id, buyerId, sellerId],
+          );
+          await appendMessages(db, id, [sellerId, buyerId], 0, 2);
+          await db.query("commit");
+          conversations += 1;
+        } catch (error) {
+          await db.query("rollback");
+          throw error;
+        }
+      }
+    }
+    return { listings, messages, conversations };
+  } finally {
+    await db.end();
+  }
+}
+
 if (import.meta.main) {
   try {
     const { readLocalStack } = await import("./local-supabase.ts");
@@ -776,6 +1002,10 @@ if (import.meta.main) {
         messages === 0
           ? "رسائل محادثة المراجعة موجودة من قبل، فلم يُضف شيء."
           : `أُضيفت ${String(messages)} رسالتان تجريبيتان إلى محادثة المراجعة، ولا تظهران لحسابك.`,
+      );
+      const load = await seedReviewLoad(stack, conversation.id);
+      console.log(
+        `بيانات المراجعة الكثيرة (م2): ${String(load.listings)} إعلان بصورة طولية أو عرضية، و${String(load.messages)} رسالة في محادثة المراجعة، و${String(load.conversations)} محادثة لمشتري المراجعة (${REVIEW_BUYER_EMAIL}).`,
       );
     }
   } catch (error) {

@@ -5,7 +5,7 @@
 // with a bad filter or cursor (TC29), and RL04's wait.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { marketSearchParams, parseMarketParams, stripBidiControls } from "@souq/domain";
+import { marketSearchParams, parseMarketParams } from "@souq/domain";
 import { formatWait, t } from "@souq/i18n";
 import { MarketFilters } from "../../components/listings/MarketFilters";
 import { MarketResults } from "../../components/listings/MarketResults";
@@ -54,26 +54,26 @@ export default async function MarketPage({
   const firstPage = query === "" ? routes.market : `${routes.market}?${query}`;
   const here = params.size === 0 ? routes.market : `${routes.market}?${params.toString()}`;
   const filtered = filters.q !== null || filters.category !== null || filters.condition !== null;
+  const noResults = result.kind === "ok" && result.page.cards.length === 0 && filtered;
 
   return (
     <div className={styles.page}>
       <h1>{t("market.market.title")}</h1>
-      {filters.q !== null && (
-        <p className={styles.resultsFor}>
-          {t("market.market.resultsFor")}{" "}
-          <q className={styles.query}>
-            <bdi>{stripBidiControls(filters.q)}</bdi>
-          </q>
-        </p>
-      )}
-      <MarketFilters filters={filters} catalog={catalog} />
+      {/* Owner, m2 review items 6 and 7: the text shows in the header's box (no «نتائج البحث
+          عن» line), and one «إعادة ضبط» at a time: the empty state's when it shows, else the
+          filter line's when something is chosen. */}
+      <MarketFilters
+        key={query}
+        filters={filters}
+        catalog={catalog}
+        showReset={query !== "" && !noResults}
+      />
       <section aria-label={t("market.market.listLabel")} className={styles.results}>
         {result.kind === "ok" &&
           (result.page.cards.length === 0 ? (
             filtered ? (
               <EmptyState
                 title={t("market.market.emptyTitle")}
-                body={t("market.market.emptyBody")}
                 action={
                   <LinkButton href={routes.market} variant="secondary">
                     {t("market.market.reset")}
@@ -88,7 +88,10 @@ export default async function MarketPage({
               />
             )
           ) : (
+            // Keyed by the filters: a changed filter (a client navigation, owner m2 review item
+            // 9) starts a new list instead of keeping the cards of the last one.
             <MarketResults
+              key={query}
               initialCards={result.page.cards}
               initialCursor={result.page.nextCursor}
               query={query}

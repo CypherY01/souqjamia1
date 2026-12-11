@@ -44,8 +44,17 @@
   color: var(--color-on-surface-dark);
 }
 
+/* Owner, m2 review item 3: «عن السوق» at the start (right) and the market links at the end
+   (left), spread across the page. */
 @media (min-width: 48rem) {
   .inner {
-    grid-template-columns: 2fr 3fr;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .groups {
+    display: flex;
+    gap: var(--space-7);
   }
 }

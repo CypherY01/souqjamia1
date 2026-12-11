@@ -73,7 +73,9 @@ export function InboxPanel({
           </button>
         </form>
       </div>
-      <div className={styles.listBody}>{children}</div>
+      <div className={styles.listBody} data-list-scroll="">
+        {children}
+      </div>
     </section>
   );
 }

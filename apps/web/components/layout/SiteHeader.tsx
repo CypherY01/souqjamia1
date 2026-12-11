@@ -6,12 +6,14 @@
 // not aria-label, so the unread count inside the notifications link is read too).
 import { Bell, ChevronDown, Heart, Menu, MessageCircle, Plus, Search, User } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import { t } from "@souq/i18n";
 import { routes } from "../../lib/routes";
 import { SignOutButton } from "../auth/SignOutButton";
 import { iconButtonClassName, LinkButton } from "../ui/Button";
 import { NotificationCount } from "../realtime/NotificationCount";
 import { Disclosure } from "./Disclosure";
+import { HeaderSearchField, SearchInput } from "./HeaderSearchField";
 import styles from "./SiteHeader.module.css";
 
 export interface HeaderMember {
@@ -53,13 +55,22 @@ export function SiteHeader({
           <label htmlFor={searchId} className="visually-hidden">
             {t("layout.header.search.label")}
           </label>
-          <input
-            id={searchId}
-            type="search"
-            name="q"
-            className={styles.searchInput}
-            placeholder={t("layout.header.search.placeholder")}
-          />
+          {/* Owner, m2 review item 2: on /market this box is the market's search. */}
+          <Suspense
+            fallback={
+              <SearchInput
+                id={searchId}
+                className={styles.searchInput}
+                placeholder={t("layout.header.search.placeholder")}
+              />
+            }
+          >
+            <HeaderSearchField
+              id={searchId}
+              className={styles.searchInput}
+              placeholder={t("layout.header.search.placeholder")}
+            />
+          </Suspense>
           <button type="submit" className={styles.searchButton}>
             <Search size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
             <span className="visually-hidden">{t("layout.header.search.submit")}</span>

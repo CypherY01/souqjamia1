@@ -40,6 +40,7 @@ import { currentPolicies } from "../../lib/auth/policies";
 import { appDb } from "../../lib/db/app-client";
 import { serverEnv } from "../../lib/env";
 import { traceIdOf } from "../../lib/http/trace";
+import { cx } from "../../lib/cx";
 import { routes } from "../../lib/routes";
 import styles from "./account.module.css";
 
@@ -47,7 +48,13 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: t("account.home.pageTitle") };
 
-const SECTIONS: readonly { href: string; label: MessageKey; Icon: LucideIcon }[] = [
+// Owner, m2 review item 11: «حذف الحساب» in the danger color, its text and its icon.
+const SECTIONS: readonly {
+  href: string;
+  label: MessageKey;
+  Icon: LucideIcon;
+  danger?: boolean;
+}[] = [
   { href: routes.account.profile, label: "account.home.sections.profile", Icon: UserPen },
   { href: routes.account.listings, label: "account.home.sections.listings", Icon: Store },
   { href: routes.account.wanted, label: "account.home.sections.wanted", Icon: Search },
@@ -55,7 +62,12 @@ const SECTIONS: readonly { href: string; label: MessageKey; Icon: LucideIcon }[]
   { href: routes.account.offers, label: "account.home.sections.offers", Icon: HandCoins },
   { href: routes.account.blocks, label: "account.home.sections.blocks", Icon: Ban },
   { href: routes.account.security, label: "account.home.sections.security", Icon: ShieldCheck },
-  { href: routes.account.delete, label: "account.home.sections.delete", Icon: Trash2 },
+  {
+    href: routes.account.delete,
+    label: "account.home.sections.delete",
+    Icon: Trash2,
+    danger: true,
+  },
 ];
 
 export default async function AccountPage() {
@@ -145,9 +157,9 @@ export default async function AccountPage() {
         {/* Owner, m2 item b: rows like a phone's settings list: an icon at the start, the name, an
             arrow at the end (ChevronLeft points forward in RTL), no underline, a comfortable target. */}
         <ul className={styles.links}>
-          {SECTIONS.map(({ href, label, Icon }) => (
+          {SECTIONS.map(({ href, label, Icon, danger = false }) => (
             <li key={href}>
-              <Link className={styles.row} href={href}>
+              <Link className={cx(styles.row, danger && styles.rowDanger)} href={href}>
                 <Icon size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
                 <span className={styles.rowLabel}>{t(label)}</span>
                 <ChevronLeft

@@ -18,6 +18,7 @@ import {
   seedReviewAvatar,
   seedReviewConversation,
   seedReviewListings,
+  seedReviewLoad,
   seedReviewMessages,
   seedReviewWanted,
 } from "../../scripts/review-listings.ts";
@@ -81,6 +82,21 @@ async function shoot(page: Page, dir: string, name: string, path: string): Promi
   }
 }
 
+/** Owner, m2 review item 10: «المواصفات» (step 2) with the condition cards, after step 1. */
+async function shootSellDetails(page: Page, dir: string): Promise<void> {
+  for (const size of WIDTHS) {
+    await page.setViewportSize(size);
+    await page.goto("/sell", { waitUntil: "load" });
+    await page.getByRole("button", { name: "التالي" }).click();
+    await expect(page.getByRole("heading", { name: "المواصفات", level: 2 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: join(dir, `sell-step2-${String(size.width)}.png`),
+      fullPage: true,
+    });
+  }
+}
+
 async function main(): Promise<void> {
   const baseURL = process.argv[2] ?? "http://localhost:3000";
   assertReviewTarget(baseURL, "عنوان الموقع");
@@ -91,6 +107,8 @@ async function main(): Promise<void> {
   const conversation = await seedReviewConversation(stack);
   if (conversation === null) throw new Error("لم تُضف محادثة المراجعة.");
   await seedReviewMessages(stack, conversation.id);
+  // Owner, m2 review item 12: a long conversation, 15 conversations and both photo shapes.
+  await seedReviewLoad(stack, conversation.id);
   const listing = await queryOne<{ id: string }>(
     stack.dbUrl,
     `select l.id::text as id from public.listing l join auth.users u on u.id = l.seller_id
@@ -153,6 +171,7 @@ async function main(): Promise<void> {
       ["account-blocks", "/account/blocks"],
     ];
     for (const [name, path] of memberPages) await shoot(page, dir, name, path);
+    await shootSellDetails(page, dir);
     await context.close();
   } finally {
     await browser.close();
