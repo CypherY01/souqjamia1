@@ -9,9 +9,22 @@
 //   - Item ح (task m1): the email switches (API029) are the section #email here; the old
 //     /account/notifications redirects to it (next.config.ts). An unconfirmed member, or one who
 //     has not accepted new terms, sees why they cannot change (API029 refuses both).
+import {
+  Ban,
+  ChevronLeft,
+  HandCoins,
+  Heart,
+  Search,
+  ShieldCheck,
+  Store,
+  Trash2,
+  UserPen,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { t } from "@souq/i18n";
+import Link from "next/link";
+import { t, type MessageKey } from "@souq/i18n";
 import { PolicyAcknowledgeForm } from "../../components/account/PolicyAcknowledgeForm";
 import { ResendForm } from "../../components/auth/ResendForm";
 import {
@@ -33,6 +46,17 @@ import styles from "./account.module.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: t("account.home.pageTitle") };
+
+const SECTIONS: readonly { href: string; label: MessageKey; Icon: LucideIcon }[] = [
+  { href: routes.account.profile, label: "account.home.sections.profile", Icon: UserPen },
+  { href: routes.account.listings, label: "account.home.sections.listings", Icon: Store },
+  { href: routes.account.wanted, label: "account.home.sections.wanted", Icon: Search },
+  { href: routes.account.favorites, label: "account.home.sections.favorites", Icon: Heart },
+  { href: routes.account.offers, label: "account.home.sections.offers", Icon: HandCoins },
+  { href: routes.account.blocks, label: "account.home.sections.blocks", Icon: Ban },
+  { href: routes.account.security, label: "account.home.sections.security", Icon: ShieldCheck },
+  { href: routes.account.delete, label: "account.home.sections.delete", Icon: Trash2 },
+];
 
 export default async function AccountPage() {
   const auth = await requireMemberPage(routes.account.home);
@@ -118,31 +142,24 @@ export default async function AccountPage() {
 
       <nav className={styles.section} aria-labelledby="account-sections-title">
         <h2 id="account-sections-title">{t("account.home.sections.title")}</h2>
+        {/* Owner, m2 item b: rows like a phone's settings list: an icon at the start, the name, an
+            arrow at the end (ChevronLeft points forward in RTL), no underline, a comfortable target. */}
         <ul className={styles.links}>
-          <li>
-            <a href={routes.account.profile}>{t("account.home.sections.profile")}</a>
-          </li>
-          <li>
-            <a href={routes.account.listings}>{t("account.home.sections.listings")}</a>
-          </li>
-          <li>
-            <a href={routes.account.wanted}>{t("account.home.sections.wanted")}</a>
-          </li>
-          <li>
-            <a href={routes.account.favorites}>{t("account.home.sections.favorites")}</a>
-          </li>
-          <li>
-            <a href={routes.account.offers}>{t("account.home.sections.offers")}</a>
-          </li>
-          <li>
-            <a href={routes.account.blocks}>{t("account.home.sections.blocks")}</a>
-          </li>
-          <li>
-            <a href={routes.account.security}>{t("account.home.sections.security")}</a>
-          </li>
-          <li>
-            <a href={routes.account.delete}>{t("account.home.sections.delete")}</a>
-          </li>
+          {SECTIONS.map(({ href, label, Icon }) => (
+            <li key={href}>
+              <Link className={styles.row} href={href}>
+                <Icon size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+                <span className={styles.rowLabel}>{t(label)}</span>
+                <ChevronLeft
+                  className={styles.chevron}
+                  size={18}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  focusable="false"
+                />
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
     </div>

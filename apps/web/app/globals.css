@@ -108,3 +108,9 @@ textarea {
   white-space: nowrap;
   border: 0;
 }
+
+/* Owner, m2 note 2: /market has its own search field with its filters, so the header's search
+   is hidden there (one field, no JavaScript needed). */
+body:has(form[data-market-search]) header form[role="search"] {
+  display: none;
+}

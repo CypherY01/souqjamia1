@@ -59,13 +59,11 @@ const textPairs: [string, string][] = [
   ["text", "bubble-other"],
   ["text-muted", "bubble-other"],
   ["warning-text", "warning-bg"],
-  // DEC103 (item ق8): the three candidate sets of condition chips.
-  ...(["a", "b", "c"] as const).flatMap((set) =>
-    ["new", "likenew", "good", "fair", "used"].map((c): [string, string] => [
-      `cond-${set}-${c}-text`,
-      `cond-${set}-${c}-bg`,
-    ]),
-  ),
+  // DEC103 (item ق8, owner: set A): the condition chips.
+  ...["new", "likenew", "good", "fair", "used"].map((c): [string, string] => [
+    `cond-${c}-text`,
+    `cond-${c}-bg`,
+  ]),
 ];
 
 // [boundary, background] pairs: control borders and focus rings.

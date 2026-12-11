@@ -12,3 +12,17 @@
 .action {
   margin-block-start: var(--space-4);
 }
+
+/* Owner, m2 note 1: the column reads as centered: the title and the stepper in the middle, and
+   each step in a card as wide as the column. */
+.page > h1 {
+  text-align: center;
+}
+
+.page nav > p {
+  text-align: center;
+}
+
+.page nav > ol {
+  justify-content: center;
+}

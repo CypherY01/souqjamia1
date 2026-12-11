@@ -53,8 +53,10 @@ test("FR06 FR13 the home page, the market and a listing are right to left, witho
   await expect(results(page).getByText("مجاني")).toBeVisible();
   await expect(results(page).getByText("الصور قيد التجهيز").first()).toBeVisible();
   await rtlAndAxe(page);
-  await page.getByText("الفلاتر والترتيب").click();
+  // Owner, m2 note 2: one search field, the filters in one line beside or under it, and the
+  // header's search hidden on /market.
   await expect(page.getByLabel("الفئة", { exact: true })).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveCount(1);
   await rtlAndAxe(page);
 
   await page.goto(`/listing/${id}`);
@@ -114,13 +116,17 @@ test("TC04 FR12 the filters live in the URL, applying them shows the first page,
 
   await page.goto(`/market?q=${word}`);
   await expect(results(page).getByRole("article")).toHaveCount(3);
-  const panel = page.locator("details");
-  await panel.getByText("الفلاتر والترتيب").click();
+  // A changed filter applies at once (owner, m2 note 2).
+  await expect(
+    page.locator('form[data-market-search] [data-submit-on-change="ready"]'),
+  ).toBeAttached();
   await page.getByLabel("الفئة", { exact: true }).selectOption({ label: "الإلكترونيات" });
-  await page.getByLabel("حالة الغرض", { exact: true }).selectOption({ label: "كالجديد" });
-  await panel.getByRole("button", { name: "اعرض النتائج" }).click();
-
   await expect(page).toHaveURL(/category=electronics/);
+  await expect(
+    page.locator('form[data-market-search] [data-submit-on-change="ready"]'),
+  ).toBeAttached();
+  await page.getByLabel("حالة الغرض", { exact: true }).selectOption({ label: "كالجديد" });
+  await expect(page).toHaveURL(/condition=like_new/);
   expect(new URL(page.url()).searchParams.get("condition")).toBe("like_new");
   expect(new URL(page.url()).searchParams.get("q")).toBe(word);
   expect(new URL(page.url()).searchParams.has("cursor")).toBe(false);

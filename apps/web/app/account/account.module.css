@@ -47,15 +47,53 @@
   font-size: var(--text-sm);
 }
 
+/* Owner, m2 item b: one card of rows, divided by thin lines; each whole row is the link. */
 .links {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
   list-style: none;
 }
 
-.links a {
+.links li + li {
+  border-block-start: 1px solid var(--color-divider);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 3.25rem;
+  padding-inline: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.row:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.row:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.row > svg:first-child {
+  flex: none;
+  color: var(--color-primary);
+}
+
+.rowLabel {
+  flex: 1;
   font-weight: 600;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
 }

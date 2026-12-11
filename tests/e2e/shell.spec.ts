@@ -58,7 +58,17 @@ for (const { name, path } of PAGES) {
         const store = window as unknown as { cspViolations: string[] };
         store.cspViolations = [];
         document.addEventListener("securitypolicyviolation", (event) => {
-          store.cspViolations.push(`${event.violatedDirective} ${event.blockedURI}`);
+          // m2 (owner item c): a one-time style-src-attr at 360 was not reproduced in 52 runs, so
+          // a recurrence names its source and element.
+          const target = event.target as Element | null;
+          store.cspViolations.push(
+            [
+              `${event.violatedDirective} ${event.blockedURI}`,
+              `${event.sourceFile}:${String(event.lineNumber)}:${String(event.columnNumber)}`,
+              event.sample,
+              target === null ? "(no target)" : target.outerHTML.slice(0, 200),
+            ].join(" | "),
+          );
         });
       });
       await page.goto(path, { waitUntil: "load" });

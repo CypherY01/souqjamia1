@@ -215,82 +215,111 @@
   color: var(--color-text-muted);
 }
 
-/* ---------- market filters ---------- */
+/* ---------- market filters (owner, m2 note 2: one field, then one line of filters) ---------- */
 
 .filters {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-block-end: var(--space-5);
-  padding: var(--space-4);
-  border: 1px solid var(--color-divider);
-  border-radius: var(--radius-card);
-  background-color: var(--color-card);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
 }
 
 .query {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.query > :first-child {
-  flex: 1 1 16rem;
+  flex: 1 1 100%;
   min-inline-size: 0;
 }
 
-.filterPanel {
-  border-block-start: 1px solid var(--color-divider);
-  padding-block-start: var(--space-3);
+@media (min-width: 1024px) {
+  .query {
+    flex: 1 1 18rem;
+  }
 }
 
-.summary {
+.queryInput {
+  flex: 1;
+  min-inline-size: 0;
   min-block-size: var(--target-size);
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-weight: 600;
+  padding-inline: var(--space-4) calc(var(--target-size) + var(--space-1));
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-card);
+  color: var(--color-text);
 }
 
-.summary:focus-visible {
+.queryInput:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: 2px;
-  border-radius: var(--radius-control);
 }
 
-.filterGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  margin-block-start: var(--space-3);
+.queryButton {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--target-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
 }
 
-@media (min-width: 768px) {
-  .filterGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.queryButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* One line: three compact selects and «إعادة ضبط»; on a phone the line scrolls sideways. */
+.filterRow {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-block: 2px;
 }
 
 @media (min-width: 1024px) {
-  .filterGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .filterRow {
+    flex: 0 1 auto;
+    overflow-x: visible;
   }
 }
 
-.filterActions {
-  margin-block: var(--space-3) 0;
+.compact {
+  flex: none;
 }
 
-.resetLine {
-  margin: 0;
+.compactSelect {
+  min-block-size: var(--control-md);
+  max-inline-size: 12rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.compactSelect:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .reset {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  min-block-size: var(--target-size);
+  min-block-size: var(--control-md);
+  padding-inline: var(--space-2);
   color: var(--color-primary);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 

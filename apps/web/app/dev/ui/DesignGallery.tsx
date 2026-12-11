@@ -1,5 +1,5 @@
 // DEC103 (task m2): the design system in /dev/ui: the type scale, the button sizes and icon
-// buttons, the three candidate sets of condition colors for the owner to pick (item ق8), the
+// buttons, the condition colors (item ق8, set A), the
 // Arabic file button, the thin strip and the student badge's info icon.
 import { Bell, Heart, ImagePlus, MessageCircle, Send, Store } from "lucide-react";
 import { t } from "@souq/i18n";
@@ -10,11 +10,6 @@ import { InfoStrip } from "../../../components/ui/InfoStrip";
 import styles from "./page.module.css";
 
 const CONDITIONS = ["new_boxed", "like_new", "good", "fair", "used"] as const;
-const PALETTES = [
-  { key: "a", label: "dev.design.paletteA" },
-  { key: "b", label: "dev.design.paletteB" },
-  { key: "c", label: "dev.design.paletteC" },
-] as const;
 const icon = { size: 20, strokeWidth: 1.75, "aria-hidden": true, focusable: "false" } as const;
 
 export function DesignGallery() {
@@ -63,17 +58,11 @@ export function DesignGallery() {
       </div>
 
       <h3>{t("dev.design.conditionsTitle")}</h3>
-      <p className={styles.muted}>{t("dev.design.conditionsNote")}</p>
-      {PALETTES.map((palette) => (
-        <div key={palette.key} className={styles.palette}>
-          <p className={styles.paletteName}>{t(palette.label)}</p>
-          <div className={styles.row}>
-            {CONDITIONS.map((condition) => (
-              <ConditionChip key={condition} condition={condition} palette={palette.key} />
-            ))}
-          </div>
-        </div>
-      ))}
+      <div className={styles.row}>
+        {CONDITIONS.map((condition) => (
+          <ConditionChip key={condition} condition={condition} />
+        ))}
+      </div>
 
       <h3>{t("dev.design.filesTitle")}</h3>
       <div className={styles.row}>

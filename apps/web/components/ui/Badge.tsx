@@ -78,24 +78,11 @@ export function ConditionMark({ condition }: { condition: Condition }) {
 
 /**
  * DEC103 (item ق8): the item's condition as a chip with its own color, its icon and its name,
- * never color alone. `palette` shows a candidate set in /dev/ui only.
+ * never color alone (the owner chose set A).
  */
-export function ConditionChip({
-  condition,
-  palette,
-}: {
-  condition: Condition;
-  palette?: "a" | "b" | "c";
-}) {
+export function ConditionChip({ condition }: { condition: Condition }) {
   return (
-    <span
-      className={cx(
-        styles.badge,
-        styles.chip,
-        conditionClass[condition],
-        palette === undefined ? undefined : styles[`palette-${palette}`],
-      )}
-    >
+    <span className={cx(styles.badge, styles.chip, conditionClass[condition])}>
       <ConditionIcon condition={condition} />
       {t(`listing.condition.${condition}.label`)}
     </span>
