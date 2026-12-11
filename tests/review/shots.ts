@@ -86,7 +86,12 @@ async function shoot(page: Page, dir: string, name: string, path: string): Promi
 async function shootSellDetails(page: Page, dir: string): Promise<void> {
   for (const size of WIDTHS) {
     await page.setViewportSize(size);
+    // A fresh draft each time: the last width's draft would come back at step 2.
     await page.goto("/sell", { waitUntil: "load" });
+    await page.evaluate(() => {
+      sessionStorage.clear();
+    });
+    await page.reload({ waitUntil: "load" });
     await page.getByRole("button", { name: "التالي" }).click();
     await expect(page.getByRole("heading", { name: "المواصفات", level: 2 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);

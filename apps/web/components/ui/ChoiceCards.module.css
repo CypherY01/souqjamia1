@@ -44,6 +44,7 @@
 
 /* The whole card is the radio button's label, at least the target size. */
 .card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -100,8 +101,12 @@
   font-size: var(--text-xs);
 }
 
+/* In the card's corner, so it takes no width from the text (owner, m2 review item 10). */
 .mark {
-  flex: 0 0 auto;
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+  display: flex;
   visibility: hidden;
   color: var(--color-primary);
 }
