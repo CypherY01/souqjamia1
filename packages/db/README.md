@@ -411,7 +411,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | `app.decide_offer(offer, action, expected_version, key)` | API058 لـ `souq_web`: `Idempotency-Key`، والبائع يقبل أو يرفض والمشتري يسحب (`FORBIDDEN`)، ونفس الأقفال ثم العرض FOR UPDATE، وتحديث شرطي واحد (معلّق، والنسخة، وقبل `expires_at`) وإلا `STATE_CONFLICT`. القبول وحده يشترط سياقاً مفتوحاً وطرفاً ظاهراً. مكان فحص الحظر معلَّم |
 | `app.cancel_offer_rows(ids, reason, cause)` | داخلية: تلغي المعلّق منها بالسبب (والمنتهي يُكتب منتهياً)، وتُشعر الطرف الذي لم يتسبب |
 | `listing_offer_effects` و`wanted_offer_effects` | مُشغّلان بعد تحديث السعر أو التفاوض أو الميزانية أو الحالة أو الإخفاء: `price_changed` و`made_free_or_fixed` و`context_closed` (BR41، DEC46)، و`context.changed` لكل محادثات السياق. يعملان تحت قفل صف السياق، فكل طريق يغيّره (API035، API036، API046، API047، `wanted.expire`، وإخفاء 7.5) يلغي العروض في نفس المعاملة |
-| `app.cancel_pending_for_account()` | DEC39: تلغي عروض الحساب المعلّقة بائعاً ومشترياً بالسبب `account_restricted`. و6.1 تضيف الصفقات إليها |
+| `app.cancel_pending_for_account()` | DEC39: تلغي عروض الحساب المعلّقة بائعاً ومشترياً بالسبب `account_restricted`. وأضافت 6.1 الصفقات إليها |
 | `app.expire_offers(limit)` | `offer.expire` لـ `souq_worker` كل 15 دقيقة: تكتب `expired` وتُشعر الطرفين داخل الموقع (`offer.expired`، بلا بريد) |
 | القراءات | `app.conversation_offers()` (بطاقات API054)، و`app.offer_detail()` (رد API058)، و`app.my_offers()` (API113)، لطرفي المحادثة فقط. و`app.conversation_rows()` تضيف `has_pending_offer` (القدرة) و`last_message_offer_amount` (معاينة الصندوق، DEC93 ح) |
 | الأحداث | `offer.received` و`offer.accepted` و`offer.rejected` و`offer.cancelled` (بريد مجموعة «العروض» الاختيارية)، و`offer.withdrawn` و`offer.expired` (داخل الموقع فقط). النص ثابت بلا اسم ولا مبلغ (BR38). و`offer.changed` على قناة المحادثة بحقول العقد فقط |
@@ -463,6 +463,24 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **DEC98:** كل مبلغ بالريال الصحيح، ويُخزَّن بالهللات: CHECK `listing_price_whole_riyals` و`wanted_budget_whole_riyals` و`offer_amount_whole_riyals` (`% 100 = 0`)، والدوال ترفض الكسر بـ `too_many_decimals`. المبالغ المخزنة من قبل قُرّبت صراحة إلى أقرب ريال (والموجب دون نصف ريال صار ريالاً واحداً).
 - **DEC101:** الطلب ينتهي بعد 30 يوماً، ولا يبقى نشطاً بعد اليوم 60 (CHECK `wanted_lifetime`)، وإعادة الفتح تنتهي بالأقرب من الإعادة + 30 والإنشاء + 60.
 - **DEC102:** `app.save_favorite` يرفض إعلان العضو نفسه بـ `SELF_ACTION`، وحُذفت المفضلات القديمة منه، و`app.favorite_flags` يعيد `(listing_id, own)` ليترك الخادم `is_favorite` في إعلان القارئ نفسه.
+
+## الصفقات (المهمة 6.1، DEC106)
+
+`20261212120000_deal_message_type.sql` (قيمة `deal` في `message_type` في هجرة وحدها، لأن القيمة الجديدة لا تُستعمل في معاملة إضافتها) و`20261212120100_deals.sql`، وتفاصيلهما في `plan/task-6.1.md`. **الموقع لا يستقبل أي دفع:** الصفقة توثيق لما تم بين الطرفين (FR36، BR12).
+
+| الكائن | العمل |
+| --- | --- |
+| `public.deal` | بطاقة صفقة لرسالة من نوع `deal` (بلا نص) أرسلها البائع في محادثتها. RLS بلا صلاحية للمتصفح (DEC77). القيود: سياق واحد بالضبط (`deal_one_context`، TC78)، وطرفان مختلفان، و`expires_at = created_at + 7 أيام` (DEC16)، وكل حالة بأعمدتها (`deal_state_columns`)، و**فهرسان فريدان جزئيان: صفقة غير ملغاة واحدة لكل إعلان أو طلب** (`deal_one_per_listing` و`deal_one_per_wanted`، BR35، مسجّلان `STATE_CONFLICT` في `UNIQUE_CONSTRAINT_ERRORS`). المُشغّلات: `deal_binding` (الرسالة والأطراف والسياق من المحادثة)، و`deal_transition_guard` (تغيير واحد من `pending` مع `version + 1`، ولا يغيّر الأوقات)، و`deal_refuse_blocked` (BR30 عند الإنشاء فقط)، و`deal_realtime` (`deal.changed`) |
+| `app.deal_status_at` و`app.deal_reason_at` | DEC106 ز: المعلّقة بعد `expires_at` ملغاة بالسبب `timeout` في كل قراءة وكتابة (كـ DEC87 وDEC93) |
+| `app.create_deal(conversation, key)` | API066 لـ `souq_web`: `Idempotency-Key`، وترتيب الفصل 07 (الحسابان، ثم `app.lock_pair`، ثم السياق FOR UPDATE، ثم المحادثة)، والبائع وحده (`FORBIDDEN`)، والمشتري ظاهر، والحظر `BLOCKED`، والسياق يقبل صفقة (`app.deal_context_open`: إعلان نشط أو مبيع خلال 30 يوماً من `sold_at` وغير مؤرشف ولا مخفي، وطلب حسب DEC40) وإلا `CONTEXT_CLOSED`، وصفقة غير ملغاة على السياق من أي محادثة `STATE_CONFLICT`، ثم `DEC106:hour` (10 في الساعة، حد نجاح). البائع يؤكد مع الإنشاء |
+| `app.confirm_deal(deal, expected_version)` | API069: المشتري وحده، والنسخة والحالة وإلا `STATE_CONFLICT`، وبعد الأيام السبعة `DEADLINE_PASSED`، والبائع ظاهر. يكمل الصفقة: الإعلان النشط يصير `sold` والطلب النشط `found`، وغيرهما يبقى (DEC106 ب). الحظر لا يمنعه |
+| `app.cancel_deal(deal, expected_version)` | API070: أيٌّ من الطرفين، والسبب `by_seller` أو `by_buyer` من المتصل (DEC56). الحظر لا يمنعه |
+| `app.cancel_deal_rows(ids, reason, cause)` و`app.cancel_pending_for_account()` | DEC39: تلغي صفقات الحساب المعلّقة بالسبب `account_restricted` مع العروض، وتُشعر الطرف الآخر |
+| `app.expire_deals(limit)` | `deal.expire` لـ `souq_worker` كل 15 دقيقة: تكتب الإلغاء بـ `timeout` وتُشعر الطرفين داخل الموقع (`deal.expired`) |
+| القراءات | `app.conversation_deals()` (بطاقات API054)، و`app.deal_detail()` (API066 إلى API070)، و`app.my_deals()` (API067)، لطرفي المحادثة فقط. و`app.conversation_detail()` تضيف `deal_open` و`deal_exists` و`deal_here` (القدرة، وسطر «بِيع هذا الإعلان» في المحادثات الأخرى: إضافة المالك 1) |
+| الأحداث | `deal.created` للمشتري و`deal.completed` للبائع (بريد مجموعة «الصفقات» الاختيارية)، و`deal.cancelled` للطرف الآخر و`deal.expired` للطرفين (داخل الموقع فقط). النص ثابت بلا اسم ولا مبلغ. و`deal.changed` بحقول العقد فقط |
+
+- **أدوات الاختبار:** `pastDue` في `tests/integration/deals.test.ts` يرجّع أيام الصفقة السبعة والمُشغّلات معطّلة في معاملته وحدها (`deal_transition_guard` يرفض تغيير الأوقات).
 
 ## schema `rls`
 

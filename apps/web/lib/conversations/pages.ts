@@ -38,6 +38,8 @@ export type ConversationPageResult =
       referenceMinor: number | null;
       /** DEC104: the reader has another listed conversation with the same member. */
       otherConversations: boolean;
+      /** Task 6.1 (the owner's addition 1): the context has a deal in another conversation. */
+      dealElsewhere: boolean;
     }
   | { kind: "notFound" }
   | { kind: "failed" };
@@ -99,11 +101,8 @@ export async function loadConversationPage(
     const params = new URLSearchParams();
     if (before !== null && /^[0-9]{1,15}$/.test(before)) params.set("before_seq", before);
     const request = messagesRequest(params, MESSAGES_PAGE_MAX);
-    const { conversation, page, referenceMinor } = await readConversationWithMessages(
-      ctx,
-      id,
-      request,
-    );
+    const { conversation, page, referenceMinor, dealElsewhere } =
+      await readConversationWithMessages(ctx, id, request);
     let inbox: ConversationPage | null = null;
     let otherConversations = false;
     try {
@@ -120,7 +119,15 @@ export async function loadConversationPage(
         error: error instanceof ApiError ? error.code : "unexpected",
       });
     }
-    return { kind: "ok", conversation, messages: page, inbox, referenceMinor, otherConversations };
+    return {
+      kind: "ok",
+      conversation,
+      messages: page,
+      inbox,
+      referenceMinor,
+      otherConversations,
+      dealElsewhere,
+    };
   } catch (error) {
     if (error instanceof ApiError && error.code === "NOT_FOUND") return { kind: "notFound" };
     log.error("conversations.read_failed", {

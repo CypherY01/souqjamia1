@@ -50,7 +50,15 @@ describe("item 11: the mapping", () => {
   });
 
   it("a unique violation maps by constraint name when registered, otherwise 500", () => {
-    expect(UNIQUE_CONSTRAINT_ERRORS).toEqual({});
+    // Task 6.1 (BR35, DEC106 f): the first registered constraints.
+    expect(UNIQUE_CONSTRAINT_ERRORS).toEqual({
+      deal_one_per_listing: "STATE_CONFLICT",
+      deal_one_per_wanted: "STATE_CONFLICT",
+    });
+    expect(
+      apiErrorFromDb(dbError("23505", "duplicate", { constraint: "deal_one_per_listing" }), TRACE)
+        .code,
+    ).toBe("STATE_CONFLICT");
     const violation = dbError("23505", "duplicate", { constraint: "probe_one_per_pair" });
     expect(apiErrorFromDb(violation, TRACE).code).toBe("INTERNAL_ERROR");
     expect(apiErrorFromDb(violation, TRACE, { probe_one_per_pair: "STATE_CONFLICT" }).code).toBe(

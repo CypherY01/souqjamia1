@@ -48,7 +48,12 @@ const CONNECTION_MESSAGES = [
  *   conversation_one_per_pair: "STATE_CONFLICT", // BR29
  * An unregistered unique violation is a 500: the code should have prevented it.
  */
-export const UNIQUE_CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {};
+export const UNIQUE_CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
+  // BR35, DEC106 f (task 6.1): one deal that is not cancelled per listing or wanted request.
+  // app.create_deal() checks it under the context lock first; the index is the last guard.
+  deal_one_per_listing: "STATE_CONFLICT",
+  deal_one_per_wanted: "STATE_CONFLICT",
+};
 
 export function sqlstateOf(error: unknown): string | undefined {
   return error instanceof pg.DatabaseError ? error.code : undefined;

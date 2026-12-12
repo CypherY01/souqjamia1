@@ -25,6 +25,17 @@ export {
   type InboxQueryResult,
   type MessageInputResult,
 } from "./conversations.ts";
+export {
+  DEAL_CLOSED_WINDOW_DAYS,
+  DEAL_CREATES_PER_HOUR,
+  DEAL_LIFETIME_DAYS,
+  DEAL_REVIEW_DAYS,
+  dealCapabilities,
+  dealReasonAt,
+  dealStatusAt,
+  type DealCapabilities,
+  type DealCapabilityInput,
+} from "./deals.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
   allowedOfferActions,

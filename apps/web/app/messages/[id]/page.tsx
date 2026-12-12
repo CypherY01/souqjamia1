@@ -111,7 +111,14 @@ export default async function ConversationPage({ params, searchParams }: Props) 
     );
   }
 
-  const { conversation, messages, inbox, referenceMinor, otherConversations } = result;
+  const { conversation, messages, inbox, referenceMinor, otherConversations, dealElsewhere } =
+    result;
+  // Task 6.1 (the owner's addition 1): a deal confirmed in another conversation sold or found the
+  // context. A listing the seller marked sold without a deal keeps m1's chip and the deal button.
+  const closedByOther =
+    dealElsewhere &&
+    ((conversation.context.type === "listing" && conversation.context.status === "sold") ||
+      (conversation.context.type === "wanted" && conversation.context.status === "found"));
   return (
     <div className={styles.frame} data-chat-frame="">
       {inbox !== null && (
@@ -200,6 +207,12 @@ export default async function ConversationPage({ params, searchParams }: Props) 
               ? null
               : (conversation.capabilities.disabled_reasons.offer ?? null)
           }
+          dealReason={
+            conversation.capabilities.can_create_deal
+              ? null
+              : (conversation.capabilities.disabled_reasons.deal ?? null)
+          }
+          closedByOther={closedByOther}
           intro={
             <>
               {conversation.last_seq === 0 && <NewConversation />}

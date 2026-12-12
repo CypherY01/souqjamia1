@@ -169,6 +169,9 @@ interface DetailRow extends SummaryRow {
   has_pending_offer: boolean;
   blocked: boolean;
   blocked_by_me: boolean;
+  deal_open: boolean;
+  deal_exists: boolean;
+  deal_here: boolean;
 }
 
 // joined_month in Riyadh time, as the other pages show it (BR14). last_seq is a bigint: text.
@@ -184,7 +187,7 @@ const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activ
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
   current_budget_minor, my_last_read_seq::text as my_last_read_seq, has_pending_offer,
-  blocked, blocked_by_me`;
+  blocked, blocked_by_me, deal_open, deal_exists, deal_here`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -249,6 +252,8 @@ function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
       budgetMinor: row.current_budget_minor,
       pendingOffer: row.has_pending_offer,
       blocked: row.blocked,
+      dealOpen: row.deal_open,
+      dealExists: row.deal_exists,
     }),
   };
 }
@@ -260,6 +265,12 @@ export interface DetailWithReference {
    * snapshot, DEC11). For the page only: API053's answer stays the contract's ConversationDetail.
    */
   referenceMinor: number | null;
+  /**
+   * Task 6.1 (the owner's addition 1): the context has a deal that is not cancelled in another
+   * conversation; once it is confirmed (sold, found), this one shows one line instead of the offer
+   * and deal buttons. For the page only, as referenceMinor.
+   */
+  dealElsewhere: boolean;
 }
 
 /** One conversation of the session member with today's reference, or null. */
@@ -278,6 +289,7 @@ export async function readDetailWithReference(
     conversation: detailOf(row, supabaseUrl),
     referenceMinor:
       row.context_type === "listing" ? row.current_price_minor : row.current_budget_minor,
+    dealElsewhere: row.deal_exists && !row.deal_here,
   };
 }
 

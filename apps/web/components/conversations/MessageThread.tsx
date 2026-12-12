@@ -39,6 +39,10 @@
 //    button and a send icon. No «تحديث» button and no Realtime line while it works (item ق5): a
 //    small line appears only when the channel dropped after joining, with «حدّث» beside it, and
 //    goes away when it is back. data-realtime keeps the channel's state for the tests.
+//  - Task 6.1 (FR66, DEC106): a deal message shows its card (DealCard); the seller has
+//    «سجّل البيعة» (DealDialog) only when the conversation can take a deal. deal.changed reads the
+//    cards and the server part again, as offer.changed. The owner's addition 1: a sold listing or
+//    found request without a deal in this conversation shows one line instead of both buttons.
 import {
   useEffect,
   useRef,
@@ -55,6 +59,7 @@ import { useRouter } from "next/navigation";
 import { api, type ApiFailure } from "../../lib/client/api";
 import type { RealtimeStatus } from "../../lib/client/realtime";
 import type { Message } from "../../lib/conversations/messages";
+import type { Deal } from "../../lib/deals/deals";
 import type { Offer } from "../../lib/offers/offers";
 import { routes } from "../../lib/routes";
 import { useRealtime } from "../realtime/RealtimeProvider";
@@ -63,6 +68,8 @@ import { Button, LinkButton } from "../ui/Button";
 import { SubmitButton } from "../ui/SubmitButton";
 import { describedBy } from "../ui/Field";
 import { ChatImageButton, ChatImagePicker, MessageImages } from "./ChatImages";
+import { DealCard } from "./DealCard";
+import { DealDialog } from "./DealDialog";
 import { imageCountText } from "./imageCount";
 import { OfferCard } from "./OfferCard";
 import { OfferDialog } from "./OfferDialog";
@@ -93,6 +100,13 @@ export interface MessageThreadProps {
   referenceMinor?: number | null;
   /** contracts DisabledReason of an offer now, or null when one can be sent. */
   offerReason?: string | null;
+  /** Task 6.1: contracts DisabledReason of a new deal now, or null when the seller can record one. */
+  dealReason?: string | null;
+  /**
+   * Task 6.1 (the owner's addition 1): the context was sold or found and this conversation has no
+   * deal that is not cancelled: one line «بِيع هذا الإعلان» or «وُجد هذا الطلب».
+   */
+  closedByOther?: boolean;
   /** The /dev/ui gallery only: local messages in each state, and no request. */
   preview?: LocalMessage[];
   /** The /dev/ui gallery only: the writing box's images in each state. */
@@ -199,6 +213,8 @@ export function MessageThread({
   contextType = "listing",
   referenceMinor = null,
   offerReason = null,
+  dealReason = "not_seller",
+  closedByOther = false,
   preview,
   previewImages,
   intro,
@@ -317,9 +333,19 @@ export function MessageThread({
     );
   }
 
+  /** Task 6.1: one deal card's new state (after a confirmation or a cancellation here). */
+  function updateDeal(deal: Deal) {
+    setMessages((current) =>
+      current.map((message) =>
+        message.deal?.id === deal.id ? { ...message, deal: cardOfDeal(deal) } : message,
+      ),
+    );
+  }
+
   /**
    * Task 5.5: the cards of the latest page in their state of now (offer.changed, «تحديث»), and
-   * the server part of the page (capabilities, context card, today's reference).
+   * the server part of the page (capabilities, context card, today's reference). Task 6.1: the
+   * deal cards too (deal.changed).
    */
   async function refreshOffers(): Promise<void> {
     if (preview !== undefined) return;
@@ -332,14 +358,14 @@ export function MessageThread({
     if (!result.ok) return;
     const cards = new Map(
       result.data
-        .filter((message) => message.offer !== null)
+        .filter((message) => message.offer !== null || message.deal !== null)
         .map((message) => [message.id, message]),
     );
     if (cards.size === 0) return;
     setMessages((current) =>
       current.map((message) => {
         const fresh = cards.get(message.id);
-        return fresh === undefined ? message : { ...message, offer: fresh.offer };
+        return fresh === undefined ? message : { ...message, offer: fresh.offer, deal: fresh.deal };
       }),
     );
   }
@@ -367,8 +393,13 @@ export function MessageThread({
         ) {
           void fetchRef.current();
         }
-        // Task 5.5: an offer changed state, or the context did (contracts/realtime.md).
-        if (event.type === "offer.changed" || event.type === "context.changed") {
+        // Task 5.5: an offer changed state, or the context did (contracts/realtime.md); task 6.1:
+        // a deal did.
+        if (
+          event.type === "offer.changed" ||
+          event.type === "context.changed" ||
+          event.type === "deal.changed"
+        ) {
           void offersRef.current();
         }
       },
@@ -544,9 +575,21 @@ export function MessageThread({
                   mine={mine}
                   author={mine ? t("conversations.messages.mine") : otherName}
                   body={message.body ?? ""}
-                  card={message.offer !== null}
+                  card={message.offer !== null || message.deal !== null}
                   images={
-                    message.offer !== null ? (
+                    message.deal !== null ? (
+                      <DealCard
+                        deal={message.deal}
+                        meId={meId}
+                        contextType={contextType}
+                        onChanged={(deal) => {
+                          updateDeal(deal);
+                          router.refresh();
+                        }}
+                        onStale={() => void refreshOffers()}
+                        preview={preview !== undefined}
+                      />
+                    ) : message.offer !== null ? (
                       <OfferCard
                         offer={message.offer}
                         meId={meId}
@@ -632,21 +675,47 @@ export function MessageThread({
 
       {/* Task 5.7 (DEC95 b): while blocked, one neutral line (the box's) instead of two. Owner,
           m2 item 6: the offer button only shows when an offer can be sent, with no reason line. */}
-      {!blocked && role === "buyer" && offerReason === null && (
-        <div className={offerStyles.bar}>
-          <OfferDialog
-            conversationId={conversationId}
-            contextType={contextType}
-            referenceMinor={referenceMinor}
-            disabledReason={null}
-            onSent={() => {
-              router.refresh();
-              void fetchNewer();
-            }}
-            preview={preview !== undefined}
-          />
-        </div>
+      {!blocked && closedByOther && (
+        <p className={styles.composerClosed} data-context-closed-line="">
+          <Ban size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+          <span>
+            {contextType === "listing"
+              ? t("deals.closedLine.listing")
+              : t("deals.closedLine.wanted")}
+          </span>
+        </p>
       )}
+      {!blocked &&
+        !closedByOther &&
+        ((role === "buyer" && offerReason === null) ||
+          (role === "seller" && dealReason === null)) && (
+          <div className={offerStyles.bar}>
+            {role === "buyer" && offerReason === null && (
+              <OfferDialog
+                conversationId={conversationId}
+                contextType={contextType}
+                referenceMinor={referenceMinor}
+                disabledReason={null}
+                onSent={() => {
+                  router.refresh();
+                  void fetchNewer();
+                }}
+                preview={preview !== undefined}
+              />
+            )}
+            {role === "seller" && dealReason === null && (
+              <DealDialog
+                conversationId={conversationId}
+                contextType={contextType}
+                onCreated={() => {
+                  router.refresh();
+                  void fetchNewer();
+                }}
+                preview={preview !== undefined}
+              />
+            )}
+          </div>
+        )}
 
       {canMessage ? (
         <form method="post" className={styles.composer} onSubmit={submit}>
@@ -799,4 +868,24 @@ function MessageItem({
       </li>
     </>
   );
+}
+
+/** Task 6.1: the card part of a deal read by API069 or API070. */
+function cardOfDeal(deal: Deal): NonNullable<Message["deal"]> {
+  return {
+    id: deal.id,
+    conversation_id: deal.conversation_id,
+    seller_id: deal.seller_id,
+    buyer_id: deal.buyer_id,
+    status: deal.status,
+    seller_confirmed_at: deal.seller_confirmed_at,
+    buyer_confirmed_at: deal.buyer_confirmed_at,
+    completed_at: deal.completed_at,
+    expires_at: deal.expires_at,
+    cancelled_at: deal.cancelled_at,
+    cancel_reason: deal.cancel_reason,
+    created_at: deal.created_at,
+    version: deal.version,
+    capabilities: deal.capabilities,
+  };
 }

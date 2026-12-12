@@ -13,6 +13,7 @@ import {
   Ban,
   ChevronLeft,
   HandCoins,
+  Handshake,
   Heart,
   Search,
   ShieldCheck,
@@ -60,6 +61,7 @@ const SECTIONS: readonly {
   { href: routes.account.wanted, label: "account.home.sections.wanted", Icon: Search },
   { href: routes.account.favorites, label: "account.home.sections.favorites", Icon: Heart },
   { href: routes.account.offers, label: "account.home.sections.offers", Icon: HandCoins },
+  { href: routes.account.deals, label: "account.home.sections.deals", Icon: Handshake },
   { href: routes.account.blocks, label: "account.home.sections.blocks", Icon: Ban },
   { href: routes.account.security, label: "account.home.sections.security", Icon: ShieldCheck },
   {

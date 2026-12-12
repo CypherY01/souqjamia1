@@ -87,7 +87,8 @@ export type ConversationDisabledReason =
   | "free_item"
   | "not_negotiable"
   | "no_budget"
-  | "pending_offer_exists";
+  | "pending_offer_exists"
+  | "deal_exists";
 
 export interface ConversationCapabilityInput {
   role: ConversationRole;
@@ -105,6 +106,14 @@ export interface ConversationCapabilityInput {
   pendingOffer?: boolean;
   /** BR30, DEC95 (task 5.7): a block in either direction between the two parties. */
   blocked?: boolean;
+  /**
+   * DEC106 a, DEC40 (task 6.1): the context takes a new deal now (a listing active or sold within
+   * 30 days, a request active or closed within 30 days of its first closure). When left out, the
+   * deal follows contextOpen.
+   */
+  dealOpen?: boolean;
+  /** BR35, DEC106 f (task 6.1): the context has a deal that is not cancelled, in any conversation. */
+  dealExists?: boolean;
 }
 
 /** contracts ConversationCapabilities. */
@@ -148,8 +157,9 @@ function pendingReason(input: ConversationCapabilityInput): ConversationDisabled
  *    parties, whoever blocked). A closed context keeps text open (DEC11).
  *  - offer (FR33): a hidden party, a closed context, then the contextual buyer only, with a
  *    positive negotiable price or a positive stated budget, and no pending offer (BR33, 5.5).
- *  - deal: a hidden party, a block, the seller only, then an open context (task 6.1 adds its
- *    rules; a block never cancels a pending deal, DEC39).
+ *  - deal (task 6.1, DEC106): a hidden party, a block, the seller only, a deal on the context
+ *    (deal_exists, BR35), then a context that takes a deal (DEC40, DEC106 a: a sold listing or
+ *    closed request within 30 days still does). A block never cancels a pending deal (DEC39).
  *  - offer: the block right after the hidden party, as for the message.
  */
 export function conversationCapabilities(
@@ -161,7 +171,11 @@ export function conversationCapabilities(
 
   const message = party;
   const offer = party ?? closed ?? offerReason(input) ?? pendingReason(input);
-  const deal = party ?? (input.role === "seller" ? null : "not_seller") ?? closed;
+  const deal =
+    party ??
+    (input.role === "seller" ? null : "not_seller") ??
+    (input.dealExists === true ? "deal_exists" : null) ??
+    ((input.dealOpen ?? input.contextOpen) ? null : "context_closed");
 
   if (message !== null) reasons.message = message;
   if (offer !== null) reasons.offer = offer;

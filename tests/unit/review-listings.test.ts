@@ -11,6 +11,7 @@ import {
   seedReviewConversation,
   seedReviewMessages,
   seedReviewListings,
+  seedReviewDeals,
   seedReviewLoad,
   setReviewBuyerPassword,
   type ReviewDeps,
@@ -122,6 +123,8 @@ describe("review:listings runs on the local Supabase only (owner condition on ta
     await expect(
       seedReviewLoad(remote, "00000000-0000-4000-8000-000000000001", deps),
     ).rejects.toThrow(NotLocalTargetError);
+    // Task 6.1: the review deals too.
+    await expect(seedReviewDeals(remote, deps)).rejects.toThrow(NotLocalTargetError);
     expect(deps.calls).toEqual([]);
   });
 

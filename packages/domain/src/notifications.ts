@@ -42,6 +42,12 @@ export const NOTIFICATION_EVENTS = {
   "offer.cancelled": { context: "conversation", email: "offers" },
   "offer.withdrawn": { context: "conversation", email: "none" },
   "offer.expired": { context: "conversation", email: "none" },
+  // Task 6.1 (DEC106 e): deals, with the conversation as destination; fixed text, no name or
+  // amount. The deals email group (off by default) for created and completed only.
+  "deal.created": { context: "conversation", email: "deals" },
+  "deal.completed": { context: "conversation", email: "deals" },
+  "deal.cancelled": { context: "conversation", email: "none" },
+  "deal.expired": { context: "conversation", email: "none" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

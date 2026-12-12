@@ -10,7 +10,10 @@ deals:
       لكل إعلان ولكل طلب كقيد في القاعدة. صفقة الطلب لا تحتاج إعلاناً (TC78 المعدّل)، وتجوز
       للطلب المغلق خلال 30 يوماً من أول إغلاق (DEC40). المهلة سبعة أيام للتأكيدين (DEC16).
       الحظر بين الطرفين لا يلغي الصفقة القائمة، والتقييد الإداري يلغيها بالسبب account_restricted (DEC39).
-    x-spec-ids: [API066, FR66, FR36, BR35, DEC16, DEC33, DEC39, DEC40, TC36, TC78]
+      DEC106: البائع وحده ينشئ وتأكيده يُسجَّل معها، والإعلان المبيع خلال 30 يوماً من بيعه يقبل صفقة،
+      والحظر يرفضها بـ BLOCKED، وصفقة غير ملغاة على السياق من أي محادثة 409 STATE_CONFLICT، و10 صفقات
+      جديدة في الساعة لكل بائع (RATE_LIMITED). المفتاح نفسه يعيد نفس الصفقة بـ 200.
+    x-spec-ids: [API066, FR66, FR36, BR35, DEC16, DEC33, DEC39, DEC40, DEC106, TC36, TC78]
     x-access: participant
     security:
       - sessionCookie: []
@@ -46,7 +49,8 @@ myDeals:
     operationId: api067ListMyDeals
     tags: [deals]
     summary: صفقاتي
-    x-spec-ids: [API067, FR66, FR47]
+    description: صفقات العضو بائعاً ومشترياً، الأحدث أولاً، بحالتها الآن (DEC106 ز).
+    x-spec-ids: [API067, FR66, FR47, DEC106]
     x-access: member
     parameters:
       - name: status
@@ -90,8 +94,9 @@ dealConfirm:
     summary: تأكيد الطرف لصفقته
     description: >-
       يسجل تأكيد المتصل فقط، ويفحص المهلة حتى لو تأخر العامل. عند اكتمال التأكيدين يصير الإعلان
-      مباعاً والطلب موجوداً إذا كانا نشطين (القسم 4.3، TC36).
-    x-spec-ids: [API069, FR66, DEC16, DEC33, TC36]
+      مباعاً والطلب موجوداً إذا كانا نشطين (القسم 4.3، TC36). DEC106: المشتري وحده يؤكد (البائع أكّد عند
+      الإنشاء)، وبعد سبعة أيام 422 DEADLINE_PASSED، والحظر لا يمنعه.
+    x-spec-ids: [API069, FR66, DEC16, DEC33, DEC106, TC36]
     x-access: participant
     security:
       - sessionCookie: []
@@ -125,8 +130,8 @@ dealCancel:
     summary: إلغاء صفقة معلّقة
     description: >-
       للصفقة المعلّقة فقط، ولا يعيد الإعلان المباع نشطاً. سبب الإلغاء by_seller أو by_buyer يحدده
-      الخادم من المتصل (القسم 6.2، DEC56).
-    x-spec-ids: [API070, FR66, DEC33, DEC56]
+      الخادم من المتصل (القسم 6.2، DEC56). أيٌّ من الطرفين، والحظر لا يمنعه (DEC106).
+    x-spec-ids: [API070, FR66, DEC33, DEC56, DEC106]
     x-access: participant
     security:
       - sessionCookie: []

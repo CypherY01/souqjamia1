@@ -23,6 +23,7 @@ import { readJson } from "../http/body.ts";
 import { parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { StorageUnavailableError, type MediaSigner } from "../media/storage.ts";
+import { readDealsIn, type DealCard } from "../deals/deals.ts";
 import { readOffersIn, type Offer } from "../offers/offers.ts";
 import {
   readDetailWithReference,
@@ -43,7 +44,7 @@ export const ReadBody = z.strictObject({
   mark_all: z.boolean().optional(),
 });
 
-export type MessageType = "text" | "image" | "offer" | "system";
+export type MessageType = "text" | "image" | "offer" | "system" | "deal";
 
 /** contracts Attachment (task 5.3): the private w600 link, or null when the image is gone. */
 export interface Attachment {
@@ -62,6 +63,8 @@ export interface Message {
   attachments: Attachment[];
   /** Task 5.5: the card of an offer message, in the state of now (DEC93 a); null otherwise. */
   offer: Offer | null;
+  /** Task 6.1 (DEC106 d): the card of a deal message, in the state of now; null otherwise. */
+  deal: DealCard | null;
   /** The reader's own messages only. */
   client_message_id: string | null;
   created_at: string;
@@ -154,6 +157,7 @@ export async function readMessagesIn(
   tx: Tx,
   id: string,
   request: MessagesRequest,
+  readerId: string,
 ): Promise<UnsignedPage | null> {
   const head = await tx.query<{ last_seq: string; my_last_read_seq: string }>(
     `select last_seq::text as last_seq, my_last_read_seq::text as my_last_read_seq
@@ -179,6 +183,7 @@ export async function readMessagesIn(
       body: row.body,
       attachments: [],
       offer: null,
+      deal: null,
       client_message_id: row.client_message_id,
       created_at: row.created_at.toISOString(),
     }))
@@ -211,6 +216,17 @@ export async function readMessagesIn(
       offerMessages.map((item) => item.id),
     );
     for (const item of offerMessages) item.offer = offers.get(item.id) ?? null;
+  }
+  // Task 6.1: the deal cards, in the same transaction.
+  const dealMessages = items.filter((item) => item.type === "deal");
+  if (dealMessages.length > 0) {
+    const deals = await readDealsIn(
+      tx,
+      readerId,
+      id,
+      dealMessages.map((item) => item.id),
+    );
+    for (const item of dealMessages) item.deal = deals.get(item.id) ?? null;
   }
   return {
     page: {
@@ -250,10 +266,10 @@ export async function readMessages(
   id: string,
   request: MessagesRequest,
 ): Promise<MessagePage> {
-  const { identity } = await requireMember(ctx, { db: ctx.db });
+  const { identity, state } = await requireMember(ctx, { db: ctx.db });
   if (!UUID.test(id)) throw new ApiError("NOT_FOUND");
   const page = await ctx.db.withActor(identity.claims, ctx.traceId, (tx) =>
-    readMessagesIn(tx, id, request),
+    readMessagesIn(tx, id, request, state.userId),
   );
   if (page === null) throw new ApiError("NOT_FOUND");
   return signPage(page, ctx.signer);
@@ -264,6 +280,8 @@ export interface ConversationWithMessages {
   page: MessagePage;
   /** Task 5.5: today's price or budget, for the offer dialog. */
   referenceMinor: number | null;
+  /** Task 6.1: the context has a deal in another conversation (the owner's addition 1). */
+  dealElsewhere: boolean;
 }
 
 /**
@@ -275,18 +293,19 @@ export async function readConversationWithMessages(
   id: string,
   request: MessagesRequest,
 ): Promise<ConversationWithMessages> {
-  const { identity } = await requireMember(ctx, { db: ctx.db });
+  const { identity, state } = await requireMember(ctx, { db: ctx.db });
   if (!UUID.test(id)) throw new ApiError("NOT_FOUND");
   const result = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
     const detail = await readDetailWithReference(tx, id, ctx.supabaseUrl);
     if (detail === null) return null;
-    const page = await readMessagesIn(tx, id, request);
+    const page = await readMessagesIn(tx, id, request, state.userId);
     return page === null ? null : { ...detail, page };
   });
   if (result === null) throw new ApiError("NOT_FOUND");
   return {
     conversation: result.conversation,
     referenceMinor: result.referenceMinor,
+    dealElsewhere: result.dealElsewhere,
     page: await signPage(result.page, ctx.signer),
   };
 }

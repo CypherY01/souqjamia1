@@ -17,6 +17,7 @@ import {
   REVIEW_SELLER_EMAIL,
   seedReviewAvatar,
   seedReviewConversation,
+  seedReviewDeals,
   seedReviewListings,
   seedReviewLoad,
   seedReviewMessages,
@@ -37,6 +38,17 @@ async function queryOne<T extends object>(dbUrl: string, text: string, params: u
   await client.connect();
   try {
     return (await client.query<T>(text, params)).rows[0];
+  } finally {
+    await client.end();
+  }
+}
+
+async function queryAll<T extends object>(dbUrl: string, text: string, params: unknown[]) {
+  const { default: pg } = await import("pg");
+  const client = new pg.Client({ connectionString: dbUrl });
+  await client.connect();
+  try {
+    return (await client.query<T>(text, params)).rows;
   } finally {
     await client.end();
   }
@@ -97,6 +109,8 @@ async function main(): Promise<void> {
   await seedReviewMessages(stack, conversation.id);
   // Owner, m2 review item 12: a long conversation, 15 conversations and both photo shapes.
   await seedReviewLoad(stack, conversation.id);
+  // Task 6.1: one deal in each state for the review buyer.
+  await seedReviewDeals(stack);
   const listing = await queryOne<{ id: string }>(
     stack.dbUrl,
     `select l.id::text as id from public.listing l join auth.users u on u.id = l.seller_id
@@ -113,6 +127,16 @@ async function main(): Promise<void> {
     [REVIEW_SELLER_EMAIL],
   );
   if (people === undefined) throw new Error("بائع المراجعة غير موجود.");
+  // Task 6.1: the conversation of each review deal, by state (a pending one first).
+  const dealShots = await queryAll<{ status: string; conversation: string }>(
+    stack.dbUrl,
+    `select distinct on (d.status, d.cancel_reason) d.status::text || coalesce('-' || d.cancel_reason::text, '') as status,
+            d.conversation_id::text as conversation
+       from public.deal d join auth.users u on u.id = d.buyer_id
+      where u.email = $1
+      order by d.status, d.cancel_reason, d.created_at`,
+    [REVIEW_BUYER_EMAIL],
+  );
 
   const date = new Date().toISOString().slice(0, 10);
   const dir = join(REPO_ROOT, "review-shots", date);
@@ -139,6 +163,8 @@ async function main(): Promise<void> {
     await shoot(page, dir, "listing", `/listing/${listing.id}`);
     await shoot(page, dir, "messages", "/messages");
     await shoot(page, dir, "conversation", `/messages/${conversation.id}`);
+    for (const shot of dealShots)
+      await shoot(page, dir, `deal-${shot.status}`, `/messages/${shot.conversation}`);
     const memberPages: readonly (readonly [string, string])[] = [
       ["market", "/market"],
       ["market-search", "/market?q=" + encodeURIComponent("لابتوب")],
@@ -156,6 +182,7 @@ async function main(): Promise<void> {
       ["account-wanted", "/account/wanted"],
       ["account-favorites", "/account/favorites"],
       ["account-offers", "/account/offers"],
+      ["account-deals", "/account/deals"],
       ["account-blocks", "/account/blocks"],
     ];
     for (const [name, path] of memberPages) await shoot(page, dir, name, path);

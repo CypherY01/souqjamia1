@@ -53,8 +53,8 @@ export type OfferCancelReason = (typeof OfferCancelReason)[number];
 export const OfferReferenceKind = ["listing_price", "wanted_budget"] as const;
 export type OfferReferenceKind = (typeof OfferReferenceKind)[number];
 
-/** DEC96: no meetup card since meetups left Phase 1. */
-export const MessageType = ["text", "image", "offer", "system"] as const;
+/** DEC96: no meetup card since meetups left Phase 1. DEC106 d: the deal card (task 6.1). */
+export const MessageType = ["text", "image", "offer", "system", "deal"] as const;
 export type MessageType = (typeof MessageType)[number];
 
 /** Phase 1 states only (DEC33). */

@@ -31,6 +31,8 @@ function previewText(preview: InboxPreview, newTab: string) {
       return imageCountText(preview.count);
     case "system":
       return t("conversations.inbox.systemMessage");
+    case "deal":
+      return t("deals.inbox.preview");
     case "message":
       return t("conversations.inbox.message");
     case "none":

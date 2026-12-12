@@ -970,6 +970,113 @@ export async function seedReviewLoad(
   }
 }
 
+/** Task 6.1: the four deal states the owner reviews, on four of the review buyer's conversations. */
+export const REVIEW_DEAL_STATES = ["pending", "completed", "cancelled", "expired"] as const;
+
+/**
+ * Task 6.1 (owner's request): one deal in each state on the review buyer's conversations, the
+ * fake review seller as the seller and the review buyer (the owner's account) as the buyer: a
+ * pending one the owner can confirm or cancel, a completed one (its listing sold), one cancelled
+ * by the buyer, and one whose seven days passed (cancelled with timeout by app.expire_deals, as
+ * deal.expire would). Written as postgres with each deal's card message, as app.create_deal would
+ * leave it. Adds nothing when the buyer already has deals; returns how many it added.
+ */
+export async function seedReviewDeals(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<number> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const people = await db.query<{ seller: string; buyer: string }>(
+      `select (select id::text from auth.users where email = $1) as seller,
+              (select id::text from auth.users where email = $2) as buyer`,
+      [REVIEW_SELLER_EMAIL, REVIEW_BUYER_EMAIL],
+    );
+    const sellerId = people.rows[0]?.seller;
+    const buyerId = people.rows[0]?.buyer;
+    if (sellerId === undefined || buyerId === undefined) return 0;
+    const existing = await db.query<{ n: string }>(
+      "select count(*)::text as n from public.deal where buyer_id = $1",
+      [buyerId],
+    );
+    if (Number(existing.rows[0]?.n ?? 0) > 0) return 0;
+    const conversations = await db.query<{ id: string; listing: string }>(
+      `select c.id::text as id, c.listing_id::text as listing
+         from public.conversation c join public.listing l on l.id = c.listing_id
+        where c.buyer_id = $1 and c.seller_id = $2 and l.status = 'active'
+        order by c.created_at desc, c.id
+        limit $3`,
+      [buyerId, sellerId, REVIEW_DEAL_STATES.length],
+    );
+    let added = 0;
+    for (const [index, state] of REVIEW_DEAL_STATES.entries()) {
+      const conversation = conversations.rows[index];
+      if (conversation === undefined) break;
+      await db.query("begin");
+      try {
+        const seq = await db.query<{ seq: string }>(
+          `update public.conversation set last_seq = last_seq + 1, last_activity_at = now()
+            where id = $1 returning last_seq::text as seq`,
+          [conversation.id],
+        );
+        // The expired one was recorded eight days ago; the others two hours ago.
+        const created = new Date(
+          Date.now() - (state === "expired" ? 8 * 86_400_000 : 2 * 3_600_000),
+        ).toISOString();
+        const message = await db.query<{ id: string }>(
+          `insert into public.message (conversation_id, message_seq, sender_id, type,
+                                       client_message_id, created_at)
+           values ($1, $2, $3, 'deal', gen_random_uuid(), $4) returning id::text as id`,
+          [conversation.id, seq.rows[0]?.seq, sellerId, created],
+        );
+        const deal = await db.query<{ id: string }>(
+          `insert into public.deal (conversation_id, message_id, listing_id, seller_id, buyer_id,
+                                    seller_confirmed_at, expires_at, created_at)
+           values ($1, $2, $3, $4, $5, $6, $6::timestamptz + interval '7 days', $6)
+           returning id::text as id`,
+          [conversation.id, message.rows[0]?.id, conversation.listing, sellerId, buyerId, created],
+        );
+        const dealId = deal.rows[0]?.id;
+        if (state === "completed") {
+          await db.query(
+            `update public.deal
+                set status = 'completed', buyer_confirmed_at = now(), completed_at = now(),
+                    version = version + 1
+              where id = $1`,
+            [dealId],
+          );
+          await db.query(
+            `update public.listing
+                set status = 'sold', sold_at = now(), version = version + 1, updated_at = now()
+              where id = $1`,
+            [conversation.listing],
+          );
+        } else if (state === "cancelled") {
+          await db.query(
+            `update public.deal
+                set status = 'cancelled', cancel_reason = 'by_buyer', cancelled_at = now(),
+                    version = version + 1
+              where id = $1`,
+            [dealId],
+          );
+        }
+        await db.query("commit");
+        added += 1;
+      } catch (error) {
+        await db.query("rollback");
+        throw error;
+      }
+    }
+    // DEC106 g: the expired one written as deal.expire writes it.
+    await db.query("select app.expire_deals(100)");
+    return added;
+  } finally {
+    await db.end();
+  }
+}
+
 /**
  * Owner, m2 review: a new random password for the review buyer, for the owner's local review.
  * Local only (assertReviewTarget), set through the Auth admin API, returned to the caller and
@@ -1041,6 +1148,15 @@ if (import.meta.main) {
       const load = await seedReviewLoad(stack, conversation.id);
       console.log(
         `بيانات المراجعة الكثيرة (م2): ${String(load.listings)} إعلان بصورة طولية أو عرضية، و${String(load.messages)} رسالة في محادثة المراجعة، و${String(load.conversations)} محادثة لمشتري المراجعة (${REVIEW_BUYER_EMAIL}).`,
+      );
+    }
+    // Task 6.1: one deal in each state for the review buyer.
+    if (conversation !== null) {
+      const deals = await seedReviewDeals(stack);
+      console.log(
+        deals === 0
+          ? "صفقات المراجعة موجودة من قبل، فلم يُضف شيء."
+          : `أُضيفت ${String(deals)} صفقات تجريبية لحساب المراجعة (معلّقة، ومؤكدة، وملغاة، ومنتهية). افتح http://localhost:3000/account/deals`,
       );
     }
     // Owner, m2 review: the review buyer's sign-in, on this terminal only (no file, no log).

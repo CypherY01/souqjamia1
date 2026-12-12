@@ -19,6 +19,11 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "offer.cancelled": "notifications.events.offer.cancelled",
   "offer.withdrawn": "notifications.events.offer.withdrawn",
   "offer.expired": "notifications.events.offer.expired",
+  // Task 6.1 (DEC106 e): fixed text, no name and no amount; the destination is the conversation.
+  "deal.created": "notifications.events.deal.created",
+  "deal.completed": "notifications.events.deal.completed",
+  "deal.cancelled": "notifications.events.deal.cancelled",
+  "deal.expired": "notifications.events.deal.expired",
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

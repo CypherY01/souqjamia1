@@ -20,6 +20,8 @@ import { MessageThread } from "../../../components/conversations/MessageThread";
 import { SafetyLine } from "../../../components/conversations/SafetyLine";
 import { ConversationList } from "../../../components/conversations/ConversationList";
 import { NewConversation } from "../../../components/conversations/NewConversation";
+import { DealCard } from "../../../components/conversations/DealCard";
+import { DealDialog } from "../../../components/conversations/DealDialog";
 import { OfferCard } from "../../../components/conversations/OfferCard";
 import { OfferDialog } from "../../../components/conversations/OfferDialog";
 import { MemberSummary } from "../../../components/profile/MemberSummary";
@@ -28,6 +30,7 @@ import type {
   ConversationSummary,
   PartySummary,
 } from "../../../lib/conversations/conversations";
+import type { DealCard as DealCardData } from "../../../lib/deals/deals";
 import type { Message } from "../../../lib/conversations/messages";
 import type { Offer } from "../../../lib/offers/offers";
 import styles from "./page.module.css";
@@ -82,6 +85,7 @@ function message(seq: number, mine: boolean, body: string): Message {
     body,
     attachments: [],
     offer: null,
+    deal: null,
     client_message_id: mine ? `00000000-0000-4000-8000-00000000006${String(seq)}` : null,
     created_at: `2026-11-29T09:0${String(seq)}:00.000Z`,
   };
@@ -112,6 +116,43 @@ const decided = (status: Offer["status"]): Offer => ({
   version: 2,
   responded_at: "2026-12-01T10:00:00.000Z",
   cancel_reason: status === "cancelled" ? "price_changed" : null,
+});
+
+// Task 6.1: a deal card in each state (DEC106 d).
+const galleryDeal: DealCardData = {
+  id: "00000000-0000-4000-8000-000000000091",
+  conversation_id: CONVERSATION_ID,
+  seller_id: party.id,
+  buyer_id: ME_ID,
+  status: "pending",
+  seller_confirmed_at: "2026-12-12T09:00:00.000Z",
+  buyer_confirmed_at: null,
+  completed_at: null,
+  expires_at: "2026-12-19T09:00:00.000Z",
+  cancelled_at: null,
+  cancel_reason: null,
+  created_at: "2026-12-12T09:00:00.000Z",
+  version: 1,
+  capabilities: { can_confirm: true, can_cancel: true, can_review: false, review_deadline: null },
+};
+
+const closedDeal = (
+  status: "completed" | "cancelled",
+  reason: DealCardData["cancel_reason"] = null,
+): DealCardData => ({
+  ...galleryDeal,
+  status,
+  version: 2,
+  buyer_confirmed_at: status === "completed" ? "2026-12-13T09:00:00.000Z" : null,
+  completed_at: status === "completed" ? "2026-12-13T09:00:00.000Z" : null,
+  cancelled_at: status === "cancelled" ? "2026-12-13T09:00:00.000Z" : null,
+  cancel_reason: reason,
+  capabilities: {
+    can_confirm: false,
+    can_cancel: false,
+    can_review: false,
+    review_deadline: status === "completed" ? "2027-01-12T09:00:00.000Z" : null,
+  },
 });
 
 const threadMessages: Message[] = [
@@ -353,6 +394,56 @@ export function ConversationsGallery({ now }: { now: Date }) {
           preview
         />
       </div>
+      <p>{t("dev.conversations.deals")}</p>
+      <div className={styles.stack}>
+        <DealCard deal={galleryDeal} meId={ME_ID} contextType="listing" preview />
+        <DealCard
+          deal={{
+            ...galleryDeal,
+            seller_id: ME_ID,
+            buyer_id: party.id,
+            capabilities: { ...galleryDeal.capabilities, can_confirm: false },
+          }}
+          meId={ME_ID}
+          contextType="listing"
+          preview
+        />
+        <DealCard
+          deal={{
+            ...galleryDeal,
+            capabilities: { ...galleryDeal.capabilities, can_confirm: false },
+          }}
+          meId={ME_ID}
+          contextType="listing"
+          preview
+        />
+        <DealCard deal={closedDeal("completed")} meId={ME_ID} contextType="listing" preview />
+        {(["by_seller", "by_buyer", "timeout", "account_restricted"] as const).map((reason) => (
+          <DealCard
+            key={reason}
+            deal={closedDeal("cancelled", reason)}
+            meId={ME_ID}
+            contextType="listing"
+            preview
+          />
+        ))}
+        <DealDialog conversationId={CONVERSATION_ID} contextType="listing" preview />
+      </div>
+      <p>{t("dev.conversations.dealLine")}</p>
+      <MessageThread
+        conversationId="00000000-0000-4000-8000-000000000092"
+        meId={ME_ID}
+        otherName={party.display_name}
+        initialMessages={[]}
+        lastSeq={0}
+        myLastReadSeq={0}
+        hasOlder={false}
+        canMessage={false}
+        disabledReason="party_unavailable"
+        role="buyer"
+        closedByOther
+        preview={[]}
+      />
       <p>{t("dev.conversations.offerList")}</p>
       <ConversationList
         now={now}

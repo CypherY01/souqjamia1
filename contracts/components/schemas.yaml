@@ -211,7 +211,8 @@ ImageMime:
 
 MessageType:
   type: string
-  enum: [text, image, offer, system]
+  enum: [text, image, offer, system, deal]
+  description: deal بطاقة صفقة البائع بلا نص (DEC106 د).
 
 AccountStatus:
   type: string
@@ -1462,7 +1463,7 @@ OfferListItem:
 
 Message:
   type: object
-  required: [id, message_seq, sender_id, type, body, attachments, offer, created_at]
+  required: [id, message_seq, sender_id, type, body, attachments, offer, deal, created_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1486,6 +1487,11 @@ Message:
       anyOf:
         - $ref: '#/Offer'
         - type: 'null'
+    deal:
+      anyOf:
+        - $ref: '#/DealCard'
+        - type: 'null'
+      description: بطاقة رسالة النوع deal بحالتها الآن (DEC106 د، ز)، وnull لغيرها.
     client_message_id:
       anyOf:
         - $ref: '#/Uuid'
@@ -1640,6 +1646,64 @@ ReviewInput:
       maximum: 5
     comment:
       $ref: '#/ReviewComment'
+
+DealCard:
+  type: object
+  description: >-
+    بطاقة الصفقة داخل المحادثة (DEC106 د): حالتها الآن، فالمعلّقة بعد سبعة أيام ملغاة بالسبب timeout
+    (DEC106 ز)، وإمكانيات القارئ. التفاصيل الكاملة مع السياق والطرف الآخر في Deal (API068).
+  required: [id, conversation_id, seller_id, buyer_id, status, seller_confirmed_at, buyer_confirmed_at, completed_at, expires_at, cancelled_at, cancel_reason, created_at, version, capabilities]
+  properties:
+    id:
+      $ref: '#/Uuid'
+    conversation_id:
+      $ref: '#/Uuid'
+    seller_id:
+      $ref: '#/Uuid'
+    buyer_id:
+      $ref: '#/Uuid'
+    status:
+      $ref: '#/DealStatus'
+    seller_confirmed_at:
+      anyOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
+    buyer_confirmed_at:
+      anyOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
+    completed_at:
+      anyOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
+    expires_at:
+      $ref: '#/Timestamp'
+    cancelled_at:
+      anyOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
+    cancel_reason:
+      anyOf:
+        - $ref: '#/DealCancelReason'
+        - type: 'null'
+    created_at:
+      $ref: '#/Timestamp'
+    version:
+      type: integer
+    capabilities:
+      type: object
+      required: [can_confirm, can_cancel, can_review, review_deadline]
+      properties:
+        can_confirm:
+          type: boolean
+        can_cancel:
+          type: boolean
+        can_review:
+          type: boolean
+        review_deadline:
+          anyOf:
+            - $ref: '#/Timestamp'
+            - type: 'null'
 
 Deal:
   type: object
