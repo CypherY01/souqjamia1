@@ -9,7 +9,13 @@
 //  - The site takes no payment (FR36, BR12): a deal records an exchange made between the parties.
 //  - No name, amount or member text goes to a log, a notification, an email or an event.
 // Framework-free, so integration tests run it as is.
-import { dealCapabilities, type ConversationRole, type DealCapabilities } from "@souq/domain";
+import {
+  DEAL_LIST_FILTERS,
+  dealCapabilities,
+  type ConversationRole,
+  type DealCapabilities,
+  type DealListFilter,
+} from "@souq/domain";
 import type { enums } from "@souq/domain";
 import { z } from "zod";
 import { requireMember } from "../auth/guards.ts";
@@ -66,7 +72,8 @@ export interface DealPage {
 }
 
 export interface MyDealsRequest {
-  status: enums.DealStatus | null;
+  /** DEC107 b: expired is cancelled with timeout; cancelled, any other reason. */
+  status: DealListFilter | null;
   cursor: string | null;
   limit: number;
 }
@@ -130,8 +137,6 @@ const DEAL_COLUMNS = `${CARD_COLUMNS}, created_key, role, context_type, context_
   other_avatar_media_id`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const STATUSES: readonly enums.DealStatus[] = ["pending", "completed", "cancelled"];
 
 function iso(value: Date | null): string | null {
   return value === null ? null : value.toISOString();
@@ -291,9 +296,9 @@ export async function changeDeal(
 /** API067's query: status, the cursor and the limit. */
 export function myDealsRequest(params: URLSearchParams): MyDealsRequest {
   const rawStatus = params.get("status");
-  let status: enums.DealStatus | null = null;
+  let status: DealListFilter | null = null;
   if (rawStatus !== null && rawStatus !== "") {
-    const found = STATUSES.find((value) => value === rawStatus);
+    const found = DEAL_LIST_FILTERS.find((value) => value === rawStatus);
     if (found === undefined) {
       throw new ApiError("BAD_REQUEST", {
         fieldErrors: [{ field: "status", code: "invalid_value" }],

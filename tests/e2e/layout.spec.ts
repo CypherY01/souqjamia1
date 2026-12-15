@@ -179,3 +179,49 @@ test("owner m2 review item 14: the header is the same on the home page, the mark
     expect(await headerLayout(page), path).toEqual(home);
   }
 });
+
+/** Every visible link and button of the site header that is taller than one control row. */
+function wrappedHeaderControls(page: Page): Promise<string[]> {
+  return page.getByRole("banner").evaluate((header) =>
+    [...header.querySelectorAll<HTMLElement>("a, button")]
+      .filter((element) => element.offsetParent !== null)
+      .filter((element) => {
+        const text = [...element.childNodes].find(
+          (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
+        );
+        if (text === undefined) return false;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      })
+      .map((element) => element.textContent.trim()),
+  );
+}
+
+test("owner review of 6.1 item 2: «أضف إعلاناً» and the header's buttons stay on one line from 768 to 1440 (800 included)", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("desktop-1440");
+  const member = await party(playwright, baseURL, "عضو اختبار الرأس");
+  for (const signedIn of [false, true]) {
+    if (signedIn) await logIn(page, member.email);
+    for (const width of [768, 800, 900, 1023, 1024, 1040, 1080, 1152, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      // Below 64rem the buttons are in the main menu: open it.
+      if (width < 1024)
+        await page.getByRole("banner").getByRole("button", { name: "القائمة" }).click();
+      const sell = page.getByRole("banner").getByRole("link", { name: "أضف إعلاناً" });
+      await expect(sell, `${String(width)} px`).toBeVisible();
+      expect(await wrappedHeaderControls(page), `${String(width)} px`).toEqual([]);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        ),
+        `${String(width)} px`,
+      ).toBe(false);
+    }
+  }
+});

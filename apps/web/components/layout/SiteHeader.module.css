@@ -161,9 +161,11 @@
     padding-inline: var(--space-5);
   }
 
+  /* Owner review of 6.1 (item 2): the search gives up its width first, so the row's buttons
+     («أضف إعلاناً», the account menu) stay on one line at every width (header.spec.ts). */
   .search {
     order: 2;
-    flex: 1 1 16rem;
+    flex: 1 1 10rem;
   }
 
   .logo {
@@ -188,6 +190,12 @@
   .actions {
     order: 5;
     flex-wrap: nowrap;
+    flex-shrink: 0;
     padding-block: 0;
+  }
+
+  .actions > a,
+  .actions > div > button {
+    white-space: nowrap;
   }
 }

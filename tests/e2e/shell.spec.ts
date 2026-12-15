@@ -160,6 +160,15 @@ test("the dialog opens, closes with Escape and returns focus (chapter 02)", asyn
   await expect(trigger).toBeFocused();
 });
 
+test("owner review of 6.1 item 1: an avatar that fails to load shows the initial, never a broken image", async ({
+  page,
+}) => {
+  await page.goto("/dev/ui");
+  const broken = page.getByTestId("avatar-broken");
+  await expect(broken.locator("[data-avatar-fallback]")).toHaveText("ع");
+  await expect(broken.locator("img")).toHaveCount(0);
+});
+
 test("DEC103 one font family: its Arabic and Latin faces both load (letters and digits)", async ({
   page,
 }) => {

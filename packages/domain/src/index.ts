@@ -29,12 +29,16 @@ export {
   DEAL_CLOSED_WINDOW_DAYS,
   DEAL_CREATES_PER_HOUR,
   DEAL_LIFETIME_DAYS,
+  DEAL_LIST_FILTERS,
   DEAL_REVIEW_DAYS,
+  dealBadge,
   dealCapabilities,
   dealReasonAt,
   dealStatusAt,
+  type DealBadge,
   type DealCapabilities,
   type DealCapabilityInput,
+  type DealListFilter,
 } from "./deals.ts";
 export { normalizeDigits } from "./digits.ts";
 export {

@@ -50,14 +50,15 @@ myDeals:
     tags: [deals]
     summary: صفقاتي
     description: صفقات العضو بائعاً ومشترياً، الأحدث أولاً، بحالتها الآن (DEC106 ز).
-    x-spec-ids: [API067, FR66, FR47, DEC106]
+    x-spec-ids: [API067, FR66, FR47, DEC106, DEC107]
     x-access: member
     parameters:
       - name: status
         in: query
         required: false
+        description: DEC107 ب. expired هي الملغاة بالسبب timeout الآن، وcancelled الملغاة بغيره.
         schema:
-          $ref: '../components/schemas.yaml#/DealStatus'
+          $ref: '../components/schemas.yaml#/DealListFilter'
       - $ref: '../components/parameters.yaml#/Cursor'
       - $ref: '../components/parameters.yaml#/Limit'
     responses:

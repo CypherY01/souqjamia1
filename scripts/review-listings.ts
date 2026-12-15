@@ -555,13 +555,64 @@ export async function seedReviewWanted(
 
 /**
  * Task 4.7, owner item j: a generated avatar for the review member (a fake picture, no person),
- * with its public copies, as avatar.publish would leave them. Returns 1 when it added one, 0 when
- * the member has an avatar already or does not exist yet.
+ * with its public copies, as avatar.publish would leave them. Owner review of 6.1 (item 1): when
+ * the member has one already, its public files are fetched for real; a missing one makes every
+ * file again under the same keys (the rows follow). Returns "added", "repaired", "present", or
+ * "none" when the member does not exist yet.
  */
+export type ReviewAvatarResult = "added" | "repaired" | "present" | "none";
+
+const REVIEW_AVATAR_PUBLIC = ["w150", "w600", "w1200"] as const;
+
+async function reviewAvatarFiles(stack: ReviewStack) {
+  const [{ default: sharp }, { processImage }, { createMediaStorage }] = await Promise.all([
+    import("sharp"),
+    import("../apps/worker/src/media/process.ts"),
+    import("../apps/worker/src/media/storage.ts"),
+  ]);
+  const storage = createMediaStorage(
+    { url: stack.apiUrl, secretKey: stack.secretKey },
+    new AbortController().signal,
+  );
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#EAF2EE"/><circle cx="300" cy="240" r="120" fill="#0B3B2D"/><rect x="120" y="390" width="360" height="210" rx="180" fill="#C59B27"/></svg>`;
+  const source = await sharp(Buffer.from(svg)).png().toBuffer();
+  const files = await processImage({
+    bytes: source,
+    declaredMime: "image/png",
+    purpose: "avatar",
+  });
+  return {
+    source,
+    files,
+    async upload(mediaId: string) {
+      for (const file of files) {
+        const key = `${mediaId}/${file.variant}.webp`;
+        await storage.upload("media-private", key, file.data, "image/webp");
+        if (file.variant !== "master")
+          await storage.upload("media-public", key, file.data, "image/webp");
+      }
+    },
+  };
+}
+
+/** True when every public copy of the avatar answers 200 from Storage's public address. */
+export async function reviewAvatarPresent(
+  stack: ReviewStack,
+  mediaId: string,
+  deps: ReviewDeps = realDeps,
+): Promise<boolean> {
+  for (const variant of REVIEW_AVATAR_PUBLIC) {
+    const url = `${stack.apiUrl.replace(/\/+$/, "")}/storage/v1/object/public/media-public/${mediaId}/${variant}.webp`;
+    const response = await deps.fetch(url, { method: "HEAD" });
+    if (!response.ok) return false;
+  }
+  return true;
+}
+
 export async function seedReviewAvatar(
   stack: ReviewStack,
   deps: ReviewDeps = realDeps,
-): Promise<number> {
+): Promise<ReviewAvatarResult> {
   assertReviewTarget(stack.apiUrl, "عنوان Supabase");
   assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
   const db = await deps.connect(stack.dbUrl);
@@ -573,31 +624,27 @@ export async function seedReviewAvatar(
       [REVIEW_SELLER_EMAIL],
     );
     const memberId = existing.rows[0]?.id;
-    if (memberId === undefined || existing.rows[0]?.avatar !== null) return 0;
-
-    const [{ default: sharp }, { processImage }, { createMediaStorage }] = await Promise.all([
-      import("sharp"),
-      import("../apps/worker/src/media/process.ts"),
-      import("../apps/worker/src/media/storage.ts"),
-    ]);
-    const storage = createMediaStorage(
-      { url: stack.apiUrl, secretKey: stack.secretKey },
-      new AbortController().signal,
-    );
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#EAF2EE"/><circle cx="300" cy="240" r="120" fill="#0B3B2D"/><rect x="120" y="390" width="360" height="210" rx="180" fill="#C59B27"/></svg>`;
-    const source = await sharp(Buffer.from(svg)).png().toBuffer();
-    const files = await processImage({
-      bytes: source,
-      declaredMime: "image/png",
-      purpose: "avatar",
-    });
-    const mediaId = randomUUID();
-    for (const file of files) {
-      const key = `${mediaId}/${file.variant}.webp`;
-      await storage.upload("media-private", key, file.data, "image/webp");
-      if (file.variant !== "master")
-        await storage.upload("media-public", key, file.data, "image/webp");
+    if (memberId === undefined) return "none";
+    const current = existing.rows[0]?.avatar ?? null;
+    if (current !== null) {
+      if (await reviewAvatarPresent(stack, current, deps)) return "present";
+      const made = await reviewAvatarFiles(stack);
+      await made.upload(current);
+      for (const file of made.files) {
+        await db.query(
+          `update public.media_derivative
+              set bytes = $3, sha256 = decode($4, 'hex'), width = $5, height = $6
+            where media_id = $1 and variant = $2`,
+          [current, file.variant, file.data.length, file.sha256, file.width, file.height],
+        );
+      }
+      return "repaired";
     }
+
+    const made = await reviewAvatarFiles(stack);
+    const { source, files } = made;
+    const mediaId = randomUUID();
+    await made.upload(mediaId);
     await db.query("begin");
     try {
       await db.query(
@@ -637,7 +684,7 @@ export async function seedReviewAvatar(
       await db.query("rollback");
       throw error;
     }
-    return 1;
+    return "added";
   } finally {
     await db.end();
   }
@@ -1078,6 +1125,81 @@ export async function seedReviewDeals(
 }
 
 /**
+ * Owner review of 6.1 (item 4): the thread is ordered by message_seq (chapter 07), and the site
+ * allocates it under the conversation's lock with the time of the write, so seq and time agree.
+ * The review data wrote messages with made-up past times (the deal eight days back, the m2 load
+ * messages after it), so a card dated 4 December sat between messages of 12 and 11 December.
+ * This step re-dates the review conversations' messages along their seq: a deal message keeps its
+ * time (its deal row is dated with it), earlier messages come 7 minutes apart before it, later
+ * ones after it, never past now. Without a deal the last message is the anchor. It changes
+ * nothing when the times already follow the seq. Returns how many messages it re-dated.
+ */
+export async function orderReviewTimes(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<number> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    await db.query("begin");
+    try {
+      // Local review data only: the message guard refuses any update (a message never changes).
+      await db.query("set local session_replication_role = replica");
+      const changed = await db.query(
+        `with review as (
+           select id from auth.users where email in ($1, $2)
+         ), conv as (
+           select c.id from public.conversation c
+            where c.buyer_id in (select id from review) or c.seller_id in (select id from review)
+         ), anchor as (
+           select distinct on (m.conversation_id)
+                  m.conversation_id, m.message_seq as seq, m.created_at as at
+             from public.message m
+            where m.conversation_id in (select id from conv)
+            order by m.conversation_id, (m.type = 'deal') desc,
+                     case when m.type = 'deal' then m.message_seq end asc,
+                     m.message_seq desc
+         ), step as (
+           select a.conversation_id, a.seq, a.at,
+                  least(interval '7 minutes',
+                        (now() - a.at) / (1 + (select count(*) from public.message m
+                                                where m.conversation_id = a.conversation_id
+                                                  and m.message_seq > a.seq))) as after_step
+             from anchor a
+         ), wanted as (
+           select m.id,
+                  case when m.message_seq <= s.seq
+                       then s.at - (s.seq - m.message_seq) * interval '7 minutes'
+                       else s.at + (m.message_seq - s.seq) * s.after_step end as at
+             from public.message m join step s on s.conversation_id = m.conversation_id
+         )
+         update public.message m set created_at = w.at
+           from wanted w
+          where w.id = m.id and m.created_at is distinct from w.at
+         returning m.conversation_id`,
+        [REVIEW_SELLER_EMAIL, REVIEW_BUYER_EMAIL],
+      );
+      await db.query(
+        `update public.conversation c
+            set created_at = least(c.created_at, x.first_at), last_activity_at = x.last_at
+           from (select conversation_id, min(created_at) as first_at, max(created_at) as last_at
+                   from public.message group by conversation_id) x
+          where x.conversation_id = c.id and c.id = any($1::uuid[])`,
+        [[...new Set(changed.rows.map((row: { conversation_id: string }) => row.conversation_id))]],
+      );
+      await db.query("commit");
+      return changed.rowCount ?? 0;
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+  } finally {
+    await db.end();
+  }
+}
+
+/**
  * Owner, m2 review: a new random password for the review buyer, for the owner's local review.
  * Local only (assertReviewTarget), set through the Auth admin API, returned to the caller and
  * never written to a file or a log; the main block prints it on the terminal at the end of
@@ -1128,9 +1250,12 @@ if (import.meta.main) {
     );
     const avatar = await seedReviewAvatar(stack);
     console.log(
-      avatar === 0
-        ? "الصورة الشخصية لعضو المراجعة موجودة من قبل، فلم يُضف شيء."
-        : "أُضيفت صورة شخصية تجريبية لعضو المراجعة. افتح ملفه العام من صفحة أي إعلان له.",
+      {
+        none: "لم تُضف الصورة الشخصية: عضو المراجعة غير موجود.",
+        present: "الصورة الشخصية لعضو المراجعة موجودة من قبل وملفاتها موجودة، فلم يُضف شيء.",
+        repaired: "ملفات الصورة الشخصية لعضو المراجعة كانت مفقودة، فأُعيد رفعها.",
+        added: "أُضيفت صورة شخصية تجريبية لعضو المراجعة. افتح ملفه العام من صفحة أي إعلان له.",
+      }[avatar],
     );
     const conversation = await seedReviewConversation(stack);
     console.log(
@@ -1159,6 +1284,10 @@ if (import.meta.main) {
           : `أُضيفت ${String(deals)} صفقات تجريبية لحساب المراجعة (معلّقة، ومؤكدة، وملغاة، ومنتهية). افتح http://localhost:3000/account/deals`,
       );
     }
+    // Owner review of 6.1 (item 4): message times follow the seq in the review conversations.
+    const redated = await orderReviewTimes(stack);
+    if (redated > 0)
+      console.log(`أُعيد تأريخ ${String(redated)} رسالة تجريبية لتتبع ترتيب المحادثة.`);
     // Owner, m2 review: the review buyer's sign-in, on this terminal only (no file, no log).
     if (conversation !== null) {
       const password = randomBytes(18).toString("base64url");

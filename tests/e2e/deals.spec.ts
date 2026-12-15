@@ -238,3 +238,50 @@ test("FR66 «صفقاتي» is empty for a new member and filters by status", as
   await page.goto("/account/deals?cursor=bad");
   await expect(page.getByText("رابط الصفحة غير صالح. اعرض الصفقات من بدايتها.")).toBeVisible();
 });
+
+test("DEC107 a deal past its seven days shows «منتهية» in the conversation and under the «منتهية» filter only", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const seller = await party(playwright, baseURL, "بائع منتهية");
+  const buyer = await party(playwright, baseURL, "مشتري منتهية");
+  const title = `ساعة منتهية ${uniqueWord()}`;
+  const listing = await insertListing(seller.id, { title, priceMinor: 20_000 });
+  await logIn(page, buyer.email);
+  const id = await conversationOn(page, listing);
+  const sellerSide = await otherBrowser(browser, baseURL, seller.email);
+  const dealId = await dealFrom(sellerSide.page, id);
+  await sellerSide.context.close();
+  // Eight days back, still stored pending: DEC106 g makes it cancelled with timeout on read. The
+  // deal's guard refuses this change, so the fixture turns triggers off in its own transaction.
+  if (!/^[0-9a-f-]{36}$/.test(dealId)) throw new Error("unexpected deal id");
+  await sql(
+    `begin;
+     set local session_replication_role = replica;
+     update public.deal
+        set created_at = created_at - interval '8 days',
+            expires_at = created_at - interval '8 days' + interval '7 days',
+            seller_confirmed_at = created_at - interval '8 days'
+      where id = '${dealId}';
+     commit;`,
+  );
+
+  await page.goto(`/messages/${id}`);
+  await expect(dealCard(page)).toHaveAttribute("data-deal-status", "expired");
+  await expect(dealCard(page)).toContainText("منتهية");
+  await expect(dealCard(page)).toContainText("انتهت 7 أيام دون تأكيد.");
+  await expect(dealCard(page)).not.toContainText("ملغاة");
+
+  await page.goto("/account/deals");
+  await page.getByRole("link", { name: "منتهية", exact: true }).click();
+  await expect(page).toHaveURL(/status=expired/);
+  const row = page.locator("[data-deal-status]").filter({ hasText: title });
+  await expect(row).toHaveAttribute("data-deal-status", "expired");
+  await expect(row).toContainText("منتهية");
+  await page.getByRole("link", { name: "ملغاة", exact: true }).click();
+  await expect(page).toHaveURL(/status=cancelled/);
+  await expect(page.getByText("لا صفقات بهذه الحالة.")).toBeVisible();
+});

@@ -480,6 +480,8 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | القراءات | `app.conversation_deals()` (بطاقات API054)، و`app.deal_detail()` (API066 إلى API070)، و`app.my_deals()` (API067)، لطرفي المحادثة فقط. و`app.conversation_detail()` تضيف `deal_open` و`deal_exists` و`deal_here` (القدرة، وسطر «بِيع هذا الإعلان» في المحادثات الأخرى: إضافة المالك 1) |
 | الأحداث | `deal.created` للمشتري و`deal.completed` للبائع (بريد مجموعة «الصفقات» الاختيارية)، و`deal.cancelled` للطرف الآخر و`deal.expired` للطرفين (داخل الموقع فقط). النص ثابت بلا اسم ولا مبلغ. و`deal.changed` بحقول العقد فقط |
 
+| فلتر «صفقاتي» (DEC107) | `app.member_deal_rows` (هجرة `20261215090000_deal_expired_filter.sql`): `expired` الملغاة بالسبب `timeout` الآن، و`cancelled` الملغاة بغيره، فلا تظهر صفقة تحت فلترين. الشارة «منتهية» من `dealBadge` (`@souq/domain`)، والحالة المخزّنة كما هي |
+
 - **أدوات الاختبار:** `pastDue` في `tests/integration/deals.test.ts` يرجّع أيام الصفقة السبعة والمُشغّلات معطّلة في معاملته وحدها (`deal_transition_guard` يرفض تغيير الأوقات).
 
 ## schema `rls`

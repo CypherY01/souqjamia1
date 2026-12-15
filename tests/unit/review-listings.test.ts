@@ -14,6 +14,7 @@ import {
   seedReviewDeals,
   seedReviewLoad,
   setReviewBuyerPassword,
+  reviewAvatarPresent,
   type ReviewDeps,
 } from "../../scripts/review-listings.ts";
 import { assertReviewTarget, NotLocalTargetError } from "../../scripts/review-target.ts";
@@ -163,5 +164,40 @@ describe("review:listings runs on the local Supabase only (owner condition on ta
     for (const item of [...REVIEW_LISTINGS, ...REVIEW_SHAPES])
       expect(item.priceMinor % 100).toBe(0);
     for (const item of REVIEW_WANTED) expect((item.budgetMinor ?? 0) % 100).toBe(0);
+  });
+});
+
+describe("owner review of 6.1 item 1: review:listings checks the avatar files for real", () => {
+  const stack = { apiUrl: LOCAL_API, dbUrl: LOCAL_DB, secretKey: "unused" };
+  const mediaId = "00000000-0000-4000-8000-000000000001";
+
+  function answering(missing: string | null): ReviewDeps & { urls: string[] } {
+    const urls: string[] = [];
+    return {
+      urls,
+      connect: vi.fn(() => Promise.reject(new Error("must not connect"))),
+      fetch: vi.fn<typeof fetch>((input, init) => {
+        const url =
+          typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        urls.push(`${init?.method ?? "GET"} ${url}`);
+        const status = missing !== null && url.endsWith(`/${missing}.webp`) ? 400 : 200;
+        return Promise.resolve(new Response(null, { status }));
+      }),
+    };
+  }
+
+  it("asks Storage's public address for each public copy and finds them present", async () => {
+    const deps = answering(null);
+    await expect(reviewAvatarPresent(stack, mediaId, deps)).resolves.toBe(true);
+    expect(deps.urls).toEqual(
+      ["w150", "w600", "w1200"].map(
+        (variant) =>
+          `HEAD ${LOCAL_API}/storage/v1/object/public/media-public/${mediaId}/${variant}.webp`,
+      ),
+    );
+  });
+
+  it("reports a missing w150 so the script uploads the files again", async () => {
+    await expect(reviewAvatarPresent(stack, mediaId, answering("w150"))).resolves.toBe(false);
   });
 });

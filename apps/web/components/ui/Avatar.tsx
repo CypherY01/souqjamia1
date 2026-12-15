@@ -6,6 +6,7 @@ import type { ImageSet } from "../../lib/media/public";
 import { cx } from "../../lib/cx";
 import { avatarInitial } from "../../lib/profile/initial";
 import styles from "./Avatar.module.css";
+import { AvatarImage } from "./AvatarImage";
 
 export type AvatarSize = "sm" | "md" | "lg";
 
@@ -56,18 +57,17 @@ export function Avatar({
       </span>
     );
   }
+  // Owner review of 6.1 (item 1): a client part falls back to the initial if the image fails.
   return (
-    // The worker already made the sizes (w150, w600, DEC08): no next/image optimizer.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      className={cx(className, styles.image)}
+    <AvatarImage
+      className={className}
       src={image.w150}
       srcSet={`${image.w150} 150w, ${image.w600} 600w`}
       sizes={`${String(pixels)}px`}
-      width={pixels}
-      height={pixels}
-      alt={decorative ? "" : name}
-      decoding="async"
+      pixels={pixels}
+      alt={name}
+      initial={avatarInitial(name)}
+      decorative={decorative}
     />
   );
 }

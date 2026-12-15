@@ -62,3 +62,17 @@ export function dealCapabilities(input: DealCapabilityInput): DealCapabilities {
         : null,
   };
 }
+
+/**
+ * DEC107 a: a deal's badge. A deal cancelled with timeout (seven days without confirmation) is
+ * "expired" («منتهية»), not "cancelled"; the stored state stays cancelled (DEC33).
+ */
+export type DealBadge = DealStatus | "expired";
+
+export function dealBadge(status: DealStatus, reason: DealCancelReason | null): DealBadge {
+  return status === "cancelled" && reason === "timeout" ? "expired" : status;
+}
+
+/** DEC107 b: API067's status filter, the badges in the order «صفقاتي» shows them. */
+export const DEAL_LIST_FILTERS = ["pending", "completed", "cancelled", "expired"] as const;
+export type DealListFilter = (typeof DEAL_LIST_FILTERS)[number];

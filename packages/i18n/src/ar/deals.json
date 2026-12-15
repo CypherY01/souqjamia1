@@ -13,7 +13,8 @@
     "status": {
       "pending": "بانتظار التأكيد",
       "completed": "مؤكدة",
-      "cancelled": "ملغاة"
+      "cancelled": "ملغاة",
+      "expired": "منتهية"
     },
     "pendingBuyer": "سجّل البائع هذه البيعة. أكّدها إن تمت بينكما، قبل {date}.",
     "pendingSeller": "بانتظار تأكيد المشتري قبل {date}.",

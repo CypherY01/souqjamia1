@@ -22,6 +22,13 @@ const sample = {
   rating: { count: 0, average: null },
 };
 
+// Owner review of 6.1 (item 1): an image that does not exist, to show the fallback.
+const missing = {
+  w150: "/dev/missing-avatar/w150.webp",
+  w600: "/dev/missing-avatar/w600.webp",
+  w1200: "/dev/missing-avatar/w1200.webp",
+};
+
 export function ProfileGallery() {
   return (
     <div className={styles.stack}>
@@ -32,6 +39,10 @@ export function ProfileGallery() {
         <Avatar name={sample.display_name} image={null} size="lg" />
         <Avatar name={t("dev.profile.latinName")} image={null} size="md" />
         <Avatar name={t("dev.profile.emojiName")} image={null} size="md" />
+      </div>
+      <p>{t("dev.profile.broken")}</p>
+      <div className={styles.row} data-testid="avatar-broken">
+        <Avatar name={sample.display_name} image={missing} size="md" />
       </div>
       <p>{t("dev.profile.summary")}</p>
       <MemberSummary member={sample} />

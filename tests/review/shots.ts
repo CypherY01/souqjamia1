@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { chromium, expect, type Page } from "@playwright/test";
 import { readLocalStack, REPO_ROOT } from "../../scripts/local-supabase.ts";
 import {
+  orderReviewTimes,
   REVIEW_BUYER_EMAIL,
   REVIEW_SELLER_EMAIL,
   seedReviewAvatar,
@@ -111,6 +112,8 @@ async function main(): Promise<void> {
   await seedReviewLoad(stack, conversation.id);
   // Task 6.1: one deal in each state for the review buyer.
   await seedReviewDeals(stack);
+  // Owner review of 6.1 (item 4): message times follow the seq.
+  await orderReviewTimes(stack);
   const listing = await queryOne<{ id: string }>(
     stack.dbUrl,
     `select l.id::text as id from public.listing l join auth.users u on u.id = l.seller_id

@@ -154,6 +154,13 @@ DealStatus:
   enum: [pending, completed, cancelled]
   description: حالات المرحلة الأولى فقط (DEC33).
 
+DealListFilter:
+  type: string
+  enum: [pending, completed, cancelled, expired]
+  description: >-
+    فلتر «صفقاتي» (API067، DEC107 ب). expired ليست حالة مخزّنة، هي cancelled بالسبب timeout
+    (شارتها «منتهية»، DEC107 أ)، وcancelled هنا الملغاة بغير timeout.
+
 DealCancelReason:
   type: string
   enum: [by_seller, by_buyer, timeout, account_restricted]

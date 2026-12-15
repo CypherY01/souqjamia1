@@ -660,6 +660,43 @@ describe("API067: «صفقاتي»", () => {
     expect(others.items.map((item) => item.id)).not.toContain(created.id);
   });
 
+  it("DEC107 b: «منتهية» lists the deals cancelled with timeout, «ملغاة» the others, never both", async () => {
+    const byBuyer = await deal(seller, (await onListing()).id);
+    expect(
+      (await changeOutcome(buyer.identity, byBuyer.id, "cancel", { expected_version: 1 })).status,
+    ).toBe(200);
+    // One past due and still stored pending (DEC106 g), one already written by deal.expire.
+    const pastPending = await deal(seller, (await onListing()).id);
+    await pastDue(pastPending.id);
+    const written = await deal(seller, (await onListing()).id);
+    await pastDue(written.id);
+    await scalar(dbPool(), "select app.expire_deals(1000)");
+    async function idsOf(status: string): Promise<string[]> {
+      const page = await readMyDeals(
+        ctx(buyer.identity),
+        myDealsRequest(new URLSearchParams({ status, limit: "50" })),
+      );
+      return page.items.map((item) => item.id);
+    }
+    const expired = await idsOf("expired");
+    const cancelled = await idsOf("cancelled");
+    expect(expired).toEqual(expect.arrayContaining([pastPending.id, written.id]));
+    expect(expired).not.toContain(byBuyer.id);
+    expect(cancelled).toContain(byBuyer.id);
+    expect(cancelled).not.toContain(pastPending.id);
+    expect(cancelled).not.toContain(written.id);
+    expect(await idsOf("pending")).not.toContain(pastPending.id);
+    const bad = await outcome(async () =>
+      Response.json(
+        await readMyDeals(
+          ctx(buyer.identity),
+          myDealsRequest(new URLSearchParams({ status: "timeout" })),
+        ),
+      ),
+    );
+    expect([bad.status, bad.code]).toEqual([400, "BAD_REQUEST"]);
+  });
+
   it("pages with a cursor bound to the filter", async () => {
     for (let index = 0; index < 3; index += 1) await deal(seller, (await onListing()).id);
     const first = await readMyDeals(

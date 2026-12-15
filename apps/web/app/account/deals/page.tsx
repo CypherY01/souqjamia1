@@ -8,7 +8,7 @@
 // why. Distinct states: the list, an empty list or filter, a bad link and a failed read with a
 // retry; the loading state is the account's loading.tsx.
 import type { Metadata } from "next";
-import { enums } from "@souq/domain";
+import { DEAL_LIST_FILTERS, dealBadge } from "@souq/domain";
 import { t } from "@souq/i18n";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert } from "../../../components/ui/Alert";
@@ -65,7 +65,7 @@ export default async function MyDealsPage({
 
   const raw = await searchParams;
   const rawStatus = first(raw, "status");
-  const status = enums.DealStatus.find((value) => value === rawStatus) ?? null;
+  const status = DEAL_LIST_FILTERS.find((value) => value === rawStatus) ?? null;
   const params = new URLSearchParams();
   if (rawStatus !== null && rawStatus !== "") params.set("status", rawStatus);
   const cursor = first(raw, "cursor");
@@ -87,7 +87,8 @@ export default async function MyDealsPage({
               {t("deals.mine.filter.all")}
             </a>
           </li>
-          {enums.DealStatus.map((value) => (
+          {/* DEC107 b: four filters, «منتهية» the deals cancelled with timeout. */}
+          {DEAL_LIST_FILTERS.map((value) => (
             <li key={value}>
               <a
                 className={styles.tab}
@@ -116,12 +117,18 @@ export default async function MyDealsPage({
             <>
               <ul className={offerStyles.list}>
                 {result.page.items.map((item) => (
-                  <li key={item.id} className={offerStyles.card} data-deal-status={item.status}>
+                  <li
+                    key={item.id}
+                    className={offerStyles.card}
+                    data-deal-status={dealBadge(item.status, item.cancel_reason)}
+                  >
                     <div className={offerStyles.head}>
                       <p className={offerStyles.title}>
                         <SafeText text={item.context.title} newTabLabel={newTab} links={false} />
                       </p>
-                      <Badge variant="neutral">{t(`deals.card.status.${item.status}`)}</Badge>
+                      <Badge variant="neutral">
+                        {t(`deals.card.status.${dealBadge(item.status, item.cancel_reason)}`)}
+                      </Badge>
                     </div>
                     <p className={offerStyles.muted}>
                       {item.role === "seller" ? t("deals.mine.asSeller") : t("deals.mine.asBuyer")}

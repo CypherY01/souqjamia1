@@ -6,6 +6,8 @@ import {
   conversationCapabilities,
   DEAL_CREATES_PER_HOUR,
   DEAL_LIFETIME_DAYS,
+  DEAL_LIST_FILTERS,
+  dealBadge,
   dealCapabilities,
   dealReasonAt,
   dealStatusAt,
@@ -40,6 +42,20 @@ describe("DEC106 g: the state of now", () => {
   it("DEC16 seven days, DEC106 c ten creations an hour", () => {
     expect(DEAL_LIFETIME_DAYS).toBe(7);
     expect(DEAL_CREATES_PER_HOUR).toBe(10);
+  });
+});
+
+describe("DEC107: «منتهية»", () => {
+  it("a deal cancelled with timeout shows «منتهية», any other cancellation «ملغاة»", () => {
+    expect(dealBadge("cancelled", "timeout")).toBe("expired");
+    expect(dealBadge("cancelled", "by_buyer")).toBe("cancelled");
+    expect(dealBadge("cancelled", "by_seller")).toBe("cancelled");
+    expect(dealBadge("cancelled", "account_restricted")).toBe("cancelled");
+    expect(dealBadge("pending", null)).toBe("pending");
+    expect(dealBadge("completed", null)).toBe("completed");
+  });
+  it("«صفقاتي» has four filters in order, the same as the contract's DealListFilter", () => {
+    expect(DEAL_LIST_FILTERS).toEqual(["pending", "completed", "cancelled", "expired"]);
   });
 });
 

@@ -10,6 +10,7 @@
 //    only (the block stops messages, not a recorded deal, DEC39).
 //  - Rendered on the server too: without JavaScript the card shows, its buttons wait (task 4.0).
 import { useState } from "react";
+import { dealBadge } from "@souq/domain";
 import { formatDateTime, formatWait, t } from "@souq/i18n";
 import { api, type ApiFailure } from "../../lib/client/api";
 import { useHydrated } from "../../lib/client/use-hydrated";
@@ -139,10 +140,13 @@ export function DealCard({
   }
 
   return (
-    <div className={styles.card} data-deal-status={deal.status}>
+    <div className={styles.card} data-deal-status={dealBadge(deal.status, deal.cancel_reason)}>
       <div className={styles.head}>
         <p className={styles.title}>{t("deals.card.title")}</p>
-        <Badge variant="neutral">{t(`deals.card.status.${deal.status}`)}</Badge>
+        <Badge variant="neutral">
+          {/* DEC107 a: «منتهية» for a deal cancelled with timeout. */}
+          {t(`deals.card.status.${dealBadge(deal.status, deal.cancel_reason)}`)}
+        </Badge>
       </div>
       {deal.status === "pending" && (
         <p>
