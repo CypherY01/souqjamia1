@@ -1,6 +1,7 @@
-// API019 (task 4.7, FR14, TC05): the structure only. No review exists before task 6.2, so the page
-// is empty with rating {count: 0, average: null} («بائع جديد»), and any cursor is INVALID_CURSOR.
-// A hidden or unknown profile is the generic 404 (DEC88 item c). Logic in lib/profile/public.ts.
+// API019 (FR14, FR47, TC80, DEC88, DEC108): one page of the public reviews a profile received, newest
+// first, with the count and average derived from them. A review shows once both parties reviewed
+// or 14 days after completion (DEC108 a). A hidden or unknown profile is the generic 404 (DEC88
+// item c). Logic in lib/profile/public.ts and lib/reviews/reviews.ts.
 import { appDb } from "../../../../../lib/db/app-client";
 import { serverEnv } from "../../../../../lib/env";
 import { ApiError } from "../../../../../lib/http/errors";
@@ -17,7 +18,7 @@ export const GET = apiHandler<Context>(
   async (request, context, api) => {
     const env = serverEnv();
     const { id } = await context.params;
-    const { cursor } = profileReviewsRequest(new URL(request.url).searchParams);
+    const reviewsRequest = profileReviewsRequest(new URL(request.url).searchParams);
     const identity = await api.identity();
     const page = await readProfileReviews(
       {
@@ -28,7 +29,7 @@ export const GET = apiHandler<Context>(
         claims: identity?.claims ?? null,
       },
       id,
-      cursor,
+      reviewsRequest,
     );
     if (page === null) throw new ApiError("NOT_FOUND");
     return ok(page.reviews, { next_cursor: page.nextCursor, rating: page.rating });

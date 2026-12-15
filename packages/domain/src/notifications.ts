@@ -48,6 +48,9 @@ export const NOTIFICATION_EVENTS = {
   "deal.completed": { context: "conversation", email: "deals" },
   "deal.cancelled": { context: "conversation", email: "none" },
   "deal.expired": { context: "conversation", email: "none" },
+  // Task 6.2 (DEC108 f): a review arrived; fixed text, no name or stars; the deal as destination,
+  // the reviews email group (off by default, DEC49).
+  "review.received": { context: "deal", email: "reviews" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

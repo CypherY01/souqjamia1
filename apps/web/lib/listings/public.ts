@@ -27,6 +27,7 @@ import { favoriteFieldOf, favoriteFlags } from "../favorites/flags.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { publicImageSet, type ImageSet } from "../media/public.ts";
+import { readRating } from "../reviews/ratings.ts";
 import { contactBlocked } from "../blocks/blocks.ts";
 
 /** The contract's ListingCard. */
@@ -335,10 +336,12 @@ export async function readPublicListing(
       saved: ctx.claims === null ? null : await favoriteFlags(tx, [id]),
       // DEC95 c (task 5.7): a block with the seller and no conversation of the reader's here.
       blocked: ctx.claims === null ? false : await contactBlocked(tx, { listingId: id }),
+      // Task 6.2 (TC80, DEC108): the seller's rating from the public reviews.
+      rating: await readRating(tx, row.seller_id),
     };
   });
   if (found === null) return null;
-  const { row, images, saved, blocked } = found;
+  const { row, images, saved, blocked, rating } = found;
   const ready = images
     .filter((image) => image.public_ready)
     .map((image) => publicImageSet(ctx.supabaseUrl, image.media_id));
@@ -377,7 +380,7 @@ export async function readPublicListing(
             },
       joined_month: row.seller_joined_month,
       student_badge: row.seller_student_badge,
-      rating: { count: row.seller_rating_count, average: null },
+      rating,
     },
     sold_at: row.sold_at?.toISOString() ?? null,
     capabilities:

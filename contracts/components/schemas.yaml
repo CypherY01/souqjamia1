@@ -1623,16 +1623,47 @@ VersionInput:
     expected_version:
       $ref: '#/ExpectedVersion'
 
+ReviewAuthor:
+  type: object
+  required: [state, id, display_name, avatar]
+  description: >-
+    كاتب التقييم (DEC108 د): visible باسمه ورابط ملفه وصورته؛ hidden (موقوف أو محظور أو ينتظر الحذف)
+    باسمه فقط بلا رابط ولا صورة؛ deleted «عضو سابق» بلا اسم ولا رابط ولا صورة، ويبقى تقييمه في المتوسط.
+  properties:
+    state:
+      type: string
+      enum: [visible, hidden, deleted]
+    id:
+      anyOf:
+        - $ref: '#/Uuid'
+        - type: 'null'
+      description: للكاتب الظاهر فقط.
+    display_name:
+      type: [string, 'null']
+      description: null للحساب المحذوف.
+    avatar:
+      anyOf:
+        - $ref: '#/ImageSet'
+        - type: 'null'
+      description: للكاتب الظاهر فقط.
+
 Review:
   type: object
-  required: [id, deal_id, author, rating, comment, created_at]
+  required: [id, deal_id, author, subject_role, rating, comment, created_at]
+  description: >-
+    تقييم ظاهر في ملف من قُيّم (API019): يظهر بعد أن يقيّم الطرفان، أو بعد 14 يوماً من اكتمال البيعة،
+    أيهما أسبق (DEC108 أ). لا يُعدّل ولا يُحذف بعد إرساله (DEC108 ح).
   properties:
     id:
       $ref: '#/Uuid'
     deal_id:
       $ref: '#/Uuid'
     author:
-      $ref: '#/PublicProfileSummary'
+      $ref: '#/ReviewAuthor'
+    subject_role:
+      type: string
+      enum: [seller, buyer]
+      description: دور من قُيّم في البيعة («كبائع» أو «كمشترٍ»، DEC108 ب).
     rating:
       type: integer
       minimum: 1
@@ -1646,21 +1677,78 @@ ReviewInput:
   type: object
   additionalProperties: false
   required: [rating]
+  description: >-
+    التعليق اختياري، نص عادي حتى 500 محرف بعد NFC والتشذيب، والروابط لا تُفعّل (DEC108 هـ). الفارغ
+    كالغائب. نوع خاطئ 400، وخرق القاعدة 422 VALIDATION_FAILED: rating برمز required أو out_of_range،
+    وcomment برمز too_big أو invalid_value.
   properties:
     rating:
       type: integer
       minimum: 1
       maximum: 5
     comment:
-      $ref: '#/ReviewComment'
+      anyOf:
+        - $ref: '#/ReviewComment'
+        - type: 'null'
+
+MyReview:
+  type: object
+  required: [id, rating, comment, created_at, shown, shows_at]
+  description: >-
+    تقييم القارئ لبيعة (API068، API071). يراه كاتبه فوراً، ومعه shown وshows_at: «يظهر بعد تقييم
+    الطرف الآخر، أو في shows_at» (DEC108 أ).
+  properties:
+    id:
+      $ref: '#/Uuid'
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+    comment:
+      type: [string, 'null']
+    created_at:
+      $ref: '#/Timestamp'
+    shown:
+      type: boolean
+    shows_at:
+      $ref: '#/Timestamp'
+      description: 14 يوماً من اكتمال البيعة (DEC108 أ).
+
+ReceivedReview:
+  type: object
+  required: [shown, shows_at, rating, comment, created_at]
+  description: >-
+    تقييم الطرف الآخر للقارئ (DEC108 أ): يعرف القارئ أنه وصل، ولا يرى نجومه ولا تعليقه حتى يقيّم هو أو
+    تمضي 14 يوماً من الاكتمال (rating وcomment وcreated_at null قبلها).
+  properties:
+    shown:
+      type: boolean
+    shows_at:
+      $ref: '#/Timestamp'
+    rating:
+      type: [integer, 'null']
+      minimum: 1
+      maximum: 5
+    comment:
+      type: [string, 'null']
+    created_at:
+      anyOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
 
 DealCard:
   type: object
   description: >-
     بطاقة الصفقة داخل المحادثة (DEC106 د): حالتها الآن، فالمعلّقة بعد سبعة أيام ملغاة بالسبب timeout
     (DEC106 ز)، وإمكانيات القارئ. التفاصيل الكاملة مع السياق والطرف الآخر في Deal (API068).
-  required: [id, conversation_id, seller_id, buyer_id, status, seller_confirmed_at, buyer_confirmed_at, completed_at, expires_at, cancelled_at, cancel_reason, created_at, version, capabilities]
+  required: [id, conversation_id, seller_id, buyer_id, status, seller_confirmed_at, buyer_confirmed_at, completed_at, expires_at, cancelled_at, cancel_reason, created_at, version, capabilities, reviewed_by_me, review_received]
   properties:
+    reviewed_by_me:
+      type: boolean
+      description: قيّم القارئ هذه البيعة (المهمة 6.2).
+    review_received:
+      type: boolean
+      description: وصل تقييم الطرف الآخر، ومحتواه في Deal.received_review (DEC108 أ).
     id:
       $ref: '#/Uuid'
     conversation_id:
@@ -1714,8 +1802,15 @@ DealCard:
 
 Deal:
   type: object
-  required: [id, conversation_id, context, role, seller_id, buyer_id, other_party, status, seller_confirmed_at, buyer_confirmed_at, completed_at, expires_at, cancelled_at, cancel_reason, created_at, version, capabilities, my_review]
+  required: [id, conversation_id, context, role, seller_id, buyer_id, other_party, other_party_available, status, seller_confirmed_at, buyer_confirmed_at, completed_at, expires_at, cancelled_at, cancel_reason, created_at, version, capabilities, reviewed_by_me, review_received, my_review, received_review]
   properties:
+    other_party_available:
+      type: boolean
+      description: false والملف مخفي، فالاسم بلا رابط ولا صورة (DEC89).
+    reviewed_by_me:
+      type: boolean
+    review_received:
+      type: boolean
     id:
       $ref: '#/Uuid'
     conversation_id:
@@ -1776,7 +1871,11 @@ Deal:
           description: ثلاثون يوماً من الاكتمال (BR18).
     my_review:
       anyOf:
-        - $ref: '#/Review'
+        - $ref: '#/MyReview'
+        - type: 'null'
+    received_review:
+      anyOf:
+        - $ref: '#/ReceivedReview'
         - type: 'null'
 
 # ---------- البلاغات ----------

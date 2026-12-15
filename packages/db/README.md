@@ -484,6 +484,19 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 
 - **أدوات الاختبار:** `pastDue` في `tests/integration/deals.test.ts` يرجّع أيام الصفقة السبعة والمُشغّلات معطّلة في معاملته وحدها (`deal_transition_guard` يرفض تغيير الأوقات).
 
+## التقييمات (المهمة 6.2، DEC108)
+
+`20261215120000_reviews.sql`، وتفاصيلها في `plan/task-6.2.md`.
+
+| الكائن | العمل |
+| --- | --- |
+| `public.review` | تقييم واحد لكل طرف في صفقة مكتملة (`review_once` فريد على `(deal_id, author_id)`، BR18، TC51، مسجّل `STATE_CONFLICT` في `UNIQUE_CONSTRAINT_ERRORS`). RLS بلا صلاحية للمتصفح. القيود: نجوم صحيحة 1 إلى 5 (TC50)، وتعليق اختياري بعد NFC والتشذيب، 1 إلى 500 محرف، بلا `\r` ولا محارف تحكم (`review_comment_rules`، DEC108 هـ)، و`subject_role` `seller` أو `buyer`. المُشغّلات: `review_binding` (الصفقة مكتملة، والكاتب والمقيَّم طرفاها، والدور منها)، و`review_guard` (**لا حذف ولا تعديل** إلا عمودي الإشراف مع `version + 1`، القيد `review_immutable`، DEC108 ح) |
+| `app.review_shown()` و`app.review_public()` | DEC108 أ: يظهر التقييم حين يقيّم الطرف الآخر أو بعد 14 يوماً من `completed_at` (`app.review_publishes_at`)، محسوباً عند كل قراءة بلا مهمة خلفية. والعام: ظاهر وغير مخفي بالإشراف |
+| `app.create_review(deal, rating, comment, key)` | API071 لـ `souq_web`: `Idempotency-Key`، ثم الحسابان، ثم `app.lock_pair`، ثم الصفقة FOR UPDATE. طرف ثالث `NOT_FOUND`، وصفقة غير مكتملة أو تقييم سابق `STATE_CONFLICT`، وبعد 30 يوماً من الاكتمال `DEADLINE_PASSED`. الحظر لا يمنعه (DEC108 ج). يُشعر المقيَّم داخل الموقع (`review.received`، سياق `deal`، مفتاح `review.received:<id>`، بريد مجموعة «التقييمات» الاختيارية) بنص ثابت بلا نجوم ولا تعليق |
+| القراءات | `app.deal_reviews_for(deals)` (لطرفي الصفقة: تقييمه وما وصله، ومحتوى ما وصله بعد ظهوره فقط)، و`app.member_ratings(profiles)` (العدد والمتوسط بمنزلة عشرية من العامة فقط، للملفات الظاهرة)، و`app.profile_reviews(profile, after_key, after_id, limit)` (API019، الأحدث أولاً، وحالة الكاتب: `deleted` بلا اسم، و`hidden` باسمه فقط، و`visible`). أعمدة `rating_count` القديمة في قراءات الملف والإعلان والطلب تبقى صفراً، والخادم يقرأ `app.member_ratings` في المعاملة نفسها (`lib/reviews/ratings.ts`) |
+
+- **أدوات الاختبار:** `completedDaysAgo` في `tests/integration/reviews.test.ts` يرجّع أوقات الصفقة وتقييماتها والمُشغّلات معطّلة في معاملته وحدها.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.

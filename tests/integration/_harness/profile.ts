@@ -159,8 +159,14 @@ export function profileListings(
   return readProfileListings(readContext(db, claims), id, { status, cursor, limit });
 }
 
-export function profileReviews(db: AppDb, id: string, cursor: string | null = null) {
-  return readProfileReviews(readContext(db), id, cursor);
+export function profileReviews(
+  db: AppDb,
+  id: string,
+  cursor: string | null = null,
+  limit = 20,
+  claims: Claims = null,
+) {
+  return readProfileReviews(readContext(db, claims), id, { cursor, limit });
 }
 
 export function profilePage(db: AppDb, id: string, tab: ProfileTab, claims: Claims = null) {

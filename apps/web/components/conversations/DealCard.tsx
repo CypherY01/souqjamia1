@@ -17,7 +17,7 @@ import { useHydrated } from "../../lib/client/use-hydrated";
 import type { Deal, DealCard as DealCardData } from "../../lib/deals/deals";
 import { routes } from "../../lib/routes";
 import { Badge } from "../ui/Badge";
-import { Button } from "../ui/Button";
+import { Button, LinkButton } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import styles from "./offers.module.css";
 
@@ -165,6 +165,24 @@ export function DealCard({
         <p>{t(`deals.card.cancelReason.${deal.cancel_reason}`)}</p>
       )}
       <p className={styles.notice}>{t("deals.card.noPayment")}</p>
+      {/* Task 6.2 (FR47, DEC108): the review's way in, on the deal page. */}
+      {deal.status === "completed" && (
+        <div className={styles.actions}>
+          {deal.capabilities.can_review ? (
+            <LinkButton href={routes.account.deal(deal.id)} variant="primary">
+              {t("reviews.card.review")}
+            </LinkButton>
+          ) : (
+            <LinkButton href={routes.account.deal(deal.id)} variant="secondary">
+              {t("reviews.card.details")}
+            </LinkButton>
+          )}
+          {deal.reviewed_by_me && <p className={styles.muted}>{t("reviews.card.reviewed")}</p>}
+          {deal.review_received && !deal.reviewed_by_me && (
+            <p className={styles.muted}>{t("reviews.card.received")}</p>
+          )}
+        </div>
+      )}
       {(canConfirm || canCancel) && (
         <div className={styles.actions}>
           {canConfirm && confirmButton("confirm")}

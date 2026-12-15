@@ -533,7 +533,7 @@ DealPage:
             $ref: 'schemas.yaml#/PageMeta'
 
 ReviewOk:
-  description: التقييم المحفوظ، ولا يُعدَّل لاحقاً (TC51).
+  description: التقييم المحفوظ كما يراه كاتبه، ولا يُعدَّل ولا يُحذف لاحقاً (TC51، DEC108 ح).
   content:
     application/json:
       schema:
@@ -541,10 +541,12 @@ ReviewOk:
         required: [data]
         properties:
           data:
-            $ref: 'schemas.yaml#/Review'
+            $ref: 'schemas.yaml#/MyReview'
 
 ReviewPage:
-  description: التقييمات الظاهرة مع العدد والمتوسط المشتقين منها.
+  description: >-
+    التقييمات الظاهرة، الأحدث أولاً، مع العدد والمتوسط المشتقين منها (TC80). الظاهر: غير مخفي بالإشراف،
+    وقيّم الطرفان أو مضت 14 يوماً من الاكتمال (DEC108 أ).
   content:
     application/json:
       schema:

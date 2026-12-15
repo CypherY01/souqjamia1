@@ -9,6 +9,7 @@ export {
   formatMonth,
   formatNumber,
   formatPrice,
+  formatRating,
   formatRelative,
   formatWait,
 } from "./format.ts";

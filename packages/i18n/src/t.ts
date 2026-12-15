@@ -32,6 +32,8 @@ import offers from "./ar/offers.json" with { type: "json" };
 // Task 4.7: the public profile, the member summary and the avatar section of /account/profile.
 import profile from "./ar/profile.json" with { type: "json" };
 // Task 4.2: the publication wizard (/sell).
+// Task 6.2: reviews (the deal page, the review form, the profile's reviews, DEC108).
+import reviews from "./ar/reviews.json" with { type: "json" };
 import sell from "./ar/sell.json" with { type: "json" };
 import ui from "./ar/ui.json" with { type: "json" };
 // Task 4.6: wanted requests (/wanted, /wanted/new, /account/wanted, the home section).
@@ -57,6 +59,7 @@ export const messages = {
   notifications,
   offers,
   profile,
+  reviews,
   sell,
   ui,
   wanted,

@@ -3,8 +3,8 @@
 // (?status=) that work without JavaScript; one page read on the server through app.my_deals()
 // (DEC77), with «الصفقات الأقدم» as a link to the next page. Each row: the context, the other
 // party, the reader's role, the state in words (with «تنتظر تأكيدك» for the buyer of a pending
-// deal), the date, and the conversation's link, where the deal is confirmed or cancelled
-// (/account/deals/{id} comes with task 6.2). A member page; a member who cannot write yet sees
+// deal), the date, and the conversation's link, where the deal is confirmed or cancelled; task
+// 6.2 adds the review's state and «قيّم البيعة» or «تفاصيل البيعة» (/account/deals/{id}). A member page; a member who cannot write yet sees
 // why. Distinct states: the list, an empty list or filter, a bad link and a failed read with a
 // retry; the loading state is the account's loading.tsx.
 import type { Metadata } from "next";
@@ -149,6 +149,28 @@ export default async function MyDealsPage({
                     </p>
                     {item.status === "cancelled" && item.cancel_reason !== null && (
                       <p>{t(`deals.card.cancelReason.${item.cancel_reason}`)}</p>
+                    )}
+                    {/* Task 6.2 (FR47, DEC108): the review's state and the deal page. */}
+                    {item.reviewed_by_me && <p>{t("reviews.card.reviewed")}</p>}
+                    {item.review_received && !item.reviewed_by_me && (
+                      <p>{t("reviews.card.received")}</p>
+                    )}
+                    {item.status === "completed" && (
+                      <p>
+                        <LinkButton
+                          href={routes.account.deal(item.id)}
+                          variant={item.capabilities.can_review ? "primary" : "secondary"}
+                          aria-label={
+                            item.capabilities.can_review
+                              ? t("reviews.card.reviewOf", { title: item.context.title })
+                              : t("reviews.card.detailsOf", { title: item.context.title })
+                          }
+                        >
+                          {item.capabilities.can_review
+                            ? t("reviews.card.review")
+                            : t("reviews.card.details")}
+                        </LinkButton>
+                      </p>
                     )}
                     <p>
                       <LinkButton

@@ -60,6 +60,8 @@ export const routes = {
     offers: "/account/offers",
     // Task 6.1 (DEC106 h): the member's deals.
     deals: "/account/deals",
+    // Task 6.2 (DEC106 h, DEC108): one deal with its reviews.
+    deal: (id: string) => `/account/deals/${encodeURIComponent(id)}`,
     // Task 3.4: the new password, for the recovery session only (API008, DEC38).
     reset: "/account/reset",
     // Task 3.6: reauthentication, email and password change (API009, API020, API022).
@@ -141,5 +143,7 @@ export const routes = {
     dealConfirm: (id: string) => `/api/deals/${encodeURIComponent(id)}/confirm`,
     dealCancel: (id: string) => `/api/deals/${encodeURIComponent(id)}/cancel`,
     myDeals: "/api/me/deals",
+    // Task 6.2: API071.
+    dealReviews: (id: string) => `/api/deals/${encodeURIComponent(id)}/reviews`,
   },
 } as const;

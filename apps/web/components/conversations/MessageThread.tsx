@@ -887,5 +887,7 @@ function cardOfDeal(deal: Deal): NonNullable<Message["deal"]> {
     created_at: deal.created_at,
     version: deal.version,
     capabilities: deal.capabilities,
+    reviewed_by_me: deal.reviewed_by_me,
+    review_received: deal.review_received,
   };
 }

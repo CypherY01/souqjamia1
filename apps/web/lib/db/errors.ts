@@ -53,6 +53,9 @@ export const UNIQUE_CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
   // app.create_deal() checks it under the context lock first; the index is the last guard.
   deal_one_per_listing: "STATE_CONFLICT",
   deal_one_per_wanted: "STATE_CONFLICT",
+  // BR18, TC51 (task 6.2): one review per party per deal. app.create_review() checks it under
+  // the deal lock first; the unique constraint is the last guard.
+  review_once: "STATE_CONFLICT",
 };
 
 export function sqlstateOf(error: unknown): string | undefined {

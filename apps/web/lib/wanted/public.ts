@@ -18,6 +18,7 @@ import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { REF_COLUMNS, type PublicProfile, type PublicReadContext } from "../listings/public.ts";
 import { publicImageSet } from "../media/public.ts";
+import { readRating } from "../reviews/ratings.ts";
 import { contactBlocked } from "../blocks/blocks.ts";
 
 /** The contract's WantedCard. */
@@ -249,7 +250,9 @@ export async function readPublicWanted(
     if (found === undefined) return null;
     // DEC95 c (task 5.7): a block with the requester and no conversation of the reader's here.
     const blocked = ctx.claims === null ? false : await contactBlocked(tx, { wantedId: id });
-    return { ...found, blocked };
+    // Task 6.2 (TC80, DEC108): the requester's rating from the public reviews.
+    const rating = await readRating(tx, found.requester_id);
+    return { ...found, blocked, rating };
   });
   if (row === null) return null;
   return {
@@ -280,7 +283,7 @@ export async function readPublicWanted(
             },
       joined_month: row.requester_joined_month,
       student_badge: row.requester_student_badge,
-      rating: { count: row.requester_rating_count, average: null },
+      rating: row.rating,
     },
     capabilities:
       row.blocked && row.can_contact

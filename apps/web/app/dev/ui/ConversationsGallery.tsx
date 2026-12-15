@@ -133,6 +133,8 @@ const galleryDeal: DealCardData = {
   cancel_reason: null,
   created_at: "2026-12-12T09:00:00.000Z",
   version: 1,
+  reviewed_by_me: false,
+  review_received: false,
   capabilities: { can_confirm: true, can_cancel: true, can_review: false, review_deadline: null },
 };
 

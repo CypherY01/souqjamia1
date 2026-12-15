@@ -31,6 +31,13 @@ import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { idempotencyKey } from "../http/idempotency.ts";
 import { publicImageSet } from "../media/public.ts";
+import {
+  NO_REVIEWS,
+  readDealReviews,
+  type DealReviews,
+  type MyReview,
+  type ReceivedReview,
+} from "../reviews/reviews.ts";
 
 /** API066's body (contracts DealCreateInput). */
 export const DealCreateBody = z.strictObject({ conversation_id: z.uuid() });
@@ -56,14 +63,21 @@ export interface DealCard {
   created_at: string;
   version: number;
   capabilities: DealCapabilities;
+  /** Task 6.2 (DEC108 a): the reader reviewed this deal. */
+  reviewed_by_me: boolean;
+  /** Task 6.2 (DEC108 a): the other party's review arrived (its content shows later). */
+  review_received: boolean;
 }
 
-/** contracts Deal (my_review comes with task 6.2). */
+/** contracts Deal. Task 6.2 (DEC108 a): the reader's review and the received one. */
 export interface Deal extends DealCard {
   context: ConversationContext;
   role: ConversationRole;
   other_party: PartySummary;
-  my_review: null;
+  /** Task 6.2: false while the other party's profile is hidden (DEC89): no link or picture. */
+  other_party_available: boolean;
+  my_review: MyReview | null;
+  received_review: ReceivedReview | null;
 }
 
 export interface DealPage {
@@ -142,7 +156,7 @@ function iso(value: Date | null): string | null {
   return value === null ? null : value.toISOString();
 }
 
-function cardOf(row: CardRow, readerId: string): DealCard {
+function cardOf(row: CardRow, readerId: string, reviews: DealReviews): DealCard {
   return {
     id: row.deal_id,
     conversation_id: row.conversation_id,
@@ -162,13 +176,16 @@ function cardOf(row: CardRow, readerId: string): DealCard {
       readerIsBuyer: row.buyer_id === readerId,
       otherAvailable: row.other_visible,
       completedAt: row.completed_at,
+      reviewed: reviews.mine !== null,
     }),
+    reviewed_by_me: reviews.mine !== null,
+    review_received: reviews.received !== null,
   };
 }
 
-function dealOf(row: DealRow, readerId: string, supabaseUrl: string): Deal {
+function dealOf(row: DealRow, readerId: string, supabaseUrl: string, reviews: DealReviews): Deal {
   return {
-    ...cardOf(row, readerId),
+    ...cardOf(row, readerId, reviews),
     role: row.role,
     context: {
       type: row.context_type,
@@ -204,7 +221,9 @@ function dealOf(row: DealRow, readerId: string, supabaseUrl: string): Deal {
       // Task 7.6 brings the student badge.
       student_badge: false,
     },
-    my_review: null,
+    other_party_available: row.other_visible,
+    my_review: reviews.mine,
+    received_review: reviews.received,
   };
 }
 
@@ -220,7 +239,16 @@ export async function readDealsIn(
     `select ${CARD_COLUMNS} from app.conversation_deals($1::uuid, $2::uuid[])`,
     [conversationId, [...messageIds]],
   );
-  return new Map(result.rows.map((row) => [row.message_id, cardOf(row, readerId)]));
+  const reviews = await readDealReviews(
+    tx,
+    result.rows.map((row) => row.deal_id),
+  );
+  return new Map(
+    result.rows.map((row) => [
+      row.message_id,
+      cardOf(row, readerId, reviews.get(row.deal_id) ?? NO_REVIEWS),
+    ]),
+  );
 }
 
 async function readDealRow(
@@ -233,7 +261,9 @@ async function readDealRow(
     id,
   ]);
   const row = result.rows[0];
-  return row === undefined ? null : dealOf(row, readerId, supabaseUrl);
+  if (row === undefined) return null;
+  const reviews = (await readDealReviews(tx, [id])).get(id) ?? NO_REVIEWS;
+  return dealOf(row, readerId, supabaseUrl, reviews);
 }
 
 /** API066: the seller records the deal of a conversation, or the saved one (same key). */
@@ -337,14 +367,22 @@ export async function readMyDeals(ctx: InboxContext, request: MyDealsRequest): P
       `select ${DEAL_COLUMNS} from app.my_deals($1, $2, $3::uuid, $4)`,
       [request.status, after[0], after[1], request.limit + 1],
     );
-    return result.rows;
+    return {
+      rows: result.rows,
+      reviews: await readDealReviews(
+        tx,
+        result.rows.map((row) => row.deal_id),
+      ),
+    };
   });
-  const page = rows.slice(0, request.limit);
+  const page = rows.rows.slice(0, request.limit);
   const last = page.at(-1);
   return {
-    items: page.map((row) => dealOf(row, state.userId, ctx.supabaseUrl)),
+    items: page.map((row) =>
+      dealOf(row, state.userId, ctx.supabaseUrl, rows.reviews.get(row.deal_id) ?? NO_REVIEWS),
+    ),
     nextCursor:
-      rows.length > request.limit && last !== undefined
+      rows.rows.length > request.limit && last !== undefined
         ? encodeCursor(ctx.appSecret, [last.created_key, last.deal_id], cursorFilters(request))
         : null,
   };

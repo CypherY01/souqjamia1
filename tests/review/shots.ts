@@ -22,6 +22,7 @@ import {
   seedReviewListings,
   seedReviewLoad,
   seedReviewMessages,
+  seedReviewReviews,
   seedReviewWanted,
   setReviewBuyerPassword,
 } from "../../scripts/review-listings.ts";
@@ -112,6 +113,8 @@ async function main(): Promise<void> {
   await seedReviewLoad(stack, conversation.id);
   // Task 6.1: one deal in each state for the review buyer.
   await seedReviewDeals(stack);
+  // Task 6.2: a review waiting for the owner, shown reviews and a deleted author.
+  await seedReviewReviews(stack);
   // Owner review of 6.1 (item 4): message times follow the seq.
   await orderReviewTimes(stack);
   const listing = await queryOne<{ id: string }>(
@@ -138,6 +141,14 @@ async function main(): Promise<void> {
        from public.deal d join auth.users u on u.id = d.buyer_id
       where u.email = $1
       order by d.status, d.cancel_reason, d.created_at`,
+    [REVIEW_BUYER_EMAIL],
+  );
+
+  // Task 6.2: the owner's completed deal (a review waiting for the owner's own).
+  const completedDeal = await queryOne<{ id: string }>(
+    stack.dbUrl,
+    `select d.id::text as id from public.deal d join auth.users u on u.id = d.buyer_id
+      where u.email = $1 and d.status = 'completed' order by d.completed_at desc limit 1`,
     [REVIEW_BUYER_EMAIL],
   );
 
@@ -175,6 +186,10 @@ async function main(): Promise<void> {
       ...(people.wanted === null ? [] : [["wanted-item", `/wanted/${people.wanted}`] as const]),
       ["wanted-new", "/wanted/new"],
       ["profile", `/profile/${people.seller}`],
+      ["profile-reviews", `/profile/${people.seller}?tab=reviews`],
+      ...(completedDeal === undefined
+        ? []
+        : [["deal-page", `/account/deals/${completedDeal.id}`] as const]),
       ["sell", "/sell"],
       ["notifications", "/notifications"],
       ["account", "/account"],

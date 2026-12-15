@@ -272,6 +272,27 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.my_deals(): a third party reads only their own deals",
     guest: "DEC77 app.my_deals(): a guest is UNAUTHENTICATED",
   },
+  "app.deal_reviews_for(uuid[])": {
+    reads:
+      "API067, API068: the reader's review of each of their deals and the received one, its content once shown (task 6.2, DEC108 a)",
+    thirdParty:
+      "DEC77 app.deal_reviews_for(): a third party reads no review of another pair's deal",
+    guest: "DEC77 app.deal_reviews_for(): a guest is UNAUTHENTICATED",
+  },
+  "app.member_ratings(uuid[])": {
+    reads:
+      "API017, API032, API043: the count and average of a visible profile's shown reviews (task 6.2, TC80)",
+    thirdParty:
+      "DEC77 app.member_ratings(): a third party counts only shown reviews, and a hidden profile has no row",
+    guest: "DEC77 app.member_ratings(): a guest reads the same public rating as a member",
+  },
+  "app.profile_reviews(uuid, text, uuid, integer)": {
+    reads:
+      "API019: one page of a visible profile's shown reviews with their authors (task 6.2, DEC108)",
+    thirdParty:
+      "DEC77 app.profile_reviews(): a third party reads no review before it shows, and none of a hidden profile",
+    guest: "DEC77 app.profile_reviews(): a guest reads the shown reviews only",
+  },
   "app.my_blocks(text, uuid, integer)": {
     reads:
       "API064: the session member's own block list; a hidden member is the name only (task 5.7)",

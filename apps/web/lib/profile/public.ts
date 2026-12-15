@@ -1,5 +1,5 @@
 // Task 4.7: the public profile reads. API017 (FR14, UC04, TC05), API018 (FR14, NFR14, TC80),
-// API019's structure (the reviews come with task 6.2) and the active wanted requests of the
+// API019 (task 6.2: the public reviews, DEC108) and the active wanted requests of the
 // profile page (DEC88 item a). Read through app.public_profile(), app.profile_listings() and
 // app.profile_wanted() (DEC77: named columns). Framework-free, so integration tests run it as is.
 //  - DEC88 item c: a hidden or deleted profile (suspended, banned, awaiting deletion) is the
@@ -25,6 +25,8 @@ import {
   type PublicReadContext,
 } from "../listings/public.ts";
 import { publicImageSet, type ImageSet } from "../media/public.ts";
+import { readRating, type Rating } from "../reviews/ratings.ts";
+import { profileReviewPage, type ProfileReviewPage } from "../reviews/reviews.ts";
 import {
   WANTED_CARD_COLUMNS,
   wantedCardOf,
@@ -46,13 +48,6 @@ export interface ProfileListingPage {
   nextCursor: string | null;
 }
 
-/** API019 until task 6.2: no review, and the derived summary. */
-export interface ProfileReviewPage {
-  reviews: never[];
-  nextCursor: null;
-  rating: { count: number; average: number | null };
-}
-
 interface ProfileRow {
   profile_id: string;
   display_name: string;
@@ -64,6 +59,8 @@ interface ProfileRow {
   avatar_media_id: string | null;
   student_badge: boolean;
   rating_count: number;
+  /** Task 6.2: from app.member_ratings() in the same transaction (TC80), not from SQL. */
+  rating: Rating;
   active_count: number;
   sold_count: number;
   wanted_count: number;
@@ -102,17 +99,18 @@ function profileOf(row: ProfileRow, supabaseUrl: string): PublicProfile {
     college,
     joined_month: row.joined_month,
     student_badge: row.student_badge,
-    // Task 6.2 derives them from the visible reviews; until then «بائع جديد» (TC05).
-    rating: { count: row.rating_count, average: null },
+    // Task 6.2 (TC80, DEC108): from the public reviews; «بائع جديد» while there is none (TC05).
+    rating: row.rating,
   };
 }
 
 async function profileRow(tx: Tx, id: string): Promise<ProfileRow | null> {
-  const result = await tx.query<ProfileRow>(
+  const result = await tx.query<Omit<ProfileRow, "rating">>(
     `select ${PROFILE_COLUMNS} from app.public_profile($1)`,
     [id],
   );
-  return result.rows[0] ?? null;
+  const row = result.rows[0];
+  return row === undefined ? null : { ...row, rating: await readRating(tx, id) };
 }
 
 /** What API018's cursor is bound to: the profile and the status. */
@@ -230,18 +228,18 @@ export function profileReviewsRequest(params: URLSearchParams): {
   };
 }
 
-/** API019 until task 6.2: the empty page and summary, or null for the generic 404. */
+/** API019 (FR14, TC80, DEC108): one page of the public reviews, or null for the generic 404. */
 export async function readProfileReviews(
   ctx: PublicReadContext,
   id: string,
-  cursor: string | null,
+  request: { cursor: string | null; limit: number },
 ): Promise<ProfileReviewPage | null> {
   if (!UUID.test(id)) return null;
-  const row = await ctx.db.withActor(ctx.claims, ctx.traceId, (tx) => profileRow(tx, id));
-  if (row === null) return null;
-  // No page exists, so no cursor can be valid.
-  if (cursor !== null) throw new ApiError("INVALID_CURSOR");
-  return { reviews: [], nextCursor: null, rating: { count: row.rating_count, average: null } };
+  return ctx.db.withActor(ctx.claims, ctx.traceId, async (tx) => {
+    const row = await profileRow(tx, id);
+    if (row === null) return null;
+    return profileReviewPage(tx, ctx, id, request.cursor, request.limit, row.rating);
+  });
 }
 
 export type ProfileTab = "listings" | "sold" | "wanted" | "reviews";
@@ -253,6 +251,8 @@ export interface ProfilePageData {
   listings: ProfileListingPage | null;
   /** The wanted tab (at most 20, no cursor). */
   wanted: WantedCard[] | null;
+  /** Task 6.2: the reviews tab. */
+  reviews: ProfileReviewPage | null;
 }
 
 /** /profile/{id}: the profile, its counts and the tab's content in one transaction, or null. */
@@ -269,6 +269,7 @@ export async function readProfilePage(
     if (row === null) return null;
     let listings: ProfileListingPage | null = null;
     let wanted: WantedCard[] | null = null;
+    let reviews: ProfileReviewPage | null = null;
     if (tab === "listings" || tab === "sold") {
       listings = await listingPage(
         tx,
@@ -284,12 +285,15 @@ export async function readProfilePage(
         [id],
       );
       wanted = result.rows.map(wantedCardOf);
+    } else {
+      reviews = await profileReviewPage(tx, ctx, id, cursor, limit, row.rating);
     }
     return {
       profile: profileOf(row, ctx.supabaseUrl),
       counts: { active: row.active_count, sold: row.sold_count, wanted: row.wanted_count },
       listings,
       wanted,
+      reviews,
     };
   });
 }

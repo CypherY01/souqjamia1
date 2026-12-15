@@ -694,8 +694,9 @@ export const REVIEW_BUYER_EMAIL = "review-buyer@souqjamia1.test";
 export const REVIEW_BUYER_NAME = "مشتري مراجعة تجريبي";
 
 /**
- * Task 5.1, owner item j: a second fake member with a conversation on the first review listing,
- * so the owner's own account is a third party to it (TC12: «المحادثة غير متاحة»). Written as
+ * Task 5.1, owner item j: the review buyer (since m2 the owner's sign-in for the local review) and
+ * its conversation on the first review listing, so the owner is its buyer (task 6.2 corrected
+ * this comment and the message: the owner was a third party only before m2). Written as
  * postgres with its two member rows, as app.start_conversation would leave it. Returns the
  * conversation and whether it was added now, or null when the listings are not there yet.
  */
@@ -781,8 +782,8 @@ export async function seedReviewConversation(
 export const REVIEW_MESSAGES = ["رسالة تجريبية 1", "رسالة تجريبية 2"] as const;
 
 /**
- * Task 5.2: two fake messages in the review conversation (one from each fake member), so the
- * owner, a third party, still sees nothing of it (TC12). Written as postgres with last_seq, as
+ * Task 5.2: two fake messages in the review conversation, one from each party: the review buyer
+ * (the owner's sign-in since m2) and the review seller. Written as postgres with last_seq, as
  * app.send_message would leave it. Returns how many were added: 0 when it has messages already.
  */
 export async function seedReviewMessages(
@@ -1124,6 +1125,225 @@ export async function seedReviewDeals(
   }
 }
 
+/** Task 6.2: the fake members who reviewed the review seller (DEC108 d: one is deleted later). */
+export const REVIEW_AUTHORS = [
+  { email: "review-author@souqjamia1.test", name: "عضو مقيّم تجريبي", deleted: false },
+  { email: "review-former@souqjamia1.test", name: "عضو سابق تجريبي", deleted: true },
+] as const;
+
+/** Task 6.2: the fake review texts (plain text, DEC108 e). */
+export const REVIEW_COMMENTS = {
+  waiting: "تعامل ممتاز والتزام بالموعد. (تقييم تجريبي)",
+  shown: "السلعة كما في الوصف. (تقييم تجريبي)",
+  shownBack: "مشترٍ واضح ومحترم. (تقييم تجريبي)",
+  former: "وصلت في الموعد. (تقييم تجريبي من حساب حُذف لاحقاً)",
+} as const;
+
+/** A fake member through the Auth admin API (local only), or the existing one; returns its id. */
+async function fakeMember(
+  stack: ReviewStack,
+  db: Pick<pg.Client, "query">,
+  email: string,
+  name: string,
+  deps: ReviewDeps,
+): Promise<string> {
+  const found = await db.query<{ id: string }>(
+    "select id::text as id from auth.users where email = $1",
+    [email],
+  );
+  const existing = found.rows[0]?.id;
+  if (existing !== undefined) return existing;
+  const versions = await db.query<{ terms: string; privacy: string }>(
+    `select app.current_policy_version('terms') as terms,
+            app.current_policy_version('privacy') as privacy`,
+  );
+  const created = await deps.fetch(`${stack.apiUrl}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: { apikey: stack.secretKey, "content-type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password: randomBytes(24).toString("base64url"),
+      email_confirm: true,
+      user_metadata: {
+        display_name: name,
+        terms_version: versions.rows[0]?.terms,
+        privacy_version: versions.rows[0]?.privacy,
+      },
+    }),
+  });
+  if (!created.ok)
+    throw new Error(`Auth admin API refused a review author (${String(created.status)}).`);
+  return ((await created.json()) as { id: string }).id;
+}
+
+export interface SeededReviews {
+  /** The seller's review of the owner on the completed deal, waiting for the owner (DEC108 a). */
+  waiting: number;
+  /** Reviews shown on the seller's profile (both parties reviewed). */
+  shown: number;
+  /** The shown review whose author's account was deleted afterwards («عضو سابق», DEC108 d). */
+  former: number;
+}
+
+/**
+ * Task 6.2 (owner's request): reviews the owner checks.
+ *  - a hidden review waiting for the other party: the fake seller reviewed the owner's completed
+ *    deal; the owner sees «وصلك تقييم» without its content until reviewing (DEC108 a);
+ *  - a shown review: a completed deal of the seller with a fake member, both reviewed;
+ *  - a deleted author: the same with a second fake member whose account is deleted afterwards
+ *    («عضو سابق», still in the average, DEC108 d).
+ * Written as postgres, deals and messages as app.create_deal and app.confirm_deal leave them and
+ * reviews as app.create_review does (with its in-app notification). Adds nothing when the seller
+ * already has a review written or received.
+ */
+export async function seedReviewReviews(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<SeededReviews> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const none: SeededReviews = { waiting: 0, shown: 0, former: 0 };
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const people = await db.query<{ seller: string | null; buyer: string | null }>(
+      `select (select id::text from auth.users where email = $1) as seller,
+              (select id::text from auth.users where email = $2) as buyer`,
+      [REVIEW_SELLER_EMAIL, REVIEW_BUYER_EMAIL],
+    );
+    const sellerId = people.rows[0]?.seller ?? null;
+    const buyerId = people.rows[0]?.buyer ?? null;
+    if (sellerId === null || buyerId === null) return none;
+    const existing = await db.query<{ n: string }>(
+      "select count(*)::text as n from public.review where author_id = $1 or subject_id = $1",
+      [sellerId],
+    );
+    if (Number(existing.rows[0]?.n ?? 0) > 0) return none;
+
+    const result: SeededReviews = { ...none };
+    // 1. The owner's completed deal: the seller's review waits for the owner's.
+    const ownDeal = await db.query<{ id: string }>(
+      `select id::text as id from public.deal
+        where seller_id = $1 and buyer_id = $2 and status = 'completed'
+        order by completed_at desc limit 1`,
+      [sellerId, buyerId],
+    );
+    const ownDealId = ownDeal.rows[0]?.id;
+    if (ownDealId !== undefined) {
+      await insertReview(db, ownDealId, sellerId, buyerId, "buyer", 5, REVIEW_COMMENTS.waiting);
+      result.waiting = 1;
+    }
+
+    // 2 and 3. Completed deals with two fake members, both reviewed (shown at once).
+    for (const author of REVIEW_AUTHORS) {
+      const authorId = await fakeMember(stack, db, author.email, author.name, deps);
+      const listing = await db.query<{ id: string; title: string; price: number }>(
+        `select id::text as id, title, price_minor as price from public.listing
+          where seller_id = $1 and status = 'active'
+            and not exists (select 1 from public.deal d where d.listing_id = listing.id)
+          order by created_at desc, id limit 1`,
+        [sellerId],
+      );
+      const context = listing.rows[0];
+      if (context === undefined) break;
+      await db.query("begin");
+      try {
+        const conversation = await db.query<{ id: string }>(
+          `insert into public.conversation (listing_id, buyer_id, seller_id, context_snapshot,
+                                            last_seq, last_activity_at)
+           values ($1, $2, $3, jsonb_build_object('title', $4::text, 'price_minor', $5::integer,
+                   'is_negotiable', true, 'thumbnail_media_id', null), 1, now())
+           returning id::text as id`,
+          [context.id, authorId, sellerId, context.title, context.price],
+        );
+        const conversationId = conversation.rows[0]?.id;
+        await db.query(
+          "insert into public.conversation_member (conversation_id, user_id) values ($1, $2), ($1, $3)",
+          [conversationId, authorId, sellerId],
+        );
+        const message = await db.query<{ id: string }>(
+          `insert into public.message (conversation_id, message_seq, sender_id, type,
+                                       client_message_id)
+           values ($1, 1, $2, 'deal', gen_random_uuid()) returning id::text as id`,
+          [conversationId, sellerId],
+        );
+        const deal = await db.query<{ id: string }>(
+          `insert into public.deal (conversation_id, message_id, listing_id, seller_id, buyer_id,
+                                    seller_confirmed_at, expires_at, created_at)
+           values ($1, $2, $3, $4, $5, now(), now() + interval '7 days', now())
+           returning id::text as id`,
+          [conversationId, message.rows[0]?.id, context.id, sellerId, authorId],
+        );
+        const dealId = deal.rows[0]?.id;
+        if (dealId === undefined) throw new Error("no review deal inserted");
+        await db.query(
+          `update public.deal
+              set status = 'completed', buyer_confirmed_at = now(), completed_at = now(),
+                  version = version + 1
+            where id = $1`,
+          [dealId],
+        );
+        await db.query(
+          `update public.listing
+              set status = 'sold', sold_at = now(), version = version + 1, updated_at = now()
+            where id = $1`,
+          [context.id],
+        );
+        await insertReview(
+          db,
+          dealId,
+          authorId,
+          sellerId,
+          "seller",
+          author.deleted ? 4 : 5,
+          author.deleted ? REVIEW_COMMENTS.former : REVIEW_COMMENTS.shown,
+        );
+        await insertReview(db, dealId, sellerId, authorId, "buyer", 5, REVIEW_COMMENTS.shownBack);
+        if (author.deleted) {
+          // DEC108 d: the author's account is deleted afterwards (as task 8.1's purge leaves it).
+          await db.query(
+            "update public.account_control set deletion_requested_at = now() where user_id = $1",
+            [authorId],
+          );
+          await db.query("update public.profile set deleted_at = now() where id = $1", [authorId]);
+          result.former = 1;
+        } else {
+          result.shown += 1;
+        }
+        await db.query("commit");
+      } catch (error) {
+        await db.query("rollback");
+        throw error;
+      }
+    }
+    return result;
+  } finally {
+    await db.end();
+  }
+}
+
+/** One review as app.create_review writes it, with its review.received notification. */
+async function insertReview(
+  db: Pick<pg.Client, "query">,
+  dealId: string,
+  authorId: string,
+  subjectId: string,
+  role: "seller" | "buyer",
+  rating: number,
+  comment: string,
+): Promise<void> {
+  const review = await db.query<{ id: string }>(
+    `insert into public.review (deal_id, author_id, subject_id, subject_role, rating, comment)
+     values ($1, $2, $3, $4, $5, $6) returning id::text as id`,
+    [dealId, authorId, subjectId, role, rating, comment],
+  );
+  const id = review.rows[0]?.id;
+  await db.query("select app.notify($1, 'review.received', 'deal', $2, $3)", [
+    subjectId,
+    dealId,
+    `review.received:${String(id)}`,
+  ]);
+}
+
 /**
  * Owner review of 6.1 (item 4): the thread is ordered by message_seq (chapter 07), and the site
  * allocates it under the conversation's lock with the time of the write, so seq and time agree.
@@ -1261,14 +1481,14 @@ if (import.meta.main) {
     console.log(
       conversation === null
         ? "لم تُضف محادثة المراجعة: إعلانات المراجعة غير موجودة."
-        : `${conversation.added ? "أُضيفت" : "موجودة من قبل:"} محادثة بين عضوين تجريبيين، وحسابك طرف ثالث لها. افتح http://localhost:3000/messages/${conversation.id}`,
+        : `${conversation.added ? "أُضيفت" : "موجودة من قبل:"} محادثة بين البائع التجريبي وحساب المراجعة، وأنت المشتري فيها. افتح http://localhost:3000/messages/${conversation.id}`,
     );
     if (conversation !== null) {
       const messages = await seedReviewMessages(stack, conversation.id);
       console.log(
         messages === 0
           ? "رسائل محادثة المراجعة موجودة من قبل، فلم يُضف شيء."
-          : `أُضيفت ${String(messages)} رسالتان تجريبيتان إلى محادثة المراجعة، ولا تظهران لحسابك.`,
+          : `أُضيفت ${String(messages)} رسالتان تجريبيتان إلى محادثة المراجعة، واحدة منك وواحدة من البائع التجريبي.`,
       );
       const load = await seedReviewLoad(stack, conversation.id);
       console.log(
@@ -1282,6 +1502,15 @@ if (import.meta.main) {
         deals === 0
           ? "صفقات المراجعة موجودة من قبل، فلم يُضف شيء."
           : `أُضيفت ${String(deals)} صفقات تجريبية لحساب المراجعة (معلّقة، ومؤكدة، وملغاة، ومنتهية). افتح http://localhost:3000/account/deals`,
+      );
+    }
+    // Task 6.2: a review waiting for the owner, shown reviews and a deleted author (DEC108).
+    if (conversation !== null) {
+      const reviews = await seedReviewReviews(stack);
+      console.log(
+        reviews.waiting + reviews.shown + reviews.former === 0
+          ? "تقييمات المراجعة موجودة من قبل، فلم يُضف شيء."
+          : `أُضيفت تقييمات تجريبية: ${String(reviews.waiting)} بانتظار تقييمك على صفقتك المؤكدة، و${String(reviews.shown)} ظاهر، و${String(reviews.former)} من حساب محذوف («عضو سابق»). افتح http://localhost:3000/account/deals?status=completed`,
       );
     }
     // Owner review of 6.1 (item 4): message times follow the seq in the review conversations.

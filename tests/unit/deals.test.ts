@@ -79,14 +79,18 @@ describe("FR66, DEC33, DEC56: what each party may do with a deal", () => {
       can_cancel: true,
     });
   });
-  it("a completed deal has nothing to do and a review deadline 30 days on", () => {
+  it("a completed deal can be reviewed until its deadline 30 days on (task 6.2, BR18)", () => {
     const completedAt = new Date("2026-12-12T10:00:00Z");
-    expect(dealCapabilities({ ...base, status: "completed", completedAt })).toEqual({
+    const now = new Date("2026-12-13T10:00:00Z");
+    expect(dealCapabilities({ ...base, status: "completed", completedAt, now })).toEqual({
       can_confirm: false,
       can_cancel: false,
-      can_review: false,
+      can_review: true,
       review_deadline: "2027-01-11T10:00:00.000Z",
     });
+    expect(
+      dealCapabilities({ ...base, status: "completed", completedAt, now, reviewed: true }),
+    ).toMatchObject({ can_review: false });
     expect(dealCapabilities({ ...base, status: "cancelled" })).toMatchObject({
       can_confirm: false,
       can_cancel: false,

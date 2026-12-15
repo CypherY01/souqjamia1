@@ -41,6 +41,7 @@ import { ListingsGallery } from "./ListingsGallery";
 import { ConversationsGallery } from "./ConversationsGallery";
 import { DesignGallery } from "./DesignGallery";
 import { ProfileGallery } from "./ProfileGallery";
+import { ReviewsGallery } from "./ReviewsGallery";
 import { WantedGallery } from "./WantedGallery";
 import styles from "./page.module.css";
 
@@ -412,6 +413,10 @@ export default function DevUiPage() {
 
       <Section id="conversations" title={t("dev.sections.conversations")}>
         <ConversationsGallery now={now} />
+      </Section>
+
+      <Section id="reviews" title={t("dev.sections.reviews")}>
+        <ReviewsGallery />
       </Section>
 
       <Section id="states" title={t("dev.sections.states")}>

@@ -317,3 +317,13 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
 
 87. **`DealListFilter`:** فلتر `status` في API067 يقبل `expired` (الملغاة بالسبب `timeout` الآن، شارتها «منتهية»)، و`cancelled` فيه الملغاة بغير `timeout` (DEC107). الحالة في `Deal` و`DealCard` كما هي: `cancelled` مع `cancel_reason`.
 
+
+### المهمة 6.2: التقييمات (DEC108)
+
+قرّرها المالك في 15 ديسمبر 2026. إصدار العقد 0.8.0، تغيير غير متوافق في `Review` و`Deal.my_review` (لم يكن أي منهما يُرجع قبل هذه المهمة).
+
+88. **`Review`:** `author` صار `ReviewAuthor` (`state`: `visible` أو `hidden` أو `deleted`، و`id` و`avatar` للظاهر فقط، و`display_name` null للمحذوف، DEC108 د)، وحقل جديد `subject_role` (`seller` أو `buyer`، DEC108 ب).
+89. **`MyReview` و`ReceivedReview`:** `Deal.my_review` صار `MyReview` (يراه كاتبه فوراً مع `shown` و`shows_at`)، و`Deal.received_review` جديد (يعرف القارئ أن تقييماً وصله، ومحتواه null حتى يقيّم أو تمضي 14 يوماً، DEC108 أ). ورد API071 `ReviewOk` صار `MyReview`.
+90. **`DealCard` و`Deal`:** `reviewed_by_me` و`review_received`، و`Deal.other_party_available` (DEC89).
+91. **`ReviewInput.comment`:** يقبل null (كالغائب)، والروابط لا تُفعّل (DEC108 هـ).
+92. **API019 وAPI071:** أوصاف DEC108 (الظهور المؤجل 14 يوماً، حالات الكاتب، لا تعديل ولا حذف، الحظر لا يمنع التقييم).

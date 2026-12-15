@@ -48,6 +48,17 @@ export function formatNumber(value: number): string {
 }
 
 /**
+ * Task 6.2 (FR14, DEC108 b): a rating average with one decimal and Western digits: 4.5, 4.0.
+ * The database rounds it already (app.member_ratings); this only writes it.
+ */
+export function formatRating(value: number): string {
+  if (!Number.isFinite(value) || value < 1 || value > 5) {
+    throw new RangeError("formatRating expects an average from 1 to 5");
+  }
+  return value.toFixed(1);
+}
+
+/**
  * Money is integer halalas (SAR x 100). 35000 -> "350 ريال", 35050 -> "350.50 ريال".
  * Integer arithmetic only, so nothing is ever rounded.
  */

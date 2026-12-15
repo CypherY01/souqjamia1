@@ -2,6 +2,7 @@
 // The database decides (app.create_deal, app.confirm_deal, app.cancel_deal); these only say what
 // the reader may do now, so the page shows the right buttons (FR66, DEC16, DEC33, DEC56).
 import type { DealCancelReason, DealStatus } from "./enums.ts";
+import { canReview } from "./reviews.ts";
 
 /** DEC16: seven days for the buyer's confirmation. */
 export const DEAL_LIFETIME_DAYS = 7;
@@ -35,9 +36,13 @@ export interface DealCapabilityInput {
   /** The other party's profile is visible (DEC89: a hidden party, no confirmation). */
   otherAvailable: boolean;
   completedAt: Date | null;
+  /** Task 6.2: the reader already reviewed this deal (one review per party, BR18). */
+  reviewed?: boolean;
+  /** Task 6.2: the time of the read, for the 30 days of BR18 (default: now). */
+  now?: Date;
 }
 
-/** contracts Deal.capabilities (can_review and my_review come with task 6.2). */
+/** contracts Deal.capabilities. */
 export interface DealCapabilities {
   can_confirm: boolean;
   can_cancel: boolean;
@@ -55,7 +60,13 @@ export function dealCapabilities(input: DealCapabilityInput): DealCapabilities {
   return {
     can_confirm: pending && input.readerIsBuyer && input.otherAvailable,
     can_cancel: pending,
-    can_review: false,
+    // Task 6.2 (BR18): completed, not reviewed yet, within 30 days of completion.
+    can_review: canReview({
+      completed: input.status === "completed",
+      completedAt: input.completedAt,
+      reviewed: input.reviewed ?? false,
+      now: input.now ?? new Date(),
+    }),
     review_deadline:
       input.status === "completed" && input.completedAt !== null
         ? new Date(input.completedAt.getTime() + DEAL_REVIEW_DAYS * DAY_MS).toISOString()

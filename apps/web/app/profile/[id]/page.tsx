@@ -2,8 +2,8 @@
 // or initial, the name, the college, the join month and «بائع جديد», then four tabs in the URL
 // (owner item e): «المعروضة» and «المباعة» (API018, newest and last sold first, owner item f, with
 // the favorite control, owner item d), «طلبات الشراء» (the active requests, DEC88 item a) and
-// «التقييمات» (empty until task 6.2). «أظهر المزيد» is a link to the next page, so it works without
-// JavaScript. A hidden, deleted or unknown profile is the generic «غير متاح» page (DEC88 item c).
+// «التقييمات» (task 6.2, API019, DEC108: the shown reviews, newest first, with the rating in the
+// header). «أظهر المزيد» is a link to the next page, so it works without JavaScript. A hidden, deleted or unknown profile is the generic «غير متاح» page (DEC88 item c).
 // DEC104 (task m2): «راسل البائع» under the header (ProfileContactButton, loadProfileContact).
 import { User } from "lucide-react";
 import type { Metadata } from "next";
@@ -14,6 +14,8 @@ import { formatMonth, formatNumber, t } from "@souq/i18n";
 import { MarketResults } from "../../../components/listings/MarketResults";
 import styles from "../../../components/profile/profile.module.css";
 import { SafeText } from "../../../components/text/SafeText";
+import { RatingSummary } from "../../../components/reviews/RatingStars";
+import { ReviewList } from "../../../components/reviews/ReviewList";
 import { InfoStrip } from "../../../components/ui/InfoStrip";
 import { Avatar } from "../../../components/ui/Avatar";
 import { StudentBadge } from "../../../components/ui/Badge";
@@ -53,8 +55,7 @@ async function request(props: Props) {
   const search = await props.searchParams;
   const tab = profileTabOf(single(search.tab));
   const raw = single(search.cursor);
-  const cursor =
-    tab === "listings" || tab === "sold" ? (raw === undefined || raw === "" ? null : raw) : null;
+  const cursor = tab === "wanted" ? null : raw === undefined || raw === "" ? null : raw;
   return { id, tab, cursor };
 }
 
@@ -99,7 +100,7 @@ export default async function ProfilePage(props: Props) {
     );
   }
 
-  const { profile, counts, listings, wanted } = result.data;
+  const { profile, counts, listings, wanted, reviews } = result.data;
   const own = result.viewerId === profile.id;
   const now = pageNow();
   const favoriteMode = await pageFavoriteMode();
@@ -109,7 +110,7 @@ export default async function ProfilePage(props: Props) {
     listings: counts.active,
     sold: counts.sold,
     wanted: counts.wanted,
-    reviews: null,
+    reviews: profile.rating.count,
   };
 
   return (
@@ -126,9 +127,9 @@ export default async function ProfilePage(props: Props) {
             <li>
               {t("profile.member.joined")} <bdi>{formatMonth(profile.joined_month)}</bdi>
             </li>
-            {profile.rating.count === 0 && (
-              <li className={styles.newSeller}>{t("profile.member.newSeller")}</li>
-            )}
+            <li>
+              <RatingSummary rating={profile.rating} />
+            </li>
           </ul>
         </div>
       </header>
@@ -205,12 +206,27 @@ export default async function ProfilePage(props: Props) {
               ))}
             </ul>
           ))}
-        {tab === "reviews" && (
-          <EmptyState
-            title={t("profile.page.empty.reviews")}
-            body={t("profile.page.reviewsNote")}
-          />
-        )}
+        {reviews !== null &&
+          (reviews.reviews.length === 0 ? (
+            <EmptyState
+              title={t("profile.page.empty.reviews")}
+              body={t("profile.page.reviewsNote")}
+            />
+          ) : (
+            <>
+              <ReviewList reviews={reviews.reviews} />
+              {reviews.nextCursor !== null && (
+                <p>
+                  <LinkButton
+                    href={`${tabHref(profile.id, "reviews")}&cursor=${encodeURIComponent(reviews.nextCursor)}`}
+                    variant="ghost"
+                  >
+                    {t("reviews.list.more")}
+                  </LinkButton>
+                </p>
+              )}
+            </>
+          ))}
       </section>
     </div>
   );

@@ -40,6 +40,19 @@ export {
   type DealCapabilityInput,
   type DealListFilter,
 } from "./deals.ts";
+export {
+  canReview,
+  isReviewRating,
+  parseReviewComment,
+  REVIEW_COMMENT_MAX,
+  REVIEW_PUBLISH_DAYS,
+  REVIEW_RATING_MAX,
+  REVIEW_RATING_MIN,
+  REVIEW_WINDOW_DAYS,
+  reviewDeadline,
+  reviewPublishesAt,
+  type ReviewCommentResult,
+} from "./reviews.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
   allowedOfferActions,

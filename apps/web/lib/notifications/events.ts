@@ -24,6 +24,8 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "deal.completed": "notifications.events.deal.completed",
   "deal.cancelled": "notifications.events.deal.cancelled",
   "deal.expired": "notifications.events.deal.expired",
+  // Task 6.2 (DEC108 f): fixed text, no name or stars; the destination is the deal.
+  "review.received": "notifications.events.review.received",
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,6 +39,9 @@ function destinationOf(
     // Task 5.2 (DEC90): the conversation itself; its page checks the participant again.
     case "conversation":
       return contextId !== null && UUID.test(contextId) ? routes.conversation(contextId) : null;
+    // Task 6.2 (DEC108 f): the deal page; it checks the party again.
+    case "deal":
+      return contextId !== null && UUID.test(contextId) ? routes.account.deal(contextId) : null;
     case "account":
       return routes.account.home;
     // Task 4.6 (DEC87): the closed tab of «طلباتي», where the reopening deadline is shown.
