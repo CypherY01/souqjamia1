@@ -51,7 +51,7 @@ No paid service and no hosted account before the student trial. Development and 
 ## Stack (addendum section 5 overrides v3 chapter 07)
 
 - **Next.js** (current supported release, App Router, TypeScript strict) on **Railway**, plus one **worker** process on Railway.
-- **Supabase**: Postgres, Auth (`@supabase/ssr`, cookies managed server-side), Storage, Realtime (private channels authorized by RLS), MFA (TOTP) for owner and moderator.
+- **Supabase**: Postgres, Auth (`@supabase/ssr`, cookies managed server-side), Storage, Realtime (private channels authorized by RLS). MFA (TOTP) for owner and moderator is deferred to before the public launch (DEC109): staff sign in with email and password.
 - **Resend** as the SMTP sender for Supabase Auth emails and for app notifications.
 - **Dropped from v3:** the custom BFF session store (`AppSession`), `AuthFlow` + Send Email Hook, the custom WebSocket server (API065), and the multi-consumer outbox (replaced by a simple jobs table).
 
@@ -118,7 +118,7 @@ docs            specs (read-only, except recording owner decisions, DEC48)
 - CI failure visibility (task 5.6 item 0): Playwright in CI reports with `github` (an annotation per failed test: name, file, line, error, readable without sign-in, also from the API `check-runs/<id>/annotations`), `json` and `html`; Vitest in GitHub Actions adds `github-actions` and `json`. `scripts/ci-test-summary.ts` writes the failed tests to the job summary; the reports go up as an artifact on failure only, 7 days (`actions/upload-artifact` v7.0.2 by SHA). Screenshots on failure only; traces stay off (session cookies); `retries: 0`. **After a CI failure, read the failing test's name from the annotations yourself.**
 - No market writes until the member has acknowledged the current terms and privacy versions. Turnstile CAPTCHA and Supabase Auth's built-in rate limits stay on every operation that takes `captcha_token` (DEC36, DEC52); our server also enforces RL02 for signup (DEC74). API119 acknowledges new versions after signup (DEC69).
 - All auth email links are valid for **1 hour** and single-use (DEC37).
-- JWT lifetime is 10 minutes. Admin (8 h / 30 min idle), recovery (5 min) and reauthentication (5 min) limits are enforced in Next.js from the `aal` and `amr` claims and their timestamps (DEC38).
+- JWT lifetime is 10 minutes. Admin (8 h / 30 min idle, DEC109 c), recovery (5 min) and reauthentication (5 min) limits are enforced in Next.js from the `amr` claims and their timestamps (DEC38). No `aal2` requirement until admin MFA is built (DEC109).
 - Never trust client-sent `seller_id`, `buyer_id`, `role`, `status`, badge or rating fields. Derive them on the server.
 - `service_role` key: worker and server-only code. **Never in the browser bundle.**
 - Every browser mutation carries CSRF protection and an Origin check (SEC05). No state change on GET. `apps/web/proxy.ts` (Next.js 16's name for Middleware) enforces this for every path: exact `Origin`, `Sec-Fetch-Site: same-origin` when sent, and `X-CSRF-Token` from `/api/csrf`, signed and bound to the guest cookie or to the verified member's `session_id` (task 3.1).
