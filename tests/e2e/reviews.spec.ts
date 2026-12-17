@@ -179,6 +179,16 @@ test("TC19 DEC108 a the buyer reviews from the card; the seller sees it arrived,
   await page.goto(`/messages/${conversation}`);
   await page.getByRole("link", { name: "قيّم البيعة" }).click();
   await expect(page).toHaveURL(new RegExp(`/account/deals/${deal}$`));
+  // Owner review of 6.2: the other party's name links to their profile (item 2); both times
+  // are labeled (item 1); before the other party reviews, the form says when it shows (item 4).
+  const card = page.locator("[data-deal-status]");
+  await expect(card.getByRole("link", { name: "بائع تقييم كامل" })).toHaveAttribute(
+    "href",
+    `/profile/${seller.id}`,
+  );
+  await expect(card).toContainText("سُجّلت في");
+  await expect(card).toContainText("تأكدت في");
+  await expect(page.getByText("ويظهر بعد أن يقيّم الطرف الآخر", { exact: false })).toBeVisible();
   await page.getByText("4 من 5: جيد جداً").click();
   await page.getByLabel("تعليق").fill(comment);
   await page.getByRole("button", { name: "أرسل التقييم" }).click();
@@ -197,6 +207,10 @@ test("TC19 DEC108 a the buyer reviews from the card; the seller sees it arrived,
     const received = sellerSide.page.locator("[data-received-review]");
     await expect(received).toContainText("وصلك تقييم من الطرف الآخر");
     await expect(received).not.toContainText(comment);
+    // Owner review of 6.2 (item 4): the buyer reviewed, so the seller's review shows at once.
+    await expect(
+      sellerSide.page.getByText("ويظهر تقييمك فوراً، لأن الطرف الآخر قيّمك.", { exact: false }),
+    ).toBeVisible();
     await sellerSide.page.getByText("5 من 5: ممتاز").click();
     await sellerSide.page.getByRole("button", { name: "أرسل التقييم" }).click();
     await expect(sellerSide.page.locator("[data-received-review]")).toContainText(comment);
@@ -213,7 +227,10 @@ test("TC19 DEC108 a the buyer reviews from the card; the seller sees it arrived,
   await expect(shown).toContainText("كبائع");
   await expect(shown.getByRole("link", { name: "مشتري تقييم كامل" })).toBeVisible();
   await page.goto("/account/deals");
-  await expect(page.locator("[data-deal-status]").first()).toContainText("قيّمتَ هذه البيعة");
+  const row = page.locator("[data-deal-status]").first();
+  await expect(row).toContainText("قيّمتَ هذه البيعة");
+  await expect(row).toContainText("سُجّلت في");
+  await expect(row).toContainText("تأكدت في");
 });
 
 test("API068 a third party opening a deal's page sees «البيعة غير متاحة»", async ({
@@ -231,4 +248,22 @@ test("API068 a third party opening a deal's page sees «البيعة غير مت
   await page.goto(`/account/deals/${deal}`);
   await expect(page.getByRole("heading", { level: 1, name: "البيعة غير متاحة" })).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
+});
+
+test("owner review of 6.2 item 2: a hidden other party's name on the deal page has no link", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const seller = await party(playwright, baseURL, "بائع موقوف لاحقاً");
+  const buyer = await party(playwright, baseURL, "مشتري بيعة مخفية");
+  const { deal } = await completedDeal(browser, baseURL, seller, buyer);
+  await sql("update public.account_control set status = 'banned' where user_id = $1", [seller.id]);
+  await logIn(page, buyer.email);
+  await page.goto(`/account/deals/${deal}`);
+  const card = page.locator("[data-deal-status]");
+  await expect(card).toContainText("بائع موقوف لاحقاً");
+  await expect(card.getByRole("link", { name: "بائع موقوف لاحقاً" })).toHaveCount(0);
 });

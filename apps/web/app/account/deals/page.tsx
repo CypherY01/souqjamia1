@@ -9,12 +9,11 @@
 // retry; the loading state is the account's loading.tsx.
 import type { Metadata } from "next";
 import { DEAL_LIST_FILTERS, dealBadge } from "@souq/domain";
-import { t } from "@souq/i18n";
+import { formatDateTime, t } from "@souq/i18n";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert } from "../../../components/ui/Alert";
 import { Badge } from "../../../components/ui/Badge";
 import { LinkButton } from "../../../components/ui/Button";
-import { DateTimeText } from "../../../components/ui/Display";
 import { EmptyState, ErrorState } from "../../../components/ui/States";
 import offerStyles from "../../../components/conversations/offers.module.css";
 import styles from "../../../components/wanted/wanted.module.css";
@@ -144,8 +143,15 @@ export default async function MyDealsPage({
                         <strong>{t("deals.mine.waiting")}</strong>
                       </p>
                     )}
+                    {/* Owner review of 6.2 (item 1): both times, each with its label. */}
                     <p className={offerStyles.muted}>
-                      <DateTimeText value={item.created_at} />
+                      {t("deals.mine.recordedAt", { date: formatDateTime(item.created_at) })}
+                      {item.completed_at !== null && (
+                        <>
+                          <br />
+                          {t("deals.mine.confirmedAt", { date: formatDateTime(item.completed_at) })}
+                        </>
+                      )}
                     </p>
                     {item.status === "cancelled" && item.cancel_reason !== null && (
                       <p>{t(`deals.card.cancelReason.${item.cancel_reason}`)}</p>

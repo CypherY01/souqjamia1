@@ -10,7 +10,7 @@
 // loading state is the account's loading.tsx.
 import type { Metadata } from "next";
 import { dealBadge } from "@souq/domain";
-import { formatDate, t } from "@souq/i18n";
+import { formatDate, formatDateTime, t } from "@souq/i18n";
 import { MemberSummary } from "../../../../components/profile/MemberSummary";
 import { RatingStars } from "../../../../components/reviews/RatingStars";
 import { ReviewForm } from "../../../../components/reviews/ReviewForm";
@@ -19,7 +19,6 @@ import { SafeText } from "../../../../components/text/SafeText";
 import { Alert } from "../../../../components/ui/Alert";
 import { Badge } from "../../../../components/ui/Badge";
 import { LinkButton } from "../../../../components/ui/Button";
-import { DateTimeText } from "../../../../components/ui/Display";
 import { ErrorState } from "../../../../components/ui/States";
 import offerStyles from "../../../../components/conversations/offers.module.css";
 import styles from "../../../../components/wanted/wanted.module.css";
@@ -57,7 +56,11 @@ function MyReviewSection({ deal }: { deal: Deal }) {
   if (deal.capabilities.can_review && deal.capabilities.review_deadline !== null) {
     return (
       <section className={reviewStyles.section}>
-        <ReviewForm dealId={deal.id} deadline={deal.capabilities.review_deadline} />
+        <ReviewForm
+          dealId={deal.id}
+          deadline={deal.capabilities.review_deadline}
+          otherReviewed={deal.received_review !== null}
+        />
       </section>
     );
   }
@@ -174,8 +177,15 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
           {deal.role === "seller" ? t("deals.mine.asSeller") : t("deals.mine.asBuyer")}
         </p>
         <MemberSummary member={deal.other_party} linked={deal.other_party_available} />
+        {/* Owner review of 6.2 (item 1): the same two times as «صفقاتي», each with its label. */}
         <p className={offerStyles.muted}>
-          <DateTimeText value={deal.completed_at ?? deal.created_at} />
+          {t("deals.mine.recordedAt", { date: formatDateTime(deal.created_at) })}
+          {deal.completed_at !== null && (
+            <>
+              <br />
+              {t("deals.mine.confirmedAt", { date: formatDateTime(deal.completed_at) })}
+            </>
+          )}
         </p>
         <p>
           <LinkButton href={routes.conversation(deal.conversation_id)} variant="secondary">

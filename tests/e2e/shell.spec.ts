@@ -169,6 +169,30 @@ test("owner review of 6.1 item 1: an avatar that fails to load shows the initial
   await expect(broken.locator("img")).toHaveCount(0);
 });
 
+test("owner review of 6.2 item 3: an avatar shows the initial while its image loads, never the image before it has loaded", async ({
+  page,
+}) => {
+  // The gallery's image answers after two seconds, then fails: no moment of a broken icon.
+  let release: () => void = () => undefined;
+  const answered = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/dev/missing-avatar/**", async (route) => {
+    await answered;
+    await route.fulfill({ status: 404, body: "" });
+  });
+  // The page's load event waits for the held image: wait for the document only.
+  await page.goto("/dev/ui", { waitUntil: "domcontentloaded" });
+  const avatar = page.getByTestId("avatar-broken").locator(":scope > *").first();
+  await expect(avatar).toHaveText("ع");
+  const image = avatar.locator("img");
+  await expect(image).toHaveCount(1);
+  expect(await image.evaluate((element) => getComputedStyle(element).opacity)).toBe("0");
+  release();
+  await expect(avatar).toHaveAttribute("data-avatar-fallback", "");
+  await expect(avatar.locator("img")).toHaveCount(0);
+});
+
 test("DEC103 one font family: its Arabic and Latin faces both load (letters and digits)", async ({
   page,
 }) => {

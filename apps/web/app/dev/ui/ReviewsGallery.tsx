@@ -57,6 +57,7 @@ export function ReviewsGallery() {
       <RatingSummary rating={{ count: 12, average: 4.5 }} />
       <p>{t("dev.reviews.form")}</p>
       <ReviewForm dealId={base.deal_id} deadline="2027-01-09T09:00:00.000Z" preview />
+      <ReviewForm dealId={base.deal_id} deadline="2027-01-09T09:00:00.000Z" otherReviewed preview />
       <p>{t("dev.reviews.list")}</p>
       <ReviewList reviews={reviews} />
     </div>

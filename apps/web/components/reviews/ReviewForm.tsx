@@ -7,7 +7,7 @@
 //  - One Idempotency-Key per form until it is saved: a retry after a lost answer is the same review.
 //  - After the server's answer the page's server part is read again (router.refresh()).
 import { useRouter } from "next/navigation";
-import { useRef, useState, type SubmitEvent } from "react";
+import { useId, useRef, useState, type SubmitEvent } from "react";
 import { REVIEW_COMMENT_MAX, REVIEW_RATING_MAX, REVIEW_RATING_MIN } from "@souq/domain";
 import { formatDate, t, type MessageKey } from "@souq/i18n";
 import { api, type ApiFailure } from "../../lib/client/api";
@@ -50,12 +50,21 @@ export interface ReviewFormProps {
   dealId: string;
   /** The last moment to review (30 days after completion). */
   deadline: string;
+  /** Owner review of 6.2 (item 4): the other party reviewed already, so this one shows at once. */
+  otherReviewed?: boolean;
   /** The /dev/ui gallery: no request. */
   preview?: boolean;
 }
 
-export function ReviewForm({ dealId, deadline, preview = false }: ReviewFormProps) {
+export function ReviewForm({
+  dealId,
+  deadline,
+  otherReviewed = false,
+  preview = false,
+}: ReviewFormProps) {
   const router = useRouter();
+  // Unique ids: the /dev/ui gallery shows the form twice.
+  const uid = useId();
   const key = useRef<string | null>(null);
   const [rating, setRating] = useState("");
   const [comment, setComment] = useState("");
@@ -92,13 +101,13 @@ export function ReviewForm({ dealId, deadline, preview = false }: ReviewFormProp
     <form
       method="post"
       className={styles.form}
-      aria-labelledby="review-form-title"
+      aria-labelledby={`${uid}-title`}
       onSubmit={(event) => void submit(event)}
       noValidate
     >
-      <h2 id="review-form-title">{t("reviews.form.title")}</h2>
+      <h2 id={`${uid}-title`}>{t("reviews.form.title")}</h2>
       <ChoiceCards
-        name="rating"
+        name={`${uid}-rating`}
         legend={t("reviews.form.legend")}
         options={RATINGS.map((value) => ({
           value,
@@ -111,7 +120,7 @@ export function ReviewForm({ dealId, deadline, preview = false }: ReviewFormProp
         }}
       />
       <TextArea
-        id="review-comment"
+        id={`${uid}-comment`}
         name="comment"
         label={t("reviews.form.comment")}
         hint={t("reviews.form.commentHint")}
@@ -123,7 +132,9 @@ export function ReviewForm({ dealId, deadline, preview = false }: ReviewFormProp
           setComment(event.target.value);
         }}
       />
-      <p className={styles.muted}>{t("reviews.form.final")}</p>
+      <p className={styles.muted}>
+        {otherReviewed ? t("reviews.form.finalNow") : t("reviews.form.final")}
+      </p>
       <p className={styles.muted}>{t("reviews.form.deadline", { date: formatDate(deadline) })}</p>
       {problem !== null && (
         <p className={styles.problem} role="alert">

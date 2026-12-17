@@ -63,6 +63,8 @@
   },
   "mine": {
     "title": "صفقاتي",
+    "recordedAt": "سُجّلت في {date}",
+    "confirmedAt": "تأكدت في {date}",
     "filter": {
       "label": "الحالة",
       "all": "كل الحالات",
