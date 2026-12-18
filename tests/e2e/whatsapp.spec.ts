@@ -174,16 +174,17 @@ test("DEC105 c d the seller switches the button on after the warning, and can re
   await expect(section.getByText("هذا ليس رقم جوال صالحاً لهذه الدولة.")).toBeVisible();
   await expect(section.getByLabel("رقم الجوال")).toBeFocused();
 
-  // The warning: cancel leaves the button off; confirm switches it on.
+  // The warning: cancel leaves the button off; confirm switches it on (the box stays unticked
+  // until then, so a click, not check()).
   const toggle = section.getByLabel("أظهر زر واتساب للمشتري في محادثاتي");
-  await toggle.check();
+  await toggle.click();
   const warning = page.getByRole("dialog", { name: "قبل تفعيل الزر" });
   await expect(warning).toContainText(
     "رقمك ينكشف لمن يضغط الزر، والحظر والبلاغات في الموقع لا تشمل واتساب.",
   );
   await warning.getByRole("button", { name: "إلغاء" }).click();
   await expect(toggle).not.toBeChecked();
-  await toggle.check();
+  await toggle.click();
   await warning.getByRole("button", { name: "فعّل الزر" }).click();
   await expect(toggle).toBeChecked();
 
