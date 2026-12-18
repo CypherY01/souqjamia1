@@ -513,6 +513,14 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 
 - **أدوات الاختبار:** `makeOwner` في `tests/integration/admin-roles.test.ts` و`tests/e2e/admin.spec.ts` يُدرج المالك بمنفذ الصيانة، و`afterAll` يحذف منح أعضاء الاختبار بالمنفذ نفسه.
 
+## واتساب البائع (مهمة wa، DEC105)
+
+- **الجدول:** `public.member_whatsapp` (صف واحد لكل عضو: الدولة، الرقم بصيغة E.164، `enabled` مطفأ افتراضياً، `version`). RLS مفعّل بلا أي منح: لا يقرؤه المتصفح ولا Realtime، ولا تُرجعه أي دالة قراءة غير `app.my_whatsapp()` لصاحبه.
+- **الدوال:** `app.my_whatsapp()` (API121)، و`app.set_whatsapp(country, e164, enabled, expected_version)` (API122: `expected_version` = 0 حين لا رقم، الرقم الفارغ يحذف الصف، الطلب الذي لا يغيّر شيئاً يُرجع النسخة نفسها ولا يُحسب، والتغيير الحقيقي يُحسب في `DEC105:hour` = 10)، و`app.whatsapp_state(conversation)` (STABLE، بلا رقم: `available` للمشتري، `after_reply` قبل أول رسالة من البائع، `shown` للبائع، `none`؛ لا صف لطرف ثالث)، و`app.whatsapp_link(conversation)` (API123: `NOT_FOUND` إلا في حالة `available`، و`DEC105:link` = 30 في الساعة، يُرجع الرقم والعنوان الحالي للإعلان أو الطلب). التحقق من صحة الرقم لدولته في الخادم (`parseWhatsAppNumber`، libphonenumber-js)، والقاعدة تفحص صيغة E.164 فقط.
+- **الشروط كلها في `app.whatsapp_state_for` (داخلية):** رقم مفعّل للبائع، وللبائع رسالة في المحادثة، ولا حظر بين الطرفين (`app.pair_blocked`)، ولا طرف مخفي (`hidden_from_public`: الإيقاف والحظر وطلب الحذف). البائع هو صاحب الإعلان أو المجيب على الطلب، من سياق المحادثة لا من الطلب.
+- **الحذف:** المُطلق `account_control_whatsapp` يحذف الرقم عند تعيين `deletion_requested_at` (DEC105 h)، فاسترجاع الحساب لا يُعيده.
+- **لا يصل الرقم** إلى البريد أو الإشعارات أو السجل أو التدقيق، ولا إلى قراءة المحادثة (API053 بلا حقل واتساب؛ الحالة تُقرأ لصفحة المحادثة وحدها في المعاملة نفسها).
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
