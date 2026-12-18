@@ -7,8 +7,9 @@
 //   200  saved or removed: one message on the page (ProfileFeedback) that takes the focus.
 //   409  STATE_CONFLICT: the profile changed elsewhere; reload before trying again.
 //   422  MEDIA_INVALID or MEDIA_NOT_READY (TC75). 429: the DEC78 wait. Anything else: the alert.
-// The version is the newest of the page's and this form's last answer, so a save of the name
-// form (router.refresh) does not make this one stale.
+// The version is the newest of the page's, this form's last answer and the page's shared one
+// (ProfileFeedback), so a save of the name form does not make this one stale, and the reverse
+// (task 7.1, owner item 10).
 // Owner review 2 of m2 (item 4): after a save the member sees the new picture at once (the
 // chosen file, on their device only), and while its public copies are being made (DEC88) the
 // form asks API015 every 3 seconds for at most 60: when the avatar is there, the page refreshes
@@ -73,7 +74,7 @@ export const AVATAR_POLL_FOR_MS = 60_000;
 export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFormProps) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { show } = useProfileFeedback();
+  const { show, latestVersion, noteVersion } = useProfileFeedback();
   const [answered, setAnswered] = useState(0);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [submitting, setSubmitting] = useState<"save" | "remove" | null>(null);
@@ -191,11 +192,15 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
     setSubmitting(action);
     const result = await api.request<MeData>(routes.api.profile, {
       method: "PATCH",
-      body: { avatar_id: avatarId, expected_version: Math.max(version, answered) },
+      body: {
+        avatar_id: avatarId,
+        expected_version: Math.max(version, answered, latestVersion()),
+      },
     });
     setSubmitting(null);
     if (result.ok) {
       setAnswered(result.data.version);
+      noteVersion(result.data.version);
       generation.current += 1;
       if (action === "save") {
         replaceLocal(upload === null ? null : URL.createObjectURL(upload.file));

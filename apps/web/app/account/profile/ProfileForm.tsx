@@ -54,7 +54,7 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const { show } = useProfileFeedback();
+  const { show, latestVersion, noteVersion } = useProfileFeedback();
 
   function showFailure(failure: ApiFailure): void {
     show(
@@ -107,12 +107,14 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
       body: {
         display_name: name.value,
         college_id: collegeId === "" ? null : collegeId,
-        // Task 4.7: the avatar form saves too; the newest version the page or this form knows.
-        expected_version: Math.max(saved.version, initial.version),
+        // Task 4.7: the avatar form saves too; the newest version the page or either form knows
+        // (task 7.1, owner item 10: the avatar's answer before the page's refresh lands).
+        expected_version: Math.max(saved.version, initial.version, latestVersion()),
       },
     });
     setSubmitting(false);
     if (result.ok) {
+      noteVersion(result.data.version);
       setSaved({
         displayName: result.data.display_name,
         collegeId: result.data.college?.id ?? "",
