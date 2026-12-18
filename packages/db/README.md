@@ -497,6 +497,22 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 
 - **أدوات الاختبار:** `completedDaysAgo` في `tests/integration/reviews.test.ts` يرجّع أوقات الصفقة وتقييماتها والمُشغّلات معطّلة في معاملته وحدها.
 
+## لوحة الإدارة والأدوار (المهمة 7.1، DEC109)
+
+`20261217090000_admin_roles.sql`، وتفاصيلها في `plan/task-7.1.md`. لا MFA في المرحلة الأولى (DEC109 ب): أماكن فحص `aal2` معلّمة بـ `DEC109` في `app.staff_role_check` و`staffDenial` (`apps/web/lib/auth/guards.ts`).
+
+| الكائن | العمل |
+| --- | --- |
+| `public.role_grant` | عمود `revoke_reason`، والقيدان `role_grant_revoke_reason` (السحب بسببه وفاعله معاً) و`role_grant_granter` (المالك وحده بلا مانح). المُشغّل `role_grant_guard` (SEC02، DEC109 د وهـ): لا حذف، ولا إدراج لدور المالك، ولا سحب له، والتعديل الوحيد سحب واحد. **منفذ الصيانة:** `set_config('app.role_maintenance', 'on', true)` في المعاملة نفسها، لـ `postgres` وحده (التهيئة، والاختبارات، وتغيير المالك اليدوي بقرار جديد، `ops/runbooks/admin-bootstrap.md`) |
+| `app.admin_session` | DEC38 وDEC109 ج: جلسة إدارة واحدة لكل جلسة Supabase Auth (`session_id` من المطالبات)، تبدأ فقط خلال دقائق التحقق الخمس، وتنتهي بعد 8 ساعات من بدئها أو 30 دقيقة بلا طلب إدارة أو بسحب آخر دور (`end_reason`: `expired`، `idle`، `role_revoked`). الجلسة المنتهية لا تعود في جلسة Auth نفسها: إدخال كلمة المرور (`freshSignIn`) يفتح جلسة Auth جديدة. RLS بلا صلاحية |
+| `app.staff_actor(owner_only)` و`app.staff_read_actor(owner_only)` | أول كل دالة إدارة: العضو النشط، ثم الدور (`FORBIDDEN`)، ثم جلسة إدارة حية (`ADMIN_SESSION_EXPIRED`). الأولى تحدّث `last_seen_at`، والثانية STABLE للقراءات |
+| `app.admin_session_touch(may_start)` | لـ `souq_web`: يبدأ الجلسة أو يُبقيها أو يسجّل نهايتها، ويُرجع `live` أو `expired` أو `none` بلا خطأ، فتُحفظ النهاية. يسجّل `admin.session_started` و`admin.session_ended` في التدقيق. الخادم ينادي به في معاملة مستقلة قبل كل صفحة أو API إدارة (`lib/admin/session.ts`) |
+| `app.bootstrap_owner(email)` | DEC109 د لـ `postgres` وحده (`pnpm admin:bootstrap-owner <email>`): مرة واحدة (أي صف مالك سابق `STATE_CONFLICT`)، لحساب موجود (`NOT_FOUND`) نشط (`ACCOUNT_RESTRICTED`)، مع `role.bootstrap_owner` في التدقيق |
+| `app.role_grants(user)` | API100 للمالك: المنح والسحب بالأسماء، بلا بريد، النشط أولاً ثم الأحدث، 500 صف |
+| `app.grant_role(user, role, reason)` و`app.revoke_role(user, role, reason)` | API101 وAPI102 للمالك مع `platform_owner_reauth`: دور المشرف وحده (`FORBIDDEN` لغيره)، والسبب 1 إلى 2000 (`app.admin_reason`)، والنفس `SELF_ACTION`، وعضو غير نشط `VALIDATION_FAILED` على `user_id`، والتكرار `STATE_CONFLICT` (`role_grant_one_active` مسجّل). RL12: 60 كتابة إدارة في الدقيقة (`RL12:minute`). مع التدقيق `role.grant`/`role.revoke` والإشعار `role.granted`/`role.revoked` (نص ثابت بلا سبب، بلا بريد). سحب آخر دور ينهي جلسة الإدارة (`role_revoked`) ويبقى العضو مسجّلاً (DEC109 و) |
+
+- **أدوات الاختبار:** `makeOwner` في `tests/integration/admin-roles.test.ts` و`tests/e2e/admin.spec.ts` يُدرج المالك بمنفذ الصيانة، و`afterAll` يحذف منح أعضاء الاختبار بالمنفذ نفسه.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.

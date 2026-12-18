@@ -172,3 +172,16 @@
 ## الترتيب بعد 7.1 (طلب المالك، 17 ديسمبر 2026)
 
 واتساب البائع (مسودة DEC105)، ثم 7.2 إلى 7.6، ثم 7.8 قبل التجربة مع الطلاب.
+
+## التنفيذ (18 ديسمبر 2026)
+
+نُفّذت الخطة بتوصيات البنود 1 إلى 9 والخيار أ في البند 10. ما اختلف عن الخطة أو زاد عليها:
+
+- **جلسة الإدارة مربوطة بجلسة Supabase Auth** (`app.admin_session`، مفتاحها `session_id` من المطالبات): الجلسة المنتهية لا تعود في جلسة Auth نفسها، وإدخال كلمة المرور يفتح جلسة Auth جديدة (`freshSignIn`) فجلسة إدارة جديدة. وأماكن الفحص `app.staff_role_check` و`staffDenial` (لا `app.assert_staff` كما كُتب في phase-1).
+- **رمز خطأ جديد في العقد:** `ADMIN_SESSION_EXPIRED` (403) لانتهاء جلسة الإدارة، تمييزاً له عن `REAUTH_REQUIRED`. الواجهة تعرض بوابة كلمة المرور.
+- **`RoleGrant` في العقد:** `granted_by` يقبل null (المالك من التهيئة)، وأُضيفت الأسماء (`display_name`، `granted_by_name`، `revoked_by_name`) و`revoked_by` و`revoke_reason`. لا بريد (SEC02). العقد 0.9.0، وAPI010 وAPI011 في `x-phase1-excluded` (DEC109 ب).
+- **مستوى `role_holder`** حُذف من جدول العقد مع MFA، ويعود معه.
+- **منفذ الصيانة `app.role_maintenance`** للتهيئة والاختبارات وتغيير المالك اليدوي (`ops/runbooks/admin-bootstrap.md`).
+- **الوحدة:** `parseAdminReason` (لا `parseRoleReason`) و`memberIdFrom` (رابط الملف العام أو المعرّف).
+- **البند 10:** النموذجان يتشاركان أحدث نسخة رجعت من أي حفظ في `ProfileFeedback` (`latestVersion`/`noteVersion`). قبل الإصلاح فشل `profile.spec.ts` «one message at a time» في 3 من 12 تكراراً متوازياً (`STATE_CONFLICT`)، وبعده نجح 30 من 30 بأربعة عمّال.
+
