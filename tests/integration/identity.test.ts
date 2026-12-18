@@ -396,16 +396,18 @@ describe("TC65 and TC87 basis: a member cannot write identity tables", () => {
 describe("DEC29: role grants", () => {
   it("allows one active grant per member and role, and a new one after revocation", async () => {
     const member = await signUpMember();
+    const granter = await signUpMember();
     await rolledBack(async (client) => {
+      // Task 7.1 (CHECK role_grant_granter): a moderator grant names its granter.
       const grant =
-        "insert into public.role_grant (user_id, role, reason) values ($1, 'moderator', 'test') returning id";
-      const first = await scalar<string>(client, grant, [member.id]);
-      expect((await dbError(client, grant, [member.id])).code).toBe("23505");
+        "insert into public.role_grant (user_id, role, granted_by, reason) values ($1, 'moderator', $2, 'test') returning id";
+      const first = await scalar<string>(client, grant, [member.id, granter.id]);
+      expect((await dbError(client, grant, [member.id, granter.id])).code).toBe("23505");
       await client.query(
-        "update public.role_grant set revoked_at = now(), revoked_by = user_id where id = $1",
+        "update public.role_grant set revoked_at = now(), revoked_by = user_id, revoke_reason = 'test' where id = $1",
         [first],
       );
-      expect(typeof (await scalar<string>(client, grant, [member.id]))).toBe("string");
+      expect(typeof (await scalar<string>(client, grant, [member.id, granter.id]))).toBe("string");
     });
   });
 
@@ -415,8 +417,8 @@ describe("DEC29: role grants", () => {
     await rolledBack(async (client) => {
       const id = await scalar<string>(
         client,
-        "insert into public.role_grant (user_id, role, reason) values ($1, 'moderator', 'test') returning id",
-        [holder.id],
+        "insert into public.role_grant (user_id, role, granted_by, reason) values ($1, 'moderator', $2, 'test') returning id",
+        [holder.id, other.id],
       );
       const check = async (sub: string, role: string): Promise<boolean> => {
         await client.query("savepoint as_member");
@@ -431,7 +433,7 @@ describe("DEC29: role grants", () => {
       expect(await check(holder.id, "owner")).toBe(false);
       expect(await check(other.id, "moderator")).toBe(false);
       await client.query(
-        "update public.role_grant set revoked_at = now(), revoked_by = user_id where id = $1",
+        "update public.role_grant set revoked_at = now(), revoked_by = user_id, revoke_reason = 'test' where id = $1",
         [id],
       );
       expect(await check(holder.id, "moderator")).toBe(false);
