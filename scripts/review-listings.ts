@@ -1018,6 +1018,94 @@ export async function seedReviewLoad(
   }
 }
 
+/**
+ * DEC105 (task wa, owner's request): the fake seller's WhatsApp number for the review. The number
+ * is +999..., a country code no country has, so the button never reaches a real person; written
+ * as postgres (the API would refuse it, DEC105 d). `enabled` switches the button for the shots
+ * with and without it. Also the conversation the owner sees before the seller replies: one message
+ * of the review buyer on a review listing without a conversation yet (DEC105 b). Returns that
+ * conversation's id, or null when every review listing already has one of the buyer's.
+ */
+export const REVIEW_WHATSAPP_E164 = "+99900000000";
+
+export async function seedReviewWhatsApp(
+  stack: ReviewStack,
+  enabled: boolean,
+  deps: ReviewDeps = realDeps,
+): Promise<string | null> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const people = await db.query<{ seller: string; buyer: string }>(
+      `select (select id::text from auth.users where email = $1) as seller,
+              (select id::text from auth.users where email = $2) as buyer`,
+      [REVIEW_SELLER_EMAIL, REVIEW_BUYER_EMAIL],
+    );
+    const sellerId = people.rows[0]?.seller;
+    const buyerId = people.rows[0]?.buyer;
+    if (sellerId === undefined || buyerId === undefined)
+      throw new Error("أعضاء المراجعة غير موجودين بعد.");
+    await db.query(
+      `insert into public.member_whatsapp (user_id, country, e164, enabled)
+       values ($1, 'SA', $2, $3)
+       on conflict (user_id) do update
+         set enabled = excluded.enabled, version = public.member_whatsapp.version + 1,
+             updated_at = app.app_now()
+         where public.member_whatsapp.enabled is distinct from excluded.enabled`,
+      [sellerId, REVIEW_WHATSAPP_E164, enabled],
+    );
+    const waiting = await db.query<{ id: string }>(
+      `select c.id::text as id from public.conversation c
+        where c.buyer_id = $1 and c.seller_id = $2 and c.listing_id is not null
+          and c.last_seq > 0
+          and not exists (select 1 from public.message m
+                           where m.conversation_id = c.id and m.sender_id = $2)
+        order by c.created_at, c.id limit 1`,
+      [buyerId, sellerId],
+    );
+    if (waiting.rows[0] !== undefined) return waiting.rows[0].id;
+    const free = await db.query<{ id: string; title: string; price: number }>(
+      `select l.id::text as id, l.title, l.price_minor as price
+         from public.listing l
+        where l.seller_id = $1 and l.status = 'active'
+          and not exists (select 1 from public.conversation c
+                           where c.listing_id = l.id and c.buyer_id = $2)
+        order by l.created_at, l.id
+        limit 1`,
+      [sellerId, buyerId],
+    );
+    const listing = free.rows[0];
+    if (listing === undefined) return null;
+    await db.query("begin");
+    try {
+      const created = await db.query<{ id: string }>(
+        `insert into public.conversation (listing_id, buyer_id, seller_id, context_snapshot)
+         values ($1, $2, $3, jsonb_build_object('title', $4::text, 'price_minor',
+                 $5::integer, 'is_negotiable', true, 'thumbnail_media_id', null))
+         returning id::text as id`,
+        [listing.id, buyerId, sellerId, listing.title, listing.price],
+      );
+      const id = created.rows[0]?.id;
+      if (id === undefined) throw new Error("no review conversation inserted");
+      await db.query(
+        `insert into public.conversation_member (conversation_id, user_id)
+         values ($1, $2), ($1, $3)`,
+        [id, buyerId, sellerId],
+      );
+      // One message, the buyer's (appendMessages: seq 1 is the second sender).
+      await appendMessages(db, id, [sellerId, buyerId], 0, 1);
+      await db.query("commit");
+      return id;
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+  } finally {
+    await db.end();
+  }
+}
+
 /** Task 6.1: the four deal states the owner reviews, on four of the review buyer's conversations. */
 export const REVIEW_DEAL_STATES = ["pending", "completed", "cancelled", "expired"] as const;
 

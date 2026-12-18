@@ -44,6 +44,7 @@ export const E2E_SHARDS: Record<"1" | "2", readonly string[]> = {
     "signup-confirm.spec.ts",
     "signup.spec.ts",
     "upload.spec.ts",
+    "whatsapp.spec.ts",
   ],
 };
 

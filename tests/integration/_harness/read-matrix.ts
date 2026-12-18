@@ -311,4 +311,15 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.role_grants(): a third party without the owner role is FORBIDDEN",
     guest: "DEC77 app.role_grants(): a guest is UNAUTHENTICATED",
   },
+  "app.my_whatsapp()": {
+    reads: "API121: the session member's own WhatsApp number, or no row (DEC105)",
+    thirdParty: "DEC77 app.my_whatsapp(): another member's session reads only its own number",
+    guest: "DEC77 app.my_whatsapp(): a guest is UNAUTHENTICATED",
+  },
+  "app.whatsapp_state(uuid)": {
+    reads:
+      "DEC105 b and c: the session member's WhatsApp state in one of their conversations (no number)",
+    thirdParty: "DEC77 app.whatsapp_state(): a third party reads no row",
+    guest: "DEC77 app.whatsapp_state(): a guest is UNAUTHENTICATED",
+  },
 };

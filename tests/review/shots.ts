@@ -24,6 +24,7 @@ import {
   seedReviewMessages,
   seedReviewReviews,
   seedReviewWanted,
+  seedReviewWhatsApp,
   setReviewBuyerPassword,
 } from "../../scripts/review-listings.ts";
 import { assertReviewTarget } from "../../scripts/review-target.ts";
@@ -177,6 +178,14 @@ async function main(): Promise<void> {
     await shoot(page, dir, "listing", `/listing/${listing.id}`);
     await shoot(page, dir, "messages", "/messages");
     await shoot(page, dir, "conversation", `/messages/${conversation.id}`);
+    // DEC105 (task wa): the conversation without the button (the seller's number off), with it,
+    // and before the seller replies (the line); the number stays on for the owner's pnpm dev.
+    await seedReviewWhatsApp(stack, false);
+    await shoot(page, dir, "conversation-no-whatsapp", `/messages/${conversation.id}`);
+    const waiting = await seedReviewWhatsApp(stack, true);
+    await shoot(page, dir, "conversation-whatsapp", `/messages/${conversation.id}`);
+    if (waiting === null) console.error("لا إعلان حر لمحادثة «قبل رد البائع»، فلم تُصوَّر.");
+    else await shoot(page, dir, "conversation-whatsapp-waiting", `/messages/${waiting}`);
     for (const shot of dealShots)
       await shoot(page, dir, `deal-${shot.status}`, `/messages/${shot.conversation}`);
     const memberPages: readonly (readonly [string, string])[] = [
@@ -204,6 +213,31 @@ async function main(): Promise<void> {
       ["account-blocks", "/account/blocks"],
     ];
     for (const [name, path] of memberPages) await shoot(page, dir, name, path);
+    // DEC105: «واتساب» in «حسابي» with a saved number on (the empty form is in account-profile).
+    // The review buyer's number is for this shot only, removed afterwards.
+    const buyer = await queryOne<{ id: string }>(
+      stack.dbUrl,
+      "select id::text as id from auth.users where email = $1",
+      [REVIEW_BUYER_EMAIL],
+    );
+    if (buyer !== undefined) {
+      // A number the owner set on this account is kept: only the row added here is removed.
+      const added = await queryOne<{ user_id: string }>(
+        stack.dbUrl,
+        `insert into public.member_whatsapp (user_id, country, e164, enabled)
+         values ($1, 'SA', '+966500000000', true) on conflict (user_id) do nothing
+         returning user_id::text`,
+        [buyer.id],
+      );
+      try {
+        await shoot(page, dir, "account-whatsapp-on", "/account/profile");
+      } finally {
+        if (added !== undefined)
+          await queryOne(stack.dbUrl, "delete from public.member_whatsapp where user_id = $1", [
+            buyer.id,
+          ]);
+      }
+    }
     await shootSellDetails(page, dir);
     await context.close();
   } finally {
