@@ -27,6 +27,7 @@ import { readJson } from "../http/body.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { publicImageSet, type ImageSet } from "../media/public.ts";
+import { whatsAppStateIn, type WhatsAppState } from "../whatsapp/whatsapp.ts";
 
 /** API051's body: one context exactly (contracts ConversationCreateInput). */
 export const ConversationStartBody = z.strictObject({
@@ -271,6 +272,11 @@ export interface DetailWithReference {
    * and deal buttons. For the page only, as referenceMinor.
    */
   dealElsewhere: boolean;
+  /**
+   * DEC105 b and c: the WhatsApp button (buyer, available), the line before the seller replies
+   * (after_reply), the seller's line (shown), or nothing. For the page only, as dealElsewhere.
+   */
+  whatsapp: WhatsAppState;
 }
 
 /** One conversation of the session member with today's reference, or null. */
@@ -290,6 +296,7 @@ export async function readDetailWithReference(
     referenceMinor:
       row.context_type === "listing" ? row.current_price_minor : row.current_budget_minor,
     dealElsewhere: row.deal_exists && !row.deal_here,
+    whatsapp: await whatsAppStateIn(tx, id),
   };
 }
 

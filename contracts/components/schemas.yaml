@@ -2432,3 +2432,43 @@ RealtimeToken:
       type: string
       format: uuid
       description: عضو الرمز، لاسم قناته user:{user_id}.
+
+WhatsAppSettings:
+  type: object
+  description: رقم العضو نفسه (DEC105). لا يُرجَع لغيره.
+  required: [country, national_number, enabled, version, updated_at]
+  properties:
+    country:
+      type: string
+      pattern: '^[A-Z]{2}$'
+    national_number:
+      type: string
+      pattern: '^[0-9]+$'
+    enabled:
+      type: boolean
+    version:
+      type: integer
+      minimum: 1
+    updated_at:
+      type: string
+      format: date-time
+
+WhatsAppInput:
+  type: object
+  additionalProperties: false
+  required: [number, expected_version]
+  properties:
+    country:
+      type: string
+      maxLength: 2
+      description: مطلوب مع الرقم.
+    number:
+      type: ['string', 'null']
+      maxLength: 40
+      description: الرقم كما كتبه العضو، أو null للحذف.
+    enabled:
+      type: boolean
+      description: مطلوب مع الرقم.
+    expected_version:
+      type: integer
+      minimum: 0

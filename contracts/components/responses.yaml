@@ -820,3 +820,36 @@ RealtimeTokenOk:
         properties:
           data:
             $ref: 'schemas.yaml#/RealtimeToken'
+
+WhatsAppOk:
+  description: رقم واتساب العضو، أو null (DEC105).
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [data]
+        properties:
+          data:
+            type: object
+            required: [whatsapp]
+            properties:
+              whatsapp:
+                oneOf:
+                  - $ref: 'schemas.yaml#/WhatsAppSettings'
+                  - type: 'null'
+
+WhatsAppLinkOk:
+  description: رابط wa.me للمشتري (DEC105 هـ).
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [data]
+        properties:
+          data:
+            type: object
+            required: [url]
+            properties:
+              url:
+                type: string
+                format: uri

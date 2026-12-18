@@ -390,3 +390,33 @@ myBlocks:
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':
         $ref: '../components/responses.yaml#/Forbidden'
+
+whatsapp:
+  post:
+    operationId: api123WhatsAppLink
+    tags: [conversations]
+    summary: رابط واتساب البائع للمشتري
+    description: >-
+      للمشتري وحده، والبائع فعّل رقمه وكتب في هذه المحادثة رسالة واحدة على الأقل، بلا حظر في أي
+      اتجاه وبلا طرف مخفي أو مقيّد (DEC105 ب، ج). يُعاد الفحص عند كل طلب، وكل حالة أخرى 404 بلا
+      سبب. الرابط wa.me مع رسالة أولى ثابتة فيها عنوان الإعلان أو الطلب مقطوعاً بأمان (DEC105 ز).
+      30 طلباً في الساعة للعضو (DEC105 هـ).
+    x-spec-ids: [API123, DEC105]
+    x-access: participant
+    x-rate-limit: DEC105 30/hour per member (successful links)
+    security:
+      - sessionCookie: []
+        csrfToken: []
+    parameters:
+      - $ref: '../components/parameters.yaml#/Id'
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/WhatsAppLinkOk'
+      '401':
+        $ref: '../components/responses.yaml#/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/TooManyRequests'

@@ -443,3 +443,57 @@ policyAcknowledgments:
         $ref: '../components/responses.yaml#/Conflict'
       '422':
         $ref: '../components/responses.yaml#/Unprocessable'
+
+whatsapp:
+  get:
+    operationId: api121GetWhatsApp
+    tags: [account]
+    summary: رقم واتساب العضو
+    description: >-
+      رقم العضو نفسه أو null. لا يظهر رقم أي عضو آخر في أي واجهة (DEC105 أ، ط).
+    x-spec-ids: [API121, DEC105]
+    x-access: member
+    security:
+      - sessionCookie: []
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/WhatsAppOk'
+      '401':
+        $ref: '../components/responses.yaml#/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/Forbidden'
+  put:
+    operationId: api122SetWhatsApp
+    tags: [account]
+    summary: إضافة رقم واتساب أو تغييره أو تشغيله أو حذفه
+    description: >-
+      الرقم يُفحص لدولته ويُحفظ بصيغة E.164 (DEC105 أ، د)، والأرقام العربية الهندية مقبولة.
+      number null يحذفه. expected_version صفر حين لا رقم، وغير ذلك 409. طلب لا يغيّر شيئاً يرجع
+      النسخة نفسها ولا يُحسب. 10 تعديلات في الساعة (DEC105 ط).
+    x-spec-ids: [API122, DEC105]
+    x-access: member
+    x-rate-limit: DEC105 10/hour per member (successful changes)
+    security:
+      - sessionCookie: []
+        csrfToken: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas.yaml#/WhatsAppInput'
+    responses:
+      '200':
+        $ref: '../components/responses.yaml#/WhatsAppOk'
+      '400':
+        $ref: '../components/responses.yaml#/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/Unprocessable'
+      '429':
+        $ref: '../components/responses.yaml#/TooManyRequests'

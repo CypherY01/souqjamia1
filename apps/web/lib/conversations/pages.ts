@@ -21,6 +21,7 @@ import {
   type ConversationPage,
 } from "./conversations.ts";
 import { messagesRequest, readConversationWithMessages, type MessagePage } from "./messages.ts";
+import type { WhatsAppState } from "../whatsapp/whatsapp.ts";
 
 export type InboxPageResult =
   | { kind: "ok"; page: ConversationPage; q: string | null; otherId: string | null }
@@ -40,6 +41,8 @@ export type ConversationPageResult =
       otherConversations: boolean;
       /** Task 6.1 (the owner's addition 1): the context has a deal in another conversation. */
       dealElsewhere: boolean;
+      /** DEC105 b and c: the WhatsApp button, its waiting line, the seller's line, or nothing. */
+      whatsapp: WhatsAppState;
     }
   | { kind: "notFound" }
   | { kind: "failed" };
@@ -101,7 +104,7 @@ export async function loadConversationPage(
     const params = new URLSearchParams();
     if (before !== null && /^[0-9]{1,15}$/.test(before)) params.set("before_seq", before);
     const request = messagesRequest(params, MESSAGES_PAGE_MAX);
-    const { conversation, page, referenceMinor, dealElsewhere } =
+    const { conversation, page, referenceMinor, dealElsewhere, whatsapp } =
       await readConversationWithMessages(ctx, id, request);
     let inbox: ConversationPage | null = null;
     let otherConversations = false;
@@ -127,6 +130,7 @@ export async function loadConversationPage(
       referenceMinor,
       otherConversations,
       dealElsewhere,
+      whatsapp,
     };
   } catch (error) {
     if (error instanceof ApiError && error.code === "NOT_FOUND") return { kind: "notFound" };

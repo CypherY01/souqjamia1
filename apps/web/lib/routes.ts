@@ -108,6 +108,8 @@ export const routes = {
     // API120 (task 5.4, DEC92).
     realtimeToken: "/api/realtime/token",
     preferences: "/api/me/preferences",
+    // DEC105: the member's WhatsApp number (API121, API122) and the buyer's link (API123).
+    whatsapp: "/api/me/whatsapp",
     // API037 to API040 (task 4.1).
     uploadsAuthorize: "/api/uploads/authorize",
     upload: (id: string) => `/api/uploads/${encodeURIComponent(id)}`,
@@ -141,6 +143,7 @@ export const routes = {
     // Task 5.2: API054 and API055, and API056.
     conversationMessages: (id: string) => `/api/conversations/${encodeURIComponent(id)}/messages`,
     conversationRead: (id: string) => `/api/conversations/${encodeURIComponent(id)}/read`,
+    conversationWhatsApp: (id: string) => `/api/conversations/${encodeURIComponent(id)}/whatsapp`,
     // Task 5.5: API057, API058 and API113.
     conversationOffers: (id: string) => `/api/conversations/${encodeURIComponent(id)}/offers`,
     offer: (id: string) => `/api/offers/${encodeURIComponent(id)}`,

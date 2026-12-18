@@ -1,10 +1,10 @@
-// Contract coverage check (task 1.3): every ID from API001 to API120 (API120 from task 5.4, DEC92) is either listed in
+// Contract coverage check (task 1.3): every ID from API001 to API120 (API120 from task 5.4, DEC92; API121 to API123 from DEC105) is either listed in
 // x-phase1-excluded, or appears in paths exactly once with a matching operationId and x-spec-ids.
 // Usage (see package.json): redocly bundle contracts/openapi.yaml --ext json | node scripts/check-contract-ids.ts
 import { text } from "node:stream/consumers";
 
 export const API_ID_MIN = 1;
-export const API_ID_MAX = 120;
+export const API_ID_MAX = 123;
 
 const HTTP_METHODS = ["get", "put", "post", "delete", "patch", "options", "head", "trace"] as const;
 

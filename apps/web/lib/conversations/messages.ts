@@ -25,6 +25,7 @@ import { ApiError } from "../http/errors.ts";
 import { StorageUnavailableError, type MediaSigner } from "../media/storage.ts";
 import { readDealsIn, type DealCard } from "../deals/deals.ts";
 import { readOffersIn, type Offer } from "../offers/offers.ts";
+import type { WhatsAppState } from "../whatsapp/whatsapp.ts";
 import {
   readDetailWithReference,
   type ConversationDetail,
@@ -282,6 +283,8 @@ export interface ConversationWithMessages {
   referenceMinor: number | null;
   /** Task 6.1: the context has a deal in another conversation (the owner's addition 1). */
   dealElsewhere: boolean;
+  /** DEC105 b and c: what the reader sees of the seller's WhatsApp. */
+  whatsapp: WhatsAppState;
 }
 
 /**
@@ -306,6 +309,7 @@ export async function readConversationWithMessages(
     conversation: result.conversation,
     referenceMinor: result.referenceMinor,
     dealElsewhere: result.dealElsewhere,
+    whatsapp: result.whatsapp,
     page: await signPage(result.page, ctx.signer),
   };
 }
