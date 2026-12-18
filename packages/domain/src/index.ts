@@ -253,3 +253,21 @@ export {
   parseAdminReason,
   type AdminReasonResult,
 } from "./roles.ts";
+export {
+  E164_PATTERN,
+  isWhatsAppCountry,
+  nationalNumberOf,
+  parseWhatsAppNumber,
+  WHATSAPP_COMMON_COUNTRIES,
+  WHATSAPP_DEFAULT_COUNTRY,
+  WHATSAPP_EDITS_PER_HOUR,
+  WHATSAPP_LINKS_PER_HOUR,
+  WHATSAPP_TITLE_MAX,
+  whatsAppCountries,
+  whatsAppTitle,
+  whatsAppUrl,
+  type WhatsAppCountry,
+  type WhatsAppCountryList,
+  type WhatsAppNumberError,
+  type WhatsAppNumberResult,
+} from "./whatsapp.ts";
