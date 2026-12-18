@@ -434,14 +434,28 @@ describe("SEC02 and DEC109 d: the owner role in the database", () => {
           return (error as Error).message;
         }
       };
-      return [
+      const outcomes = [
         await attempt("nobody@souqjamia1.test"),
         await attempt(suspended.email),
         await attempt(member.email.toUpperCase()),
         await attempt(member.email),
       ];
+      // Owner review of 7.1, item 1: the stored reason is the marker, never English text; the
+      // panel shows «التهيئة الأولى للمالك» from packages/i18n.
+      const reason = await scalar<string>(
+        client,
+        "select reason from public.role_grant where user_id = $1 and role = 'owner'",
+        [member.id],
+      );
+      return [...outcomes, reason];
     });
-    expect(results).toEqual(["NOT_FOUND", "ACCOUNT_RESTRICTED", "OK", "STATE_CONFLICT"]);
+    expect(results).toEqual([
+      "NOT_FOUND",
+      "ACCOUNT_RESTRICTED",
+      "OK",
+      "STATE_CONFLICT",
+      "owner_bootstrap",
+    ]);
   });
 
   it("SEC02 no server role may run the owner bootstrap", async () => {

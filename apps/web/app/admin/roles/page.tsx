@@ -10,7 +10,7 @@ import { RoleAdmin } from "../../../components/admin/RoleAdmin";
 import styles from "../../../components/admin/admin.module.css";
 import { LinkButton } from "../../../components/ui/Button";
 import { ErrorState } from "../../../components/ui/States";
-import { requireStaffPage } from "../../../lib/admin/pages";
+import { adminMetadata, requireStaffPage } from "../../../lib/admin/pages";
 import { roleGrantRows, type RoleGrant } from "../../../lib/admin/roles";
 import { appDb } from "../../../lib/db/app-client";
 import { serverEnv } from "../../../lib/env";
@@ -19,7 +19,10 @@ import { routes } from "../../../lib/routes";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: t("admin.grants.title") };
+// Owner review of 7.1, items 2 and 3: the owner's page; the generic 404 title for anyone else.
+export function generateMetadata(): Promise<Metadata> {
+  return adminMetadata("admin.grants.title", true);
+}
 
 export default async function AdminRolesPage() {
   const state = await requireStaffPage(routes.admin.roles, true);

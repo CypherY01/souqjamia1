@@ -70,6 +70,14 @@ async function ownerSignedIn(
   return owner;
 }
 
+/** The tab title of the generic 404 page (app/not-found.tsx), read from an unknown path. */
+async function notFoundTitle(page: Page): Promise<string> {
+  await page.goto("/no-such-page-for-the-admin-test");
+  const title = await page.title();
+  expect(title).toBe("هذه الصفحة غير متاحة · سوق الجامعة");
+  return title;
+}
+
 test("DEC109 h a member without a role gets the generic 404 at /admin, and no menu link", async ({
   page,
   playwright,
@@ -78,7 +86,12 @@ test("DEC109 h a member without a role gets the generic 404 at /admin, and no me
   only360();
   const member = await account(playwright, baseURL, "عضو بلا دور");
   await logIn(page, member.email);
+  const generic = await notFoundTitle(page);
+  // Owner review of 7.1, item 2: the tab title is the generic 404 page's, exactly.
+  await page.goto("/admin/roles");
+  await expect(page).toHaveTitle(generic);
   await page.goto("/admin");
+  await expect(page).toHaveTitle(generic);
   await expect(page.getByRole("heading", { name: "لوحة الإدارة" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("هذه الصفحة غير متاحة");
   await page.goto("/");
@@ -95,6 +108,8 @@ test("DEC109 a the owner signs in with email and password and opens the panel", 
   await openAccountMenu(page);
   await page.getByRole("link", { name: "لوحة الإدارة" }).click();
   await expect(page).toHaveURL(/\/admin$/);
+  // Owner review of 7.1, item 3: every admin tab title ends with the site name.
+  await expect(page).toHaveTitle("لوحة الإدارة · سوق الجامعة");
   await expect(page.getByRole("heading", { level: 1, name: "لوحة الإدارة" })).toBeVisible();
   await expect(page.getByText("دورك: المالك")).toBeVisible();
   await expect(page.getByText("تنتهي جلسة الإدارة في")).toBeVisible();
@@ -103,6 +118,10 @@ test("DEC109 a the owner signs in with email and password and opens the panel", 
   await rtlAndAxe(page);
   await nav.getByRole("link", { name: "الأدوار" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "الأدوار" })).toBeVisible();
+  await expect(page).toHaveTitle("الأدوار · سوق الجامعة");
+  // Owner review of 7.1, item 1: the bootstrap reason is Arabic text, not the stored marker.
+  await expect(page.getByText("التهيئة الأولى للمالك").first()).toBeVisible();
+  await expect(page.getByText("owner_bootstrap")).toHaveCount(0);
   await rtlAndAxe(page);
 });
 
@@ -160,6 +179,7 @@ test("DEC38 an ended admin session asks for the password, and the panel opens ag
     page.getByRole("heading", { level: 1, name: "أدخل كلمة المرور لفتح لوحة الإدارة" }),
   ).toBeVisible();
   await expect(page.getByText(/انتهت جلسة الإدارة/)).toBeVisible();
+  await expect(page).toHaveTitle("لوحة الإدارة · سوق الجامعة");
   await rtlAndAxe(page);
   await page.getByLabel("كلمة المرور الحالية", { exact: true }).fill(PASSWORD);
   await captchaSolved(page);
@@ -185,7 +205,9 @@ test("TC57 a moderator has the panel without «الأدوار», and /admin/role
   await expect(page.getByText("دورك: المشرف")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "أقسام لوحة الإدارة" });
   await expect(nav.getByRole("link", { name: "الأدوار" })).toHaveCount(0);
+  await expect(page).toHaveTitle("لوحة الإدارة · سوق الجامعة");
   await page.goto("/admin/roles");
   await expect(page.getByRole("heading", { level: 1, name: "الأدوار" })).toHaveCount(0);
+  await expect(page).toHaveTitle("هذه الصفحة غير متاحة · سوق الجامعة");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("هذه الصفحة غير متاحة");
 });

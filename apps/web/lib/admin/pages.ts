@@ -4,11 +4,13 @@
 // revealed; a staff member who must finish their account (email, terms) is told so. Then the
 // admin session of this auth session (app.admin_session_touch), once per request for the layout
 // and the page: live, or a gate that asks for the password (none or expired).
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { t, type MessageKey } from "@souq/i18n";
 import { memberDenial, staffDenial, type SessionAuth } from "../auth/guards.ts";
-import { requireMemberPage } from "../auth/page.ts";
+import { pageSession, requireMemberPage } from "../auth/page.ts";
 import { appDb } from "../db/app-client.ts";
 import { traceIdOf } from "../http/trace.ts";
 import { routes } from "../routes.ts";
@@ -40,4 +42,21 @@ export async function requireStaffPage(
     return { kind: "live", auth, startedAt: session.startedAt, expiresAt: session.expiresAt };
   }
   return { kind: "gate", auth, expired: session.state === "expired" };
+}
+
+/**
+ * Owner review of 7.1, items 2 and 3: the tab title of an admin page, `<title> · سوق الجامعة`
+ * like every other page. Anyone the page answers with the generic 404 (no role, or no owner role
+ * on an owner page; a guest too) gets exactly the generic 404 page's title, so the tab never
+ * reveals the panel. Set as `absolute`: the admin layout's own title would otherwise stand
+ * between the page and the root template.
+ */
+export async function adminMetadata(titleKey: MessageKey, ownerOnly = false): Promise<Metadata> {
+  const auth = await pageSession();
+  const hidden = auth === null || staffDenial(auth.state, ownerOnly) === "FORBIDDEN";
+  const title = hidden ? t("errors.notFound.title") : t(titleKey);
+  const absolute = `${title} · ${t("common.app.name")}`;
+  return hidden
+    ? { title: { absolute } }
+    : { title: { absolute }, robots: { index: false, follow: false } };
 }

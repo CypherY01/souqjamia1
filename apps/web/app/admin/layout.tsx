@@ -11,16 +11,16 @@ import { AdminNav } from "../../components/admin/AdminNav";
 import styles from "../../components/admin/admin.module.css";
 import { Alert } from "../../components/ui/Alert";
 import { LinkButton } from "../../components/ui/Button";
-import { requireStaffPage } from "../../lib/admin/pages";
+import { adminMetadata, requireStaffPage } from "../../lib/admin/pages";
 import { serverEnv } from "../../lib/env";
 import { routes } from "../../lib/routes";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: t("admin.title"),
-  robots: { index: false, follow: false },
-};
+// Owner review of 7.1, items 2 and 3: the generic 404 title for anyone without a role.
+export function generateMetadata(): Promise<Metadata> {
+  return adminMetadata("admin.title");
+}
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const state = await requireStaffPage();

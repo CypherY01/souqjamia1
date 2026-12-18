@@ -222,7 +222,13 @@ function GrantCard({ grant, children }: { grant: RoleGrant; children?: React.Rea
         <div className={styles.fact}>
           <dt>{t("admin.grants.reason")}</dt>
           <dd>
-            <SafeText text={grant.reason} newTabLabel={t("ui.newTab")} links={false} />
+            {/* Owner review of 7.1, item 1: the owner grant comes from the bootstrap only (no
+                granter, CHECK role_grant_granter); its stored reason is a marker, never shown. */}
+            {grant.role === "owner" && grant.granted_by === null ? (
+              t("admin.grants.bootstrapReason")
+            ) : (
+              <SafeText text={grant.reason} newTabLabel={t("ui.newTab")} links={false} />
+            )}
           </dd>
         </div>
         {grant.revoked_at !== null && (

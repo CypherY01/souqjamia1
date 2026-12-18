@@ -20,7 +20,7 @@ const owner: RoleGrant = {
   revoked_at: null,
   revoked_by: null,
   revoked_by_name: null,
-  reason: "DEC109 d: one-time owner bootstrap",
+  reason: "owner_bootstrap",
   revoke_reason: null,
 };
 const moderator: RoleGrant = {
