@@ -60,6 +60,9 @@ const textPairs: [string, string][] = [
   ["text-muted", "bubble-other"],
   ["warning-text", "warning-bg"],
   // DEC103 (item ق8, owner: set A): the condition chips.
+  // DEC105 f: the WhatsApp button: dark text on white, and on its hover (surface-muted).
+  ["text", "card"],
+  ["text", "surface-muted"],
   ...["new", "likenew", "good", "fair", "used"].map((c): [string, string] => [
     `cond-${c}-text`,
     `cond-${c}-bg`,
@@ -77,6 +80,10 @@ const boundaryPairs: [string, string][] = [
   ["primary", "surface-muted"], // focus ring in the chat area
   ["danger", "surface-muted"], // owner review 2 of m2: a chat thumbnail that failed
   ["control-border", "surface-muted"], // a chat thumbnail's frame
+  // DEC105 f: the WhatsApp button's frame, white, on the chat head (card or page) and the preview.
+  ["control-border", "card"],
+  ["control-border", "page"],
+  ["control-border", "surface-muted"],
 ];
 
 describe("design tokens (chapter 02, WCAG 2.2 AA)", () => {
@@ -86,6 +93,14 @@ describe("design tokens (chapter 02, WCAG 2.2 AA)", () => {
 
   it.each(boundaryPairs)("boundary --color-%s on --color-%s is at least 3:1", (fg, bg) => {
     expect(contrast(color(`color-${fg}`), color(`color-${bg}`))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("DEC105 f: the WhatsApp logo is the official green, on a white button, never a text color", () => {
+    expect(color("color-whatsapp-logo").toLowerCase()).toBe("#25d366");
+    // The logo sits beside the text «تواصل عبر واتساب» (decorative); the text pair is checked above.
+    expect(textPairs.some(([fg]) => fg === "whatsapp-logo")).toBe(false);
+    expect(contrast(color("color-text"), color("color-card"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color("color-control-border"), color("color-card"))).toBeGreaterThanOrEqual(3);
   });
 
   it("owner decision on task 1.5, item 4: control borders #6B7280, dividers #E5E7EB", () => {

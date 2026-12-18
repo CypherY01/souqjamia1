@@ -22,6 +22,7 @@ import { InboxPanel } from "../../../components/conversations/InboxPanel";
 import { MessageThread } from "../../../components/conversations/MessageThread";
 import { NewConversation } from "../../../components/conversations/NewConversation";
 import { SafetyLine } from "../../../components/conversations/SafetyLine";
+import { WhatsAppButton } from "../../../components/whatsapp/WhatsAppButton";
 import { SafeText } from "../../../components/text/SafeText";
 import { Avatar } from "../../../components/ui/Avatar";
 import { InfoStrip } from "../../../components/ui/InfoStrip";
@@ -111,8 +112,15 @@ export default async function ConversationPage({ params, searchParams }: Props) 
     );
   }
 
-  const { conversation, messages, inbox, referenceMinor, otherConversations, dealElsewhere } =
-    result;
+  const {
+    conversation,
+    messages,
+    inbox,
+    referenceMinor,
+    otherConversations,
+    dealElsewhere,
+    whatsapp,
+  } = result;
   // Task 6.1 (the owner's addition 1): a deal confirmed in another conversation sold or found the
   // context. A listing the seller marked sold without a deal keeps m1's chip and the deal button.
   const closedByOther =
@@ -167,6 +175,8 @@ export default async function ConversationPage({ params, searchParams }: Props) 
               />
             )}
           </h1>
+          {/* DEC105 f: the seller's WhatsApp, for the buyer, beside the seller's name. */}
+          {whatsapp === "available" && <WhatsAppButton conversationId={conversation.id} />}
           {/* Task 5.7 (DEC95 a, b): the block and its removal, from the conversation only. */}
           <BlockControl
             otherId={conversation.other_party.id}
@@ -179,6 +189,13 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             {t("ui.dot")}
             {t("conversations.conversation.partyUnavailable")}
           </InfoStrip>
+        )}
+        {/* DEC105 b and f: the buyer waits for the seller's reply; the seller knows the buyer can open
+            their WhatsApp. */}
+        {(whatsapp === "after_reply" || whatsapp === "shown") && (
+          <p className={styles.otherChats} data-whatsapp-line="">
+            {whatsapp === "after_reply" ? t("whatsapp.afterReply") : t("whatsapp.shown")}
+          </p>
         )}
         {/* DEC104 (task m2): the reader's other conversations with the same member. */}
         {otherConversations && (

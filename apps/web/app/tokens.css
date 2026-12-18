@@ -51,6 +51,9 @@
      --color-control-border (4.8:1); --color-divider is for decorative separators only. */
   --color-control-border: #6b7280;
   --color-divider: #e5e7eb;
+  /* DEC105: the official WhatsApp logo green, for the logo only (never text; the button is white
+     with --color-text and --color-control-border). */
+  --color-whatsapp-logo: #25d366;
 
   /* Focus: a 3px ring in the primary color, white on dark surfaces. */
   --color-focus: var(--color-primary);

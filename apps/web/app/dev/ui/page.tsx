@@ -43,6 +43,7 @@ import { DesignGallery } from "./DesignGallery";
 import { ProfileGallery } from "./ProfileGallery";
 import { ReviewsGallery } from "./ReviewsGallery";
 import { AdminGallery } from "./AdminGallery";
+import { WhatsAppGallery } from "./WhatsAppGallery";
 import { WantedGallery } from "./WantedGallery";
 import styles from "./page.module.css";
 
@@ -422,6 +423,10 @@ export default function DevUiPage() {
 
       <Section id="admin" title={t("dev.sections.admin")}>
         <AdminGallery />
+      </Section>
+
+      <Section id="whatsapp" title={t("dev.sections.whatsapp")}>
+        <WhatsAppGallery />
       </Section>
 
       <Section id="states" title={t("dev.sections.states")}>
