@@ -1,0 +1,51 @@
+// /admin (task 7.1, FR54, DEC29, DEC38, DEC109 c and h): the admin panel's frame. A guest or a
+// restricted account goes where every member page sends it; a member without a role gets the
+// generic 404 (the panel is not revealed); a staff member who must finish their account is told
+// so. Without a live admin session the panel asks for the password (AdminGate), which starts
+// one; with it, the sections that exist (AdminNav) and the page. Not indexed.
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { t } from "@souq/i18n";
+import { AdminGate } from "../../components/admin/AdminGate";
+import { AdminNav } from "../../components/admin/AdminNav";
+import styles from "../../components/admin/admin.module.css";
+import { Alert } from "../../components/ui/Alert";
+import { LinkButton } from "../../components/ui/Button";
+import { requireStaffPage } from "../../lib/admin/pages";
+import { serverEnv } from "../../lib/env";
+import { routes } from "../../lib/routes";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: t("admin.title"),
+  robots: { index: false, follow: false },
+};
+
+export default async function AdminLayout({ children }: { children: ReactNode }) {
+  const state = await requireStaffPage();
+  if (state.kind === "blocked") {
+    return (
+      <div className={styles.gate}>
+        <h1>{t("admin.title")}</h1>
+        <Alert variant="warning" title={t("ui.alert.warning")}>
+          {t("admin.blocked")}
+        </Alert>
+        <p>
+          <LinkButton href={routes.account.home}>{t("layout.header.member.account")}</LinkButton>
+        </p>
+      </div>
+    );
+  }
+  if (state.kind === "gate") {
+    return (
+      <AdminGate siteKey={serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY} expired={state.expired} />
+    );
+  }
+  return (
+    <div className={styles.shell}>
+      <AdminNav owner={state.auth.state.roles.includes("owner")} />
+      <div className={styles.content}>{children}</div>
+    </div>
+  );
+}

@@ -18,6 +18,8 @@ export const ERROR_STATUS = {
   MFA_REQUIRED: 403,
   REAUTH_REQUIRED: 403,
   RECOVERY_SESSION_ONLY: 403,
+  // Task 7.1 (DEC38, DEC109 c): the admin session ended (8 hours or 30 minutes idle).
+  ADMIN_SESSION_EXPIRED: 403,
   NOT_FOUND: 404,
   STATE_CONFLICT: 409,
   IDEMPOTENCY_CONFLICT: 409,

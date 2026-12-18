@@ -5,7 +5,7 @@ import type { enums } from "@souq/domain";
 import type { AppDb, Tx } from "../db/app-client.ts";
 import { ApiError } from "../http/errors.ts";
 import { publicImageSet, type ImageSet } from "../media/public.ts";
-import { memberDenial, parseRoles, type SessionState } from "../auth/guards.ts";
+import { memberDenial, parseRoles, staffDenial, type SessionState } from "../auth/guards.ts";
 import type { Identity } from "../auth/identity.ts";
 
 export interface CatalogRef {
@@ -94,7 +94,7 @@ const ME_QUERY = `select user_id, email, email_confirmed, pending_email, display
   email_deals, email_reviews, email_reports, preferences_version, version
   from app.me()`;
 
-function toAccount(row: MeRow, identity: Identity, supabaseUrl: string): Account {
+function toAccount(row: MeRow, supabaseUrl: string): Account {
   const state: SessionState = {
     userId: row.user_id,
     displayName: row.display_name,
@@ -143,8 +143,8 @@ function toAccount(row: MeRow, identity: Identity, supabaseUrl: string): Account
     capabilities: {
       // DEC58: the member guard's answer. A limited session never reaches app.me().
       market_write: memberDenial(state) === null,
-      // Item 6: a role and an MFA session. Task 7.1 adds the staff guard and its limits (DEC38).
-      admin: state.roles.length > 0 && identity.aal === "aal2",
+      // Task 7.1: the staff guard's answer (staffDenial). DEC109: no aal2 until admin MFA.
+      admin: staffDenial(state, false) === null,
     },
     version: row.version,
   };
@@ -162,7 +162,7 @@ export async function readAccount(
 ): Promise<Account> {
   const row = (await tx.query<MeRow>(ME_QUERY)).rows[0];
   if (row === undefined) throw new ApiError("UNAUTHENTICATED");
-  return toAccount(row, identity, supabaseUrl);
+  return toAccount(row, supabaseUrl);
 }
 
 /** API015 and the account pages: the account of the identity's live session. */

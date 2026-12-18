@@ -9,7 +9,7 @@ import { MAIN_CONTENT_ID, SkipLink } from "../components/layout/SkipLink";
 import { SiteFooter } from "../components/layout/SiteFooter";
 import { SiteHeader, type HeaderMember } from "../components/layout/SiteHeader";
 import { RealtimeProvider } from "../components/realtime/RealtimeProvider";
-import { memberDenial } from "../lib/auth/guards";
+import { memberDenial, staffDenial } from "../lib/auth/guards";
 import { pageSession } from "../lib/auth/page";
 import { appDb } from "../lib/db/app-client";
 import { serverEnv, turnstileStubOn } from "../lib/env";
@@ -53,6 +53,8 @@ async function headerMember(): Promise<HeaderMember | null> {
       name: auth.state.displayName,
       unreadNotifications: active ? await unreadOf(auth) : 0,
       active,
+      // Task 7.1 (DEC109 h): «لوحة الإدارة» for a member with a role.
+      staff: staffDenial(auth.state, false) === null,
     };
   } catch (error) {
     log.warn("layout.session_unavailable", { name: (error as Error).name });

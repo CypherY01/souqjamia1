@@ -26,6 +26,9 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "deal.expired": "notifications.events.deal.expired",
   // Task 6.2 (DEC108 f): fixed text, no name or stars; the destination is the deal.
   "review.received": "notifications.events.review.received",
+  // Task 7.1 (DEC109 g): fixed text, no reason. A grant opens the admin panel.
+  "role.granted": "notifications.events.role.granted",
+  "role.revoked": "notifications.events.role.revoked",
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,6 +72,10 @@ export function notificationView(
   const known = NOTIFICATION_EVENTS[eventType].context === contextType;
   return {
     text: t(known ? TEXT[eventType] : "notifications.events.unknown"),
-    destination: known ? destinationOf(contextType, contextId) : null,
+    destination: !known
+      ? null
+      : eventType === "role.granted"
+        ? routes.admin.home
+        : destinationOf(contextType, contextId),
   };
 }

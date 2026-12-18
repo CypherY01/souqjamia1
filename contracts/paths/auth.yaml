@@ -314,8 +314,8 @@ reauth:
       دخول جديد بكلمة المرور من الخادم مع Turnstile (DEC36)، ببريد الحساب من القاعدة. الجلسة الجديدة
       تحل محل جلسة المتصفح والقديمة تُلغى، فيتغير معرّف الجلسة ويتجدد رمز CSRF (SEC01). النافذة خمس
       دقائق من توقيت password في amr (DEC38)، والدخول العادي خلالها يكفي. الكلمة الخاطئة 422 بالحقل
-      current_password والرمز wrong، وتُعدّ في عدادات RL01 نفسها مع الدخول. أصحاب الأدوار الإدارية
-      يرسلون رمز MFA أيضاً من المهمة 7.1، وحتى ذلك يُرفض mfa_code بالرمز not_enrolled.
+      current_password والرمز wrong، وتُعدّ في عدادات RL01 نفسها مع الدخول. أصحاب الأدوار الإدارية لا يرسلون
+      رمز MFA حتى يُبنى قبل الإطلاق العام (DEC109)، وحتى ذلك يُرفض mfa_code بالرمز not_enrolled.
     x-spec-ids: [API009, FR59, FR77, DEC38, TC27, TC28]
     x-access: member
     x-rate-limit: [RL01, supabase_auth, turnstile]
@@ -343,65 +343,6 @@ reauth:
         $ref: '../components/responses.yaml#/TooManyRequests'
       '503':
         $ref: '../components/responses.yaml#/ServiceUnavailable'
-
-mfaEnroll:
-  post:
-    operationId: api010EnrollMfa
-    tags: [auth]
-    summary: تسجيل عامل TOTP لصاحب دور إداري
-    description: >-
-      يستخدم MFA المدمج في Supabase (القسم 5) عبر خادمنا. العامل لا يُفعَّل قبل التحقق بـ API011.
-      MFA إلزامي للمالك والمشرف (DEC29).
-    x-spec-ids: [API010, FR77, DEC29, DEC35]
-    x-access: role_holder_reauth
-    security:
-      - sessionCookie: []
-        csrfToken: []
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            $ref: '../components/schemas.yaml#/MfaEnrollInput'
-    responses:
-      '201':
-        $ref: '../components/responses.yaml#/MfaEnrollOk'
-      '401':
-        $ref: '../components/responses.yaml#/Unauthorized'
-      '403':
-        $ref: '../components/responses.yaml#/Forbidden'
-      '409':
-        $ref: '../components/responses.yaml#/Conflict'
-
-mfaVerify:
-  post:
-    operationId: api011VerifyMfa
-    tags: [auth]
-    summary: التحقق برمز TOTP ورفع الجلسة إلى aal2
-    description: يعيد فحص حالة الحساب قبل أي وصول إداري (FR77).
-    x-spec-ids: [API011, FR77, DEC29, DEC38, TC28]
-    x-access: role_holder
-    x-rate-limit: [RL14, supabase_auth]
-    security:
-      - sessionCookie: []
-        csrfToken: []
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            $ref: '../components/schemas.yaml#/MfaVerifyInput'
-    responses:
-      '200':
-        $ref: '../components/responses.yaml#/MfaVerifyOk'
-      '401':
-        $ref: '../components/responses.yaml#/Unauthorized'
-      '403':
-        $ref: '../components/responses.yaml#/Forbidden'
-      '422':
-        $ref: '../components/responses.yaml#/Unprocessable'
-      '429':
-        $ref: '../components/responses.yaml#/TooManyRequests'
 
 csrf:
   get:

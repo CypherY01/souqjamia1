@@ -24,6 +24,8 @@ export interface HeaderMember {
   unreadNotifications: number;
   /** Task 5.4: member access (no denial), so Realtime connects. */
   active?: boolean;
+  /** Task 7.1 (DEC109 h): an owner or moderator sees «لوحة الإدارة» in the menu. */
+  staff?: boolean;
 }
 
 interface SiteHeaderProps {
@@ -205,6 +207,11 @@ function MemberActions({ member, preview }: { member: HeaderMember; preview: boo
           <li>
             <Link href={routes.messages}>{t("layout.header.member.messages")}</Link>
           </li>
+          {member.staff === true && (
+            <li>
+              <Link href={routes.admin.home}>{t("layout.header.member.admin")}</Link>
+            </li>
+          )}
         </ul>
         {/* API003: a POST with the CSRF token, never a GET link or a plain form (SEC05, task 3.3). */}
         <SignOutButton preview={preview ? "idle" : undefined} />

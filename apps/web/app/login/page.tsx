@@ -3,7 +3,7 @@
 // link, DEC73) sees the form. `next` from the address is kept only when it is a local path
 // (safeLocalPath, TC02): otherwise it is dropped, and the member lands on the home page.
 // `confirmed=1` comes from the confirmation link page (task 3.2), `reset=1` from the new-password
-// page (task 3.4). The MFA step joins in 7.1.
+// page (task 3.4). The MFA step joins with admin MFA (DEC109).
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { safeLocalPath } from "@souq/domain";

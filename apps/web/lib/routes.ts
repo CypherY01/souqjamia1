@@ -74,6 +74,12 @@ export const routes = {
     // Task 5.7: the private block list (API064, API063).
     blocks: "/account/blocks",
   },
+  // Task 7.1 (FR54, DEC109 h): the admin panel; staff only, the generic 404 for anyone else.
+  admin: {
+    home: "/admin",
+    // API100 to API102: the owner role only.
+    roles: "/admin/roles",
+  },
   api: {
     // API002 and API003 (task 3.3). POST only: no state change on GET (SEC05).
     login: "/api/auth/login",
@@ -145,5 +151,9 @@ export const routes = {
     myDeals: "/api/me/deals",
     // Task 6.2: API071.
     dealReviews: (id: string) => `/api/deals/${encodeURIComponent(id)}/reviews`,
+    // Task 7.1: API100, and API101 and API102.
+    adminRoles: "/api/admin/roles",
+    adminRole: (userId: string, role: string) =>
+      `/api/admin/roles/${encodeURIComponent(userId)}/${encodeURIComponent(role)}`,
   },
 } as const;

@@ -56,6 +56,8 @@ describe("item 11: the mapping", () => {
       deal_one_per_wanted: "STATE_CONFLICT",
       // Task 6.2 (BR18, TC51): one review per party per deal.
       review_once: "STATE_CONFLICT",
+      // Task 7.1 (FR77, DEC109 e): one active grant per member and role.
+      role_grant_one_active: "STATE_CONFLICT",
     });
     expect(
       apiErrorFromDb(dbError("23505", "duplicate", { constraint: "deal_one_per_listing" }), TRACE)

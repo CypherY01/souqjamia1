@@ -44,7 +44,7 @@ import { loginLimits } from "./limits.ts";
 import { cannotBeRight } from "./login.ts";
 import { signOutQuietly, type AuthFlowContext } from "./signup.ts";
 
-/** ReauthInput of the contract. mfa_code joins with task 7.1. */
+/** ReauthInput of the contract. mfa_code joins with admin MFA, before the public launch (DEC109). */
 export const ReauthBody = z.strictObject({
   current_password: z.string(),
   captcha_token: z.string(),
@@ -171,7 +171,7 @@ export async function reauthenticate(
 ): Promise<Response> {
   const auth = await requireMember(ctx, { db: ctx.db, ...options });
   const input = await readJson(request, ReauthBody);
-  // Task 7.1 adds MFA for role holders; until then no account has a verified factor.
+  // DEC109: admin MFA comes before the public launch; until then no account has a verified factor.
   if (input.mfa_code !== undefined) {
     throw new ApiError("VALIDATION_FAILED", {
       fieldErrors: [{ field: "mfa_code", code: "not_enrolled" }],

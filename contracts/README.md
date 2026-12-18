@@ -66,9 +66,8 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
 | `resource_owner` | `member` يملك المورد |
 | `participant` | `member` طرف في المحادثة أو العرض أو الصفقة |
 | `participant_or_staff` | `participant`، أو `staff` لصور البطاقة الجامعية (DEC55) وصور أدلة البلاغ (DEC43) فقط |
-| `role_holder`، `role_holder_reauth` | صاحب دور إداري قبل رفع الجلسة إلى aal2 |
-| `staff`، `staff_reauth` | المالك أو المشرف بجلسة aal2، ومع إعادة تحقق في الثانية |
-| `platform_owner`، `platform_owner_reauth` | دور المالك فقط بجلسة aal2 (DEC29) |
+| `staff`، `staff_reauth` | المالك أو المشرف بجلسة إدارة حية (DEC38، DEC109 ج)، ومع إعادة تحقق في الثانية. لا aal2 حتى يُبنى MFA للإدارة قبل الإطلاق العام (DEC109) |
+| `platform_owner`، `platform_owner_reauth` | دور المالك فقط، بجلسة إدارة حية (DEC29، DEC109) |
 | `internal` | فحص الجاهزية الداخلي |
 
 ## رموز الأخطاء
@@ -87,6 +86,7 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
 | `ACCOUNT_RESTRICTED`، `DELETION_PENDING` | 403 | حساب موقوف أو محظور أو بانتظار الحذف (FR78) |
 | `MFA_REQUIRED`، `REAUTH_REQUIRED` | 403 | ينقص aal2 أو إعادة التحقق (DEC38) |
 | `RECOVERY_SESSION_ONLY` | 403 | جلسة استعادة تحاول غير تغيير كلمة المرور |
+| `ADMIN_SESSION_EXPIRED` | 403 | انتهت جلسة الإدارة (8 ساعات، أو 30 دقيقة بلا طلب إداري)، أو لم تبدأ بعد إدخال كلمة المرور (DEC38، DEC109 ج) |
 | `NOT_FOUND` | 404 | المورد غير متاح، بلا كشف لوجوده |
 | `STATE_CONFLICT` | 409 | الحالة أو النسخة تغيّرت |
 | `IDEMPOTENCY_CONFLICT` | 409 | نفس مفتاح منع التكرار بحمولة مختلفة |

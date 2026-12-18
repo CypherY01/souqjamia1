@@ -145,28 +145,6 @@ ReauthOk:
           data:
             $ref: 'schemas.yaml#/ReauthResult'
 
-MfaEnrollOk:
-  description: عامل TOTP جديد بانتظار التحقق.
-  content:
-    application/json:
-      schema:
-        type: object
-        required: [data]
-        properties:
-          data:
-            $ref: 'schemas.yaml#/MfaEnrollResult'
-
-MfaVerifyOk:
-  description: الجلسة صارت بمستوى aal2.
-  content:
-    application/json:
-      schema:
-        type: object
-        required: [data]
-        properties:
-          data:
-            $ref: 'schemas.yaml#/MfaVerifyResult'
-
 MeOk:
   description: بيانات الحساب الخاصة.
   content:

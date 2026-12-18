@@ -11,7 +11,13 @@
 //            another. Otherwise REAUTH_REQUIRED.
 //   account_reauth member_reauth without the current-terms condition, for the deletion request
 //            only (API026, DEC81, task 3.7).
-// Later levels join with their tasks: role_holder, staff and platform_owner (7.1). Writes pass the guard here and again app.assert_active_member() inside
+//   staff, staff_reauth, platform_owner, platform_owner_reauth (task 7.1, DEC29, DEC109): member
+//            with an active owner or moderator grant (platform_owner: owner only), FORBIDDEN
+//            otherwise; _reauth adds the 5-minute window. DEC109: no aal2 until admin MFA (the
+//            mark below and in app.staff_role_check). The admin session (DEC38, 8 hours and 30
+//            minutes idle) is the database's: lib/admin/session.ts.
+// role_holder (the MFA enrolment levels) comes with admin MFA, before the public launch (DEC109 b).
+// Writes pass the guard here and again app.assert_active_member() inside
 // the entry point: the database is the authority, the guard rejects early.
 import type { enums } from "@souq/domain";
 import { appDb, type AppDb } from "../db/app-client.ts";
@@ -293,5 +299,41 @@ export async function requireAccountReauth(
   if (denial !== null) throw new ApiError(denial);
   const window = reauthDenial(auth.identity, options.nowSeconds ?? Date.now() / 1000);
   if (window !== null) throw new ApiError(window);
+  return auth;
+}
+
+/** Task 7.1: which staff level a route needs (DEC29). */
+export interface StaffLevel {
+  /** platform_owner: the owner role only. */
+  ownerOnly: boolean;
+  /** The _reauth levels: a password entry within 5 minutes (DEC38). */
+  reauth: boolean;
+}
+
+/**
+ * Task 7.1 (DEC29, DEC109): why a session may not use a staff level: memberDenial first, then
+ * FORBIDDEN without the role. DEC109: admin MFA (aal2) is deferred to before the public launch;
+ * its check goes here, with app.staff_role_check in the database.
+ */
+export function staffDenial(state: SessionState, ownerOnly: boolean): ErrorCode | null {
+  const member = memberDenial(state);
+  if (member !== null) return member;
+  const allowed = ownerOnly ? state.roles.includes("owner") : state.roles.length > 0;
+  return allowed ? null : "FORBIDDEN";
+}
+
+/** x-access: staff, staff_reauth, platform_owner and platform_owner_reauth (task 7.1). */
+export async function requireStaff(
+  ctx: GuardContext,
+  level: StaffLevel,
+  options: GuardOptions = {},
+): Promise<SessionAuth> {
+  const auth = await requireSession(ctx, options);
+  const denial = staffDenial(auth.state, level.ownerOnly);
+  if (denial !== null) throw new ApiError(denial);
+  if (level.reauth) {
+    const window = reauthDenial(auth.identity, options.nowSeconds ?? Date.now() / 1000);
+    if (window !== null) throw new ApiError(window);
+  }
   return auth;
 }

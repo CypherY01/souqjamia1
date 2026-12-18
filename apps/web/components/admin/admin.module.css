@@ -1,0 +1,169 @@
+/* Task 7.1 (DEC103, DEC109 h): the admin panel. Tokens only (apps/web/app/tokens.css), logical
+   properties only (RTL). Mobile first: the menu above the content, beside it from 768px. */
+
+.shell {
+  display: grid;
+  gap: var(--space-5);
+  max-inline-size: 72rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 48rem) {
+  .shell {
+    grid-template-columns: 12rem 1fr;
+    align-items: start;
+  }
+}
+
+.nav {
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+  padding: var(--space-2);
+}
+
+.navTitle {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.navList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .navList {
+    flex-direction: column;
+  }
+}
+
+.navLink {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.navLink:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.navLink[aria-current="page"] {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.content {
+  min-inline-size: 0;
+}
+
+.content h1 {
+  margin-block: 0 var(--space-4);
+}
+
+.gate {
+  max-inline-size: var(--content-form);
+  margin-inline: auto;
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.lines p {
+  margin: 0;
+}
+
+.section {
+  margin-block-start: var(--space-6);
+}
+
+.section h2 {
+  margin-block: 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+
+.intro {
+  margin-block: 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: var(--content-form);
+  padding: var(--space-4);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+.form h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grant {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+.grantHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.grantName {
+  margin: 0;
+  font-weight: 600;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.fact dt {
+  color: var(--color-text-muted);
+}
+
+.fact dd {
+  margin: 0;
+}
+
+.feedback:focus {
+  outline: none;
+}

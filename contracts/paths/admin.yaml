@@ -1,6 +1,7 @@
-# لوحة الإدارة. دوران فقط هما المالك والمشرف، وMFA إلزامي لهما (DEC29).
+# لوحة الإدارة. دوران فقط هما المالك والمشرف (DEC29). MFA مؤجل إلى ما قبل الإطلاق العام (DEC109).
 # كل تعديل إداري يحمل سبباً مسجّلاً ويُكتب معه سجل تدقيق في نفس المعاملة (BR11، BR36).
-# x-access: staff = مالك أو مشرف بجلسة aal2. platform_owner = دور المالك فقط. _reauth = مع إعادة تحقق خلال 5 دقائق.
+# x-access: staff = مالك أو مشرف. platform_owner = دور المالك فقط. _reauth = مع إعادة تحقق خلال 5 دقائق.
+# كل مستوى إداري يتطلب جلسة إدارة حية (8 ساعات، و30 دقيقة بلا طلب إداري)، وإلا 403 ADMIN_SESSION_EXPIRED (DEC38، DEC109 ج).
 
 adminReports:
   get:
@@ -457,7 +458,8 @@ roles:
     operationId: api100ListRoleGrants
     tags: [admin]
     summary: منح الأدوار الحالية وسجلها
-    x-spec-ids: [API100, FR77, DEC29]
+    description: النشطة أولاً ثم المسحوبة، الأحدث أولاً، بأسماء الأعضاء وبلا بريد (SEC02). حتى 500 صف.
+    x-spec-ids: [API100, FR77, DEC29, DEC109]
     x-access: platform_owner
     parameters:
       - name: user_id
@@ -478,8 +480,12 @@ roleGrant:
     operationId: api101GrantRole
     tags: [admin]
     summary: منح دور
-    description: المالك وحده يمنح الأدوار، ولا يمنح المشرف أدواراً (DEC29، SEC02، TC57).
-    x-spec-ids: [API101, FR77, DEC29, SEC02, TC57]
+    description: >-
+      المالك وحده يمنح الأدوار، ولا يمنح المشرف أدواراً (DEC29، SEC02، TC57). الدور الوحيد الممنوح
+      المشرف، ودور المالك من التهيئة لمرة واحدة فقط (FORBIDDEN، DEC109 هـ). العضو غير النشط 422 على
+      user_id، والنفس SELF_ACTION، والدور النشط من قبل 409 STATE_CONFLICT. إشعار role.granted داخل
+      الموقع (DEC109 ز).
+    x-spec-ids: [API101, FR77, DEC29, DEC109, SEC02, TC57]
     x-access: platform_owner_reauth
     x-rate-limit: [RL12]
     security:
@@ -511,8 +517,10 @@ roleGrant:
     operationId: api102RevokeRole
     tags: [admin]
     summary: سحب دور
-    description: يحمي آخر مالك نشط، ويُبطل الجلسات الإدارية القديمة (SEC02، TC67).
-    x-spec-ids: [API102, FR77, SEC02, TC67]
+    description: >-
+      دور المالك لا يُسحب (FORBIDDEN)، فآخر مالك محمي بالبناء (SEC02، DEC109 هـ). لا دور نشط 409
+      STATE_CONFLICT. تنتهي جلسات الإدارة للعضو فوراً ويبقى عضواً (TC67، DEC109 و)، وإشعار role.revoked.
+    x-spec-ids: [API102, FR77, DEC109, SEC02, TC67]
     x-access: platform_owner_reauth
     x-rate-limit: [RL12]
     security:

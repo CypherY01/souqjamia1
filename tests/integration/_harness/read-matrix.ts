@@ -305,4 +305,10 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.contact_blocked(): a third party reads false for another pair's block",
     guest: "DEC77 app.contact_blocked(): a guest reads false",
   },
+  "app.role_grants(uuid)": {
+    reads:
+      "API100: role grants and their history with names, no email, for the owner role in a live admin session (task 7.1)",
+    thirdParty: "DEC77 app.role_grants(): a third party without the owner role is FORBIDDEN",
+    guest: "DEC77 app.role_grants(): a guest is UNAUTHENTICATED",
+  },
 };

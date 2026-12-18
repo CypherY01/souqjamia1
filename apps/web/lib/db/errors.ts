@@ -56,6 +56,8 @@ export const UNIQUE_CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
   // BR18, TC51 (task 6.2): one review per party per deal. app.create_review() checks it under
   // the deal lock first; the unique constraint is the last guard.
   review_once: "STATE_CONFLICT",
+  // FR77, DEC109 e (task 7.1): one active grant per member and role (API101 on an active grant).
+  role_grant_one_active: "STATE_CONFLICT",
 };
 
 export function sqlstateOf(error: unknown): string | undefined {

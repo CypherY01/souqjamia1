@@ -13,7 +13,7 @@
 //   5. The new session is verified like any other (task 3.1) and its account state read: an
 //      account awaiting deletion or restricted goes to /restricted only (FR78, DEC41).
 //   6. 200 with the session cookies and a new guest binding for the CSRF token (owner condition
-//      on task 1.6). mfa_required joins with task 7.1.
+//      on task 1.6). mfa_required joins with admin MFA (DEC109).
 import {
   parseEmail,
   passwordBytes,

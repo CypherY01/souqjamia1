@@ -287,6 +287,7 @@ ErrorCode:
     - MFA_REQUIRED
     - REAUTH_REQUIRED
     - RECOVERY_SESSION_ONLY
+    - ADMIN_SESSION_EXPIRED
     - NOT_FOUND
     - STATE_CONFLICT
     - IDEMPOTENCY_CONFLICT
@@ -530,44 +531,6 @@ ReauthResult:
   properties:
     reauthenticated_until:
       $ref: '#/Timestamp'
-
-MfaEnrollInput:
-  type: object
-  additionalProperties: false
-  required: [factor_type]
-  properties:
-    factor_type:
-      const: totp
-
-MfaEnrollResult:
-  type: object
-  required: [factor_id, qr_code_svg, secret]
-  description: يُعرض لصاحب الحساب فقط ولا يُسجَّل.
-  properties:
-    factor_id:
-      type: string
-    qr_code_svg:
-      type: string
-    secret:
-      type: string
-
-MfaVerifyInput:
-  type: object
-  additionalProperties: false
-  required: [factor_id, code]
-  properties:
-    factor_id:
-      type: string
-    code:
-      type: string
-      pattern: '^\d{6}$'
-
-MfaVerifyResult:
-  type: object
-  required: [aal]
-  properties:
-    aal:
-      const: aal2
 
 CsrfToken:
   type: object
@@ -2364,24 +2327,51 @@ CatalogEntryPatch:
 
 RoleGrant:
   type: object
-  required: [id, user_id, role, granted_by, granted_at, revoked_at, reason]
+  description: granted_by null لتهيئة المالك لمرة واحدة فقط (DEC109 د). بلا بريد (SEC02).
+  required:
+    - id
+    - user_id
+    - display_name
+    - role
+    - granted_by
+    - granted_by_name
+    - granted_at
+    - revoked_at
+    - revoked_by
+    - revoked_by_name
+    - reason
+    - revoke_reason
   properties:
     id:
       $ref: '#/Uuid'
     user_id:
       $ref: '#/Uuid'
+    display_name:
+      type: string
     role:
       $ref: '#/Role'
     granted_by:
-      $ref: '#/Uuid'
+      anyOf:
+        - $ref: '#/Uuid'
+        - type: 'null'
+    granted_by_name:
+      type: [string, 'null']
     granted_at:
       $ref: '#/Timestamp'
     revoked_at:
       anyOf:
         - $ref: '#/Timestamp'
         - type: 'null'
+    revoked_by:
+      anyOf:
+        - $ref: '#/Uuid'
+        - type: 'null'
+    revoked_by_name:
+      type: [string, 'null']
     reason:
       type: string
+    revoke_reason:
+      type: [string, 'null']
 
 RoleChangeInput:
   type: object

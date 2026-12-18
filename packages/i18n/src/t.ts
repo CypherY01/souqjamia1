@@ -34,6 +34,8 @@ import profile from "./ar/profile.json" with { type: "json" };
 // Task 4.2: the publication wizard (/sell).
 // Task 6.2: reviews (the deal page, the review form, the profile's reviews, DEC108).
 import reviews from "./ar/reviews.json" with { type: "json" };
+// Task 7.1: the admin panel and the roles (DEC29, DEC109).
+import admin from "./ar/admin.json" with { type: "json" };
 import sell from "./ar/sell.json" with { type: "json" };
 import ui from "./ar/ui.json" with { type: "json" };
 // Task 4.6: wanted requests (/wanted, /wanted/new, /account/wanted, the home section).
@@ -60,6 +62,7 @@ export const messages = {
   offers,
   profile,
   reviews,
+  admin,
   sell,
   ui,
   wanted,

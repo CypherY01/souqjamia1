@@ -51,6 +51,9 @@ export const NOTIFICATION_EVENTS = {
   // Task 6.2 (DEC108 f): a review arrived; fixed text, no name or stars; the deal as destination,
   // the reviews email group (off by default, DEC49).
   "review.received": { context: "deal", email: "reviews" },
+  // Task 7.1 (DEC109 g): a role granted or revoked; in-app only, fixed text, no reason.
+  "role.granted": { context: "account", email: "none" },
+  "role.revoked": { context: "account", email: "none" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

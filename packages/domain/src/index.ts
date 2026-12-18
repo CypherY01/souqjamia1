@@ -242,3 +242,14 @@ export {
   type DeclaredImage,
   type ImageMime,
 } from "./media.ts";
+export {
+  ADMIN_REASON_MAX,
+  ADMIN_SESSION_IDLE_MINUTES,
+  ADMIN_SESSION_MAX_HOURS,
+  canManageRoles,
+  GRANTABLE_ROLES,
+  isStaff,
+  memberIdFrom,
+  parseAdminReason,
+  type AdminReasonResult,
+} from "./roles.ts";
