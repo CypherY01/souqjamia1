@@ -15,6 +15,7 @@ import {
   HandCoins,
   Handshake,
   Heart,
+  MessageCircle,
   Search,
   ShieldCheck,
   Store,
@@ -62,6 +63,7 @@ const SECTIONS: readonly {
   { href: routes.account.favorites, label: "account.home.sections.favorites", Icon: Heart },
   { href: routes.account.offers, label: "account.home.sections.offers", Icon: HandCoins },
   { href: routes.account.deals, label: "account.home.sections.deals", Icon: Handshake },
+  { href: routes.account.whatsapp, label: "account.home.sections.whatsapp", Icon: MessageCircle },
   { href: routes.account.blocks, label: "account.home.sections.blocks", Icon: Ban },
   { href: routes.account.security, label: "account.home.sections.security", Icon: ShieldCheck },
   {

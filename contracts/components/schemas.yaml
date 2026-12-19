@@ -2444,6 +2444,7 @@ WhatsAppSettings:
     national_number:
       type: string
       pattern: '^[0-9]+$'
+      description: The number as its owner types it in the country, with its trunk prefix (0500000000 in Saudi Arabia), digits only.
     enabled:
       type: boolean
     version:

@@ -73,6 +73,8 @@ export const routes = {
     emailPreferences: "/account#email",
     // Task 5.7: the private block list (API064, API063).
     blocks: "/account/blocks",
+    // Task wa (DEC105, owner review item 4): the WhatsApp number and the buyer's button.
+    whatsapp: "/account/whatsapp",
   },
   // Task 7.1 (FR54, DEC109 h): the admin panel; staff only, the generic 404 for anyone else.
   admin: {

@@ -144,7 +144,13 @@ export function whatsAppUrl(e164: string, message: string): string {
   return `https://wa.me/${e164.slice(1)}?text=${encodeURIComponent(message)}`;
 }
 
-/** The national part of a stored E.164 number, digits only, for the edit form. */
+/**
+ * A stored E.164 number as its owner types it in their country (owner review of task wa, item 5):
+ * the national format with its trunk prefix, digits only (+966500000000 is 0500000000,
+ * +201012345678 is 01012345678), which parseWhatsAppNumber reads back to the same number.
+ */
 export function nationalNumberOf(e164: string): string {
-  return parsePhoneNumberFromString(e164)?.nationalNumber ?? e164.replace(/^\+/, "");
+  const parsed = parsePhoneNumberFromString(e164);
+  if (parsed === undefined) return e164.replace(/^\+/, "");
+  return parsed.formatNational().replace(/\D/g, "");
 }

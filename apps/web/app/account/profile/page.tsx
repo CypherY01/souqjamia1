@@ -6,7 +6,6 @@
 // not acknowledged new policy versions, sees why the form cannot save (API016 refuses both).
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { WHATSAPP_DEFAULT_COUNTRY, whatsAppCountries } from "@souq/domain";
 import { t } from "@souq/i18n";
 import { loadAccount } from "../../../lib/account/me";
 import { memberDenial } from "../../../lib/auth/guards";
@@ -16,11 +15,9 @@ import { appDb } from "../../../lib/db/app-client";
 import { serverEnv } from "../../../lib/env";
 import { traceIdOf } from "../../../lib/http/trace";
 import { routes } from "../../../lib/routes";
-import { whatsAppSettingsIn } from "../../../lib/whatsapp/whatsapp";
 import { AvatarForm } from "./AvatarForm";
 import { ProfileFeedbackProvider } from "./ProfileFeedback";
 import { ProfileForm, type Blocked } from "./ProfileForm";
-import { WhatsAppForm } from "./WhatsAppForm";
 import styles from "./profile.module.css";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +28,10 @@ export default async function ProfilePage() {
   const auth = await requireMemberPage(routes.account.profile);
   const traceId = traceIdOf(await headers());
   const db = appDb();
-  const [{ me, state, avatarPending }, colleges, whatsapp] = await Promise.all([
+  const [{ me, state, avatarPending }, colleges] = await Promise.all([
     loadAccount(db, auth.identity, traceId, serverEnv().NEXT_PUBLIC_SUPABASE_URL),
     activeColleges(db, traceId),
-    db.withActor(auth.identity.claims, traceId, (tx) => whatsAppSettingsIn(tx)),
   ]);
-  const regionNames = new Intl.DisplayNames("ar", { type: "region" });
 
   const options = colleges.map((college) => ({ value: college.id, label: college.label_ar }));
   const current = me.college;
@@ -73,12 +68,6 @@ export default async function ProfilePage() {
           }}
           colleges={options}
           blocked={blocked}
-        />
-        {/* DEC105: the optional WhatsApp number, with its preview. */}
-        <WhatsAppForm
-          initial={whatsapp}
-          countries={whatsAppCountries((code) => regionNames.of(code))}
-          defaultCountry={WHATSAPP_DEFAULT_COUNTRY}
         />
       </ProfileFeedbackProvider>
       <p className={styles.back}>
