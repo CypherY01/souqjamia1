@@ -74,7 +74,13 @@ async function conversation(page: Page, seller: Party): Promise<string> {
   return id;
 }
 
+/** Owner review of task wa (item 2): the block is in the conversation's ⋮ menu. */
+async function openMenu(page: Page): Promise<void> {
+  await page.locator("summary", { hasText: "خيارات المحادثة" }).click();
+}
+
 async function blockFrom(page: Page): Promise<void> {
+  await openMenu(page);
   await page.getByRole("button", { name: "حظر هذا العضو" }).click();
   const dialog = page.getByRole("dialog", { name: "حظر هذا العضو؟" });
   await expect(dialog).toContainText("الصفقة المعلّقة بينكما لا تُلغى.");
@@ -154,6 +160,7 @@ test("FR63 TC49 DEC95 the blocked member sees the neutral line only, then the bl
 
   await buyerSide.page.goto(`/messages/${id}`);
   await expect(buyerSide.page.getByText(NEUTRAL)).toHaveCount(0);
+  await openMenu(buyerSide.page);
   await expect(buyerSide.page.getByRole("button", { name: "حظر هذا العضو" })).toBeVisible();
   await buyerSide.context.close();
 });

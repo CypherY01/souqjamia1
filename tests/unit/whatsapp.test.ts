@@ -49,8 +49,19 @@ describe("DEC105 d: the number for its country, kept in E.164", () => {
     expect(parseWhatsAppNumber("SA", null)).toEqual({ ok: false, error: "required" });
   });
 
-  it("the national part comes back for the edit form", () => {
-    expect(nationalNumberOf("+966551234567")).toBe("551234567");
+  it("owner review of task wa item 5: the saved number comes back as it is typed in its country", () => {
+    expect(nationalNumberOf("+966551234567")).toBe("0551234567");
+    expect(nationalNumberOf("+201012345678")).toBe("01012345678");
+    expect(nationalNumberOf("+12015550123")).toBe("2015550123");
+    // And reads back to the same number.
+    for (const [country, e164] of [
+      ["SA", "+966551234567"],
+      ["EG", "+201012345678"],
+      ["US", "+12015550123"],
+      ["AE", "+971501234567"],
+    ] as const) {
+      expect(parseWhatsAppNumber(country, nationalNumberOf(e164))).toMatchObject({ e164 });
+    }
   });
 });
 

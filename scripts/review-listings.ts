@@ -724,7 +724,9 @@ export async function seedReviewConversation(
     let buyerId = buyer.rows[0]?.id;
     if (buyerId !== undefined) {
       const existing = await db.query<{ id: string }>(
-        "select id::text as id from public.conversation where buyer_id = $1 limit 1",
+        // The first one, always the same (owner review of task wa: without an order Postgres could
+        // return another, which then took the long thread's messages).
+        "select id::text as id from public.conversation where buyer_id = $1 order by created_at, id limit 1",
         [buyerId],
       );
       const found = existing.rows[0];

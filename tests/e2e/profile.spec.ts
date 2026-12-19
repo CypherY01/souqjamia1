@@ -308,6 +308,8 @@ test("DEC104 «راسل البائع»: one item starts its conversation, severa
   await page.goto(`/listing/${desk}`);
   await page.getByRole("button", { name: /^تواصل بشأن/ }).click();
   await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
+  // Owner review of task wa (item 2): in the conversation's ⋮ menu.
+  await page.locator("summary", { hasText: "خيارات المحادثة" }).click();
   await page.getByRole("link", { name: "محادثاتك الأخرى معه" }).click();
   await expect(page).toHaveURL(new RegExp(`/messages\\?other_id=${seller}$`));
   await expect(page.getByText("محادثاتك مع")).toBeVisible();

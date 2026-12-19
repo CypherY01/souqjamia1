@@ -203,6 +203,8 @@ async function main(): Promise<void> {
       ["notifications", "/notifications"],
       ["account", "/account"],
       ["account-profile", "/account/profile"],
+      // DEC105 (owner review of task wa, item 4): its own page; this shot without a number.
+      ["account-whatsapp", "/account/whatsapp"],
       ["account-security", "/account/security"],
       ["account-delete", "/account/delete"],
       ["account-listings", "/account/listings"],
@@ -213,7 +215,7 @@ async function main(): Promise<void> {
       ["account-blocks", "/account/blocks"],
     ];
     for (const [name, path] of memberPages) await shoot(page, dir, name, path);
-    // DEC105: «واتساب» in «حسابي» with a saved number on (the empty form is in account-profile).
+    // DEC105: «واتساب» in «حسابي» with a saved number on (without one: account-whatsapp).
     // The review buyer's number is for this shot only, removed afterwards.
     const buyer = await queryOne<{ id: string }>(
       stack.dbUrl,
@@ -230,7 +232,7 @@ async function main(): Promise<void> {
         [buyer.id],
       );
       try {
-        await shoot(page, dir, "account-whatsapp-on", "/account/profile");
+        await shoot(page, dir, "account-whatsapp-on", "/account/whatsapp");
       } finally {
         if (added !== undefined)
           await queryOne(stack.dbUrl, "delete from public.member_whatsapp where user_id = $1", [

@@ -156,7 +156,7 @@ describe("API121 and API122: the member's own number (DEC105 a, d, i)", () => {
     const first = await saveNumber(member, false);
     expect(first).toMatchObject({
       country: "SA",
-      national_number: "551234567",
+      national_number: "0551234567",
       enabled: false,
       version: 1,
     });
@@ -174,7 +174,7 @@ describe("API121 and API122: the member's own number (DEC105 a, d, i)", () => {
       expected_version: 2,
     });
     expect(egypt.body).toMatchObject({
-      whatsapp: { country: "EG", national_number: "1012345678", version: 3 },
+      whatsapp: { country: "EG", national_number: "01012345678", version: 3 },
     });
     expect(
       await scalar<string>(dbPool(), "select e164 from public.member_whatsapp where user_id = $1", [

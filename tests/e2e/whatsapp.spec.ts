@@ -103,7 +103,7 @@ async function numberOn(page: Page): Promise<void> {
   expect(result.status).toBe(200);
 }
 
-test("DEC105 f «حسابي» with the number and its preview, and a conversation with the button, are right to left without WCAG 2.2 AA violations", async ({
+test("DEC105 f the WhatsApp page in «حسابي» and a conversation with the button are right to left without WCAG 2.2 AA violations", async ({
   page,
   browser,
   playwright,
@@ -113,11 +113,19 @@ test("DEC105 f «حسابي» with the number and its preview, and a conversatio
   const buyer = await party(playwright, baseURL, "مشتري واتساب");
   await stubWhatsApp(page.context());
   await logIn(page, seller.email);
+  // Owner review of task wa (item 4): its own page, linked from «حسابي».
+  await page.goto("/account");
+  await page.getByRole("link", { name: "واتساب" }).click();
+  await expect(page).toHaveURL(/\/account\/whatsapp$/);
+  await expect(page.getByRole("heading", { level: 1, name: "واتساب" })).toBeVisible();
+  // Before a number: the switch waits and says why.
+  await expect(page.getByRole("switch", { name: "أظهر زر واتساب في محادثاتي" })).toBeDisabled();
+  await expect(page.getByText("احفظ رقمك أولاً، ثم فعّل الزر.")).toBeVisible();
+  await rtlAndAxe(page);
   await numberOn(page);
-  await page.goto("/account/profile");
-  const section = page.getByRole("region", { name: "واتساب" });
-  await expect(section.getByText("معاينة: هكذا يرى المشتري الزر")).toBeVisible();
-  await expect(section.getByText("الزر مفعّل.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "أظهر زر واتساب في محادثاتي" })).toBeChecked();
+  await expect(page.getByText("معاينة: هكذا يرى المشتري الزر")).toBeVisible();
   await rtlAndAxe(page);
 
   const buyerSide = await signedIn(browser, baseURL, buyer.email);
@@ -126,11 +134,51 @@ test("DEC105 f «حسابي» with the number and its preview, and a conversatio
   await buyerSide.page.goto(`/messages/${id}`);
   const header = buyerSide.page.locator("header").filter({ hasText: "بائع واتساب" }).last();
   await expect(header.getByRole("button", { name: "تواصل عبر واتساب" })).toBeVisible();
+  await expect(header.getByText("خيارات المحادثة")).toBeAttached();
   await rtlAndAxe(buyerSide.page);
   await buyerSide.context.close();
 });
 
-test("DEC105 c d the seller switches the button on after the warning, and can remove the number", async ({
+test("owner review of task wa items 1 and 3: on a phone the conversation head is one line, without the header search", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const seller = await party(playwright, baseURL, "بائع رأس واتساب باسم طويل جداً للتجربة");
+  const buyer = await party(playwright, baseURL, "مشتري رأس واتساب");
+  await logIn(page, seller.email);
+  await numberOn(page);
+  const buyerSide = await signedIn(browser, baseURL, buyer.email);
+  const id = await conversation(buyerSide.page, seller, `مكتب رأس ${uniqueWord()}`);
+  const buyerPage = buyerSide.page;
+  await buyerPage.goto(`/messages/${id}`);
+  // Before the reply: the line under the name, small, and the context card stays.
+  const sub = buyerPage.locator("[data-chat-sub]");
+  await expect(sub).toHaveText("يظهر خيار واتساب بعد أن يرد البائع.");
+  await expect(buyerPage.getByRole("searchbox", { name: "ابحث في السوق" })).toBeHidden();
+  await reply(page, id);
+  await buyerPage.reload();
+  const head = buyerPage.locator("article header").first();
+  const button = head.getByRole("button", { name: "تواصل عبر واتساب" });
+  await expect(button).toBeVisible();
+  const menu = head.locator("summary");
+  const name = head.locator("h1");
+  const boxes = await Promise.all(
+    [head.getByRole("link", { name: "كل المحادثات" }), name, button, menu].map((item) =>
+      item.boundingBox(),
+    ),
+  );
+  // One line: every part shares the head's middle line.
+  const middles = boxes.map((box) => (box === null ? -1 : box.y + box.height / 2));
+  for (const middle of middles) expect(Math.abs(middle - (middles[0] ?? 0))).toBeLessThan(12);
+  await expect(buyerPage.getByText("للسلامة:", { exact: false })).toBeVisible();
+  await expect(buyerPage.getByRole("link", { name: "اعرض الإعلان" })).toBeVisible();
+  await buyerSide.context.close();
+});
+
+test("DEC105 c d the seller saves the number, switches the button after the warning, and removes the number after a confirmation", async ({
   page,
   playwright,
   baseURL,
@@ -138,9 +186,9 @@ test("DEC105 c d the seller switches the button on after the warning, and can re
   onlyAt("mobile-360");
   const seller = await party(playwright, baseURL, "بائع يفعّل واتساب");
   await logIn(page, seller.email);
-  await page.goto("/account/profile");
-  const section = page.getByRole("region", { name: "واتساب" });
-  const country = section.getByLabel("الدولة");
+  await page.goto("/account/whatsapp");
+  const card = page.getByRole("region", { name: "رقمك" });
+  const country = card.getByLabel("الدولة");
   // DEC105 d: Saudi Arabia chosen, «الأكثر استخداماً» first.
   await expect(country).toHaveValue("SA");
   const groups = await country
@@ -169,14 +217,21 @@ test("DEC105 c d the seller switches the button on after the warning, and can re
   ]);
 
   // An invalid number: the error under its field, with the focus.
-  await section.getByLabel("رقم الجوال").fill("0112345678");
-  await section.getByRole("button", { name: "حفظ الرقم" }).click();
-  await expect(section.getByText("هذا ليس رقم جوال صالحاً لهذه الدولة.")).toBeVisible();
-  await expect(section.getByLabel("رقم الجوال")).toBeFocused();
+  await card.getByLabel("رقم الجوال").fill("0112345678");
+  await card.getByRole("button", { name: "حفظ الرقم" }).click();
+  await expect(card.getByText("هذا ليس رقم جوال صالحاً لهذه الدولة.")).toBeVisible();
+  await expect(card.getByLabel("رقم الجوال")).toBeFocused();
 
-  // The warning: cancel leaves the button off; confirm switches it on (the box stays unticked
-  // until then, so a click, not check()).
-  const toggle = section.getByLabel("أظهر زر واتساب للمشتري في محادثاتي");
+  // Arabic-Indic digits; the button stays off after the first save.
+  await card.getByLabel("رقم الجوال").fill("٠٥٥١٢٣٤٥٦٧");
+  await card.getByRole("button", { name: "حفظ الرقم" }).click();
+  await expect(page.getByText("حُفظ رقم واتساب.")).toBeVisible();
+  const toggle = page.getByRole("switch", { name: "أظهر زر واتساب في محادثاتي" });
+  await expect(toggle).not.toBeChecked();
+  await expect(page.locator("[data-whatsapp-state]")).toHaveText("مطفأ");
+
+  // The warning: cancel leaves it off; confirm switches it on and saves at once (the switch stays
+  // off until then, so a click, not check()).
   await toggle.click();
   const warning = page.getByRole("dialog", { name: "قبل تفعيل الزر" });
   await expect(warning).toContainText(
@@ -186,21 +241,31 @@ test("DEC105 c d the seller switches the button on after the warning, and can re
   await expect(toggle).not.toBeChecked();
   await toggle.click();
   await warning.getByRole("button", { name: "فعّل الزر" }).click();
+  await expect(page.getByText("فُعّل زر واتساب.")).toBeVisible();
   await expect(toggle).toBeChecked();
+  await expect(page.locator("[data-whatsapp-state]")).toHaveText("مفعّل");
 
-  await section.getByLabel("رقم الجوال").fill("٠٥٥١٢٣٤٥٦٧");
-  await section.getByRole("button", { name: "حفظ الرقم" }).click();
-  await expect(page.getByText("حُفظ رقم واتساب.")).toBeVisible();
-  await expect(section.getByText("الزر مفعّل.")).toBeVisible();
+  // Item 5: the saved number as it is typed in its country.
   await page.reload();
-  await expect(section.getByLabel("رقم الجوال")).toHaveValue("551234567");
+  await expect(card.getByLabel("رقم الجوال")).toHaveValue("0551234567");
   await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(page.getByText("أُطفئ زر واتساب.")).toBeVisible();
+  await expect(toggle).not.toBeChecked();
 
-  await section.getByRole("button", { name: "احذف الرقم" }).click();
+  // Item 7: removal asks first; cancel keeps the number.
+  await card.getByRole("button", { name: "احذف الرقم" }).click();
+  const confirm = page.getByRole("dialog", { name: "حذف رقم واتساب؟" });
+  await confirm.getByRole("button", { name: "إلغاء" }).click();
+  await page.reload();
+  await expect(card.getByLabel("رقم الجوال")).toHaveValue("0551234567");
+  await card.getByRole("button", { name: "احذف الرقم" }).click();
+  await confirm.getByRole("button", { name: "احذف الرقم" }).click();
   await expect(page.getByText("حُذف رقم واتساب.")).toBeVisible();
   await page.reload();
-  await expect(section.getByLabel("رقم الجوال")).toHaveValue("");
-  await expect(section.getByRole("button", { name: "احذف الرقم" })).toHaveCount(0);
+  await expect(card.getByLabel("رقم الجوال")).toHaveValue("");
+  await expect(card.getByRole("button", { name: "احذف الرقم" })).toHaveCount(0);
+  await expect(toggle).toBeDisabled();
 });
 
 test("DEC105 b e g the buyer waits for the reply, then the button opens wa.me with the title; a block hides it", async ({
@@ -247,6 +312,8 @@ test("DEC105 b e g the buyer waits for the reply, then the button opens wa.me wi
   await expect(page.getByRole("button", { name: "تواصل عبر واتساب" })).toHaveCount(0);
 
   // DEC105 c: a block hides it for both.
+  // Owner review of task wa (item 2): the block is in the ⋮ menu.
+  await page.locator("summary", { hasText: "خيارات المحادثة" }).click();
   await page.getByRole("button", { name: "حظر هذا العضو" }).click();
   await page
     .getByRole("dialog", { name: "حظر هذا العضو؟" })
@@ -256,5 +323,21 @@ test("DEC105 b e g the buyer waits for the reply, then the button opens wa.me wi
   await buyerSide.page.reload();
   await expect(buyerSide.page.getByRole("button", { name: "تواصل عبر واتساب" })).toHaveCount(0);
   await expect(buyerSide.page.getByText("يظهر خيار واتساب بعد أن يرد البائع.")).toHaveCount(0);
+
+  // The blocker unblocks from the same menu (Escape closes it first, focus back on ⋮).
+  const summary = page.locator("summary", { hasText: "خيارات المحادثة" });
+  await summary.click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "رفع الحظر" })).toBeHidden();
+  await expect(summary).toBeFocused();
+  await summary.click();
+  await page.getByRole("button", { name: "رفع الحظر" }).click();
+  await page
+    .getByRole("dialog", { name: "رفع الحظر عن هذا العضو؟" })
+    .getByRole("button", { name: "ارفع الحظر" })
+    .click();
+  await expect(page.getByText("حظرتَ هذا العضو", { exact: true })).toHaveCount(0);
+  await buyerSide.page.reload();
+  await expect(buyerSide.page.getByRole("button", { name: "تواصل عبر واتساب" })).toBeVisible();
   await buyerSide.context.close();
 });
