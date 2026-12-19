@@ -67,3 +67,29 @@
   color: var(--color-danger);
   font-size: var(--text-sm);
 }
+
+/* Owner review of task wa (item 1): in the conversation head the text shrinks with the width. */
+.compact .short {
+  display: none;
+}
+
+@media (max-width: 23.99rem) {
+  .compact {
+    min-inline-size: var(--control-sm);
+    padding-inline: var(--space-2);
+  }
+
+  .compact .full {
+    display: none;
+  }
+}
+
+@media (min-width: 24rem) and (max-width: 47.99rem) {
+  .compact .full {
+    display: none;
+  }
+
+  .compact .short {
+    display: inline;
+  }
+}

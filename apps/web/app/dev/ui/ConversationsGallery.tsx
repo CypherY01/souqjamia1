@@ -12,7 +12,7 @@
 // both parties see instead of the box (DEC95 b), «تواصل» disabled by a block, and the block list
 // with a visible and a hidden member and its empty state; nothing is sent here.
 import { t } from "@souq/i18n";
-import { BlockControl } from "../../../components/conversations/BlockControl";
+import { ConversationMenu } from "../../../components/conversations/ConversationMenu";
 import { BlocksList } from "../../../components/conversations/BlocksList";
 import { ContactButton } from "../../../components/conversations/ContactButton";
 import { ContextCard } from "../../../components/conversations/ContextCard";
@@ -474,8 +474,8 @@ export function ConversationsGallery({ now }: { now: Date }) {
         preview={[]}
       />
       <p>{t("dev.conversations.blocks")}</p>
-      <BlockControl otherId={party.id} blockedByMe={false} preview />
-      <BlockControl otherId={party.id} blockedByMe preview />
+      <ConversationMenu otherId={party.id} blockedByMe={false} otherChats preview />
+      <ConversationMenu otherId={party.id} blockedByMe otherChats={false} preview />
       <MessageThread
         conversationId={CONVERSATION_ID}
         meId={ME_ID}

@@ -15,7 +15,7 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@souq/i18n";
-import { BlockControl } from "../../../components/conversations/BlockControl";
+import { ConversationMenu } from "../../../components/conversations/ConversationMenu";
 import { ContextCard } from "../../../components/conversations/ContextCard";
 import { ConversationList } from "../../../components/conversations/ConversationList";
 import { InboxPanel } from "../../../components/conversations/InboxPanel";
@@ -123,12 +123,21 @@ export default async function ConversationPage({ params, searchParams }: Props) 
   } = result;
   // Task 6.1 (the owner's addition 1): a deal confirmed in another conversation sold or found the
   // context. A listing the seller marked sold without a deal keeps m1's chip and the deal button.
+  // Owner review of task wa (item 3): one small line under the name: the blocker's state (DEC95),
+  // else the buyer waiting for the seller's reply or the seller's number shown (DEC105 b, f).
+  const subLine = conversation.blocked_by_me
+    ? t("blocks.byMe.title")
+    : whatsapp === "after_reply"
+      ? t("whatsapp.afterReply")
+      : whatsapp === "shown"
+        ? t("whatsapp.shown")
+        : null;
   const closedByOther =
     dealElsewhere &&
     ((conversation.context.type === "listing" && conversation.context.status === "sold") ||
       (conversation.context.type === "wanted" && conversation.context.status === "found"));
   return (
-    <div className={styles.frame} data-chat-frame="">
+    <div className={styles.frame} data-chat-frame="" data-chat-conversation="">
       {inbox !== null && (
         <div className={styles.side}>
           <InboxPanel
@@ -157,30 +166,43 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             size="sm"
             decorative
           />
-          <h1 className={styles.chatTitle}>
-            <span className={styles.chatWith}>{t("conversations.conversation.with")} </span>
-            {conversation.other_party_available ? (
-              <Link className={styles.chatName} href={routes.profile(conversation.other_party.id)}>
+          {/* Owner review of task wa (items 1 to 3): one line on a phone: back, picture, the name
+              with one small line under it, WhatsApp, and the ⋮ menu. */}
+          <div className={styles.chatTitleBlock}>
+            <h1 className={styles.chatTitle}>
+              <span className={styles.chatWith}>{t("conversations.conversation.with")} </span>
+              {conversation.other_party_available ? (
+                <Link
+                  className={styles.chatName}
+                  href={routes.profile(conversation.other_party.id)}
+                >
+                  <SafeText
+                    text={conversation.other_party.display_name}
+                    newTabLabel={t("ui.newTab")}
+                    links={false}
+                  />
+                </Link>
+              ) : (
                 <SafeText
                   text={conversation.other_party.display_name}
                   newTabLabel={t("ui.newTab")}
                   links={false}
                 />
-              </Link>
-            ) : (
-              <SafeText
-                text={conversation.other_party.display_name}
-                newTabLabel={t("ui.newTab")}
-                links={false}
-              />
+              )}
+            </h1>
+            {subLine !== null && (
+              <p className={styles.chatSub} data-chat-sub="">
+                {subLine}
+              </p>
             )}
-          </h1>
+          </div>
           {/* DEC105 f: the seller's WhatsApp, for the buyer, beside the seller's name. */}
           {whatsapp === "available" && <WhatsAppButton conversationId={conversation.id} />}
-          {/* Task 5.7 (DEC95 a, b): the block and its removal, from the conversation only. */}
-          <BlockControl
+          {/* Owner review of task wa (item 2): the block and the other conversations in ⋮. */}
+          <ConversationMenu
             otherId={conversation.other_party.id}
             blockedByMe={conversation.blocked_by_me}
+            otherChats={otherConversations}
           />
         </header>
         {!conversation.other_party_available && (
@@ -189,21 +211,6 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             {t("ui.dot")}
             {t("conversations.conversation.partyUnavailable")}
           </InfoStrip>
-        )}
-        {/* DEC105 b and f: the buyer waits for the seller's reply; the seller knows the buyer can open
-            their WhatsApp. */}
-        {(whatsapp === "after_reply" || whatsapp === "shown") && (
-          <p className={styles.otherChats} data-whatsapp-line="">
-            {whatsapp === "after_reply" ? t("whatsapp.afterReply") : t("whatsapp.shown")}
-          </p>
-        )}
-        {/* DEC104 (task m2): the reader's other conversations with the same member. */}
-        {otherConversations && (
-          <p className={styles.otherChats}>
-            <Link href={routes.messagesWith(conversation.other_party.id)} className={styles.link}>
-              {t("conversations.conversation.otherChats")}
-            </Link>
-          </p>
         )}
         <ContextCard context={conversation.context} />
         <MessageThread

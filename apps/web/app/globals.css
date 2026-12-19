@@ -128,6 +128,14 @@ body:has([data-chat-frame]) main {
   padding-block: var(--space-3);
 }
 
+/* Owner review of task wa (item 1): on a phone, a conversation gives the screen to the messages:
+   no search box in the site header there (the menu still leads to the market and its search). */
+@media (max-width: 47.99rem) {
+  body:has([data-chat-conversation]) header [role="search"] {
+    display: none;
+  }
+}
+
 /* Owner, m2 review item 2: the header is the same on every page, so the scrollbar's room is kept
    also where the page does not scroll (the messages pages), and nothing shifts between pages. */
 html {
