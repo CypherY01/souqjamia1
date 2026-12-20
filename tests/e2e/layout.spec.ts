@@ -174,10 +174,18 @@ test("owner m2 review item 14: the header is the same on the home page, the mark
   await page.goto("/");
   const home = await headerLayout(page);
   expect(home.length).toBeGreaterThan(3);
-  for (const path of ["/market", `/messages/${conversation}`, "/account"]) {
+  for (const path of ["/market", "/account"]) {
     await page.goto(path);
     expect(await headerLayout(page), path).toEqual(home);
   }
+  // Owner review of task wa (item 1): on a phone a conversation leaves out the search box and its
+  // button; everything else stays where it is. From 48rem it is the same header.
+  await page.goto(`/messages/${conversation}`);
+  const phone = test.info().project.name === "mobile-360";
+  const search = (line: string) => line.startsWith("INPUT ") || line.startsWith("BUTTON بحث ");
+  expect(await headerLayout(page), "/messages/{id}").toEqual(
+    phone ? home.filter((line) => !search(line)) : home,
+  );
 });
 
 /** Every visible link and button of the site header that is taller than one control row. */

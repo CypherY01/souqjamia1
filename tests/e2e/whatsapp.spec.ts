@@ -112,6 +112,10 @@ test("DEC105 f the WhatsApp page in «حسابي» and a conversation with the b
   const seller = await party(playwright, baseURL, "بائع واتساب");
   const buyer = await party(playwright, baseURL, "مشتري واتساب");
   await stubWhatsApp(page.context());
+  // React recovers from a hydration error by rendering again, so the page still works: collect
+  // them (a nested form once caused one, owner review of task wa).
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
   await logIn(page, seller.email);
   // Owner review of task wa (item 4): its own page, linked from «حسابي».
   await page.goto("/account");
@@ -127,6 +131,7 @@ test("DEC105 f the WhatsApp page in «حسابي» and a conversation with the b
   await expect(page.getByRole("switch", { name: "أظهر زر واتساب في محادثاتي" })).toBeChecked();
   await expect(page.getByText("معاينة: هكذا يرى المشتري الزر")).toBeVisible();
   await rtlAndAxe(page);
+  expect(pageErrors).toEqual([]);
 
   const buyerSide = await signedIn(browser, baseURL, buyer.email);
   const id = await conversation(buyerSide.page, seller, `مكتب واتساب ${uniqueWord()}`);

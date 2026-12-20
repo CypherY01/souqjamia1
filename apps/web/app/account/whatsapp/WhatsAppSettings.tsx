@@ -82,6 +82,7 @@ export function WhatsAppSettings({
   const warningRef = useRef<HTMLDialogElement>(null);
   const base = useId();
   const ids = {
+    form: `${base}-form`,
     number: `${base}-number`,
     country: `${base}-country`,
     numberTitle: `${base}-number-title`,
@@ -219,6 +220,7 @@ export function WhatsAppSettings({
           {t("whatsapp.settings.numberTitle")}
         </h2>
         <form
+          id={ids.form}
           className={styles.form}
           method="post"
           noValidate
@@ -270,39 +272,41 @@ export function WhatsAppSettings({
             defaultValue={saved?.national_number ?? ""}
             maxChars={40}
           />
-          <div className={styles.actions}>
-            <SubmitButton
-              loading={busy === "save"}
-              loadingLabel={t("ui.loading")}
-              disabled={blocked}
-            >
-              {t("whatsapp.settings.save")}
-            </SubmitButton>
-            {saved !== null && (
-              <Dialog
-                triggerLabel={t("whatsapp.settings.remove")}
-                triggerVariant="danger"
-                title={t("whatsapp.settings.removeTitle")}
-                closeLabel={t("whatsapp.settings.removeCancel")}
-                actions={
-                  <Button
-                    variant="danger"
-                    loading={busy === "remove"}
-                    loadingLabel={t("ui.loading")}
-                    onClick={(event) => {
-                      event.currentTarget.closest("dialog")?.close();
-                      void remove();
-                    }}
-                  >
-                    {t("whatsapp.settings.removeConfirm")}
-                  </Button>
-                }
-              >
-                <p>{t("whatsapp.settings.removeBody")}</p>
-              </Dialog>
-            )}
-          </div>
         </form>
+        {/* Outside the form: the confirmation is a <dialog> with its own form (no nested forms). */}
+        <div className={styles.actions}>
+          <SubmitButton
+            form={ids.form}
+            loading={busy === "save"}
+            loadingLabel={t("ui.loading")}
+            disabled={blocked}
+          >
+            {t("whatsapp.settings.save")}
+          </SubmitButton>
+          {saved !== null && (
+            <Dialog
+              triggerLabel={t("whatsapp.settings.remove")}
+              triggerVariant="danger"
+              title={t("whatsapp.settings.removeTitle")}
+              closeLabel={t("whatsapp.settings.removeCancel")}
+              actions={
+                <Button
+                  variant="danger"
+                  loading={busy === "remove"}
+                  loadingLabel={t("ui.loading")}
+                  onClick={(event) => {
+                    event.currentTarget.closest("dialog")?.close();
+                    void remove();
+                  }}
+                >
+                  {t("whatsapp.settings.removeConfirm")}
+                </Button>
+              }
+            >
+              <p>{t("whatsapp.settings.removeBody")}</p>
+            </Dialog>
+          )}
+        </div>
       </section>
 
       <section className={styles.card} aria-labelledby={ids.switchTitle}>
