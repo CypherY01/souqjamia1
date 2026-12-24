@@ -89,6 +89,25 @@ function bubble(page: Page, text: string) {
     .filter({ hasNot: page.getByRole("link") });
 }
 
+/** Resolves when a socket opened from now on has joined the member's own channel. */
+function memberChannelJoined(page: Page, memberId: string): Promise<void> {
+  return new Promise((resolve) => {
+    page.on("websocket", (socket) => {
+      if (!socket.url().includes("/realtime/")) return;
+      socket.on("framereceived", ({ payload }) => {
+        const frame = payload.toString();
+        if (
+          frame.includes("phx_reply") &&
+          frame.includes(`user:${memberId}`) &&
+          frame.includes('"status":"ok"')
+        ) {
+          resolve();
+        }
+      });
+    });
+  });
+}
+
 /** A conversation the buyer started, with the seller's page open on it. */
 async function setup(
   page: Page,
@@ -213,21 +232,29 @@ test("FR40 the header count changes on another page without a reload", async ({
 }) => {
   // At 1440 the header links are in view (at 360 they are in the menu).
   onlyAt("desktop-1440");
-  const { other, id } = await setup(page, browser, playwright, baseURL);
-  // The seller reads the first message, so the count starts from what the server shows.
+  const { seller, other, id } = await setup(page, browser, playwright, baseURL);
+  // The seller reads the first message, so the count starts at none. The read (API056) is a
+  // request of its own that may end after the channel is live: leaving before its answer showed
+  // «1» at first, then the read and the new message made it «1» again, so nothing seemed to
+  // change (CI on 3b18c7a; measured in plan/phase-1.md, «اختبارات متقطعة»).
+  const read = page.waitForResponse(
+    (response) => response.url().endsWith(`/api/conversations/${id}/read`) && response.ok(),
+  );
   await page.goto(`/messages/${id}`);
   await expect(page.locator(LIVE)).toBeVisible({ timeout: 15_000 });
+  await read;
+  // The home page's own join of the member's channel, instead of a fixed wait.
+  const joined = memberChannelJoined(page, seller.id);
   await page.goto("/");
-  const header = page.locator("header").first();
-  await expect(header.getByRole("link", { name: /الإشعارات/ })).toBeVisible();
-  const before = await header.getByRole("link", { name: /الإشعارات/ }).innerText();
-  await page.waitForTimeout(2000);
+  const notifications = page
+    .locator("header")
+    .first()
+    .getByRole("link", { name: /الإشعارات/ });
+  await expect(notifications).toBeVisible();
+  await expect(notifications).not.toContainText("غير مقروءة");
+  await joined;
   await say(other.page, id, "رسالة تغيّر العدد");
-  await expect
-    .poll(async () => header.getByRole("link", { name: /الإشعارات/ }).innerText(), {
-      timeout: 15_000,
-    })
-    .not.toBe(before);
+  await expect(notifications).toContainText("غير مقروءة", { timeout: 15_000 });
   await other.context.close();
 });
 
