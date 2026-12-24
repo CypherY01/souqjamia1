@@ -241,12 +241,13 @@
   margin: 0;
 }
 
+/* Owner approval of 7.2: the status badge always on its own line under the title, whatever the
+   title's length. */
 .cardHead {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
 .cardTitle {

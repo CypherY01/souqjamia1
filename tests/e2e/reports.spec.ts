@@ -136,6 +136,14 @@ test("DEC110 k the listing page's «أبلغ», the open dialog and «بلاغا
   const card = page.locator("[data-report-list] li").first();
   await expect(card).toContainText(`إعلان: ${title}`);
   await expect(card).toContainText("تم الاستلام");
+  // Owner approval of 7.2: the status badge on its own line under the title.
+  const titleBox = await card.getByText(`إعلان: ${title}`).boundingBox();
+  const badgeBox = await card.getByText("تم الاستلام").boundingBox();
+  expect(titleBox).not.toBeNull();
+  expect(badgeBox).not.toBeNull();
+  if (titleBox !== null && badgeBox !== null) {
+    expect(badgeBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
+  }
   await rtlAndAxe(page);
 });
 
