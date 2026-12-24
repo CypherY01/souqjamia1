@@ -24,6 +24,18 @@ reports:
           schema:
             $ref: '../components/schemas.yaml#/ReportInput'
     responses:
+      '200':
+        description: >-
+          بلاغ مطابق خلال 24 ساعة (DEC110 ب، duplicate true)، أو إعادة بنفس Idempotency-Key: نفس المرجع،
+          ولا يُحسب في RL10.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas.yaml#/ReportReceipt'
       '202':
         $ref: '../components/responses.yaml#/ReportReceiptOk'
       '400':

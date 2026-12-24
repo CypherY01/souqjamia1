@@ -38,6 +38,8 @@ import reviews from "./ar/reviews.json" with { type: "json" };
 import admin from "./ar/admin.json" with { type: "json" };
 // DEC105: the seller's WhatsApp button and its settings.
 import whatsapp from "./ar/whatsapp.json" with { type: "json" };
+// Task 7.2: member reports (the report dialog, its buttons, /account/reports, DEC110).
+import reports from "./ar/reports.json" with { type: "json" };
 import sell from "./ar/sell.json" with { type: "json" };
 import ui from "./ar/ui.json" with { type: "json" };
 // Task 4.6: wanted requests (/wanted, /wanted/new, /account/wanted, the home section).
@@ -66,6 +68,7 @@ export const messages = {
   reviews,
   admin,
   whatsapp,
+  reports,
   sell,
   ui,
   wanted,

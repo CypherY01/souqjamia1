@@ -45,6 +45,8 @@ export interface MyReview {
 
 /** contracts ReceivedReview: the other party's review of a deal; its content once shown. */
 export interface ReceivedReview {
+  /** Task 7.2 (DEC110 k): the review's id once shown and not hidden, for «أبلغ»; else null. */
+  id: string | null;
   shown: boolean;
   shows_at: string;
   rating: number | null;
@@ -129,7 +131,7 @@ const PROFILE_REVIEW_COLUMNS = `review_id, deal_id, rating, comment, subject_rol
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function dealReviewsOf(row: DealReviewRow): DealReviews {
+function dealReviewsOf(row: DealReviewRow, receivedId: string | null): DealReviews {
   const showsAt = row.publishes_at?.toISOString() ?? "";
   return {
     mine:
@@ -145,6 +147,7 @@ function dealReviewsOf(row: DealReviewRow): DealReviews {
           },
     received: row.received
       ? {
+          id: row.received_shown ? receivedId : null,
           shown: row.received_shown,
           shows_at: showsAt,
           rating: row.received_shown ? row.received_rating : null,
@@ -161,11 +164,23 @@ export async function readDealReviews(
   dealIds: readonly string[],
 ): Promise<Map<string, DealReviews>> {
   if (dealIds.length === 0) return new Map();
+  const ids = [...new Set(dealIds)];
   const result = await tx.query<DealReviewRow>(
     `select ${DEAL_REVIEW_COLUMNS} from app.deal_reviews_for($1::uuid[])`,
-    [[...new Set(dealIds)]],
+    [ids],
   );
-  return new Map(result.rows.map((row) => [row.deal_id, dealReviewsOf(row)]));
+  // Task 7.2 (DEC110 k): the received review's id for «أبلغ», in the same transaction.
+  const received = await tx.query<{ deal_id: string; review_id: string }>(
+    "select deal_id, review_id from app.deal_received_review_ids($1::uuid[])",
+    [ids],
+  );
+  const receivedIds = new Map(received.rows.map((row) => [row.deal_id, row.review_id]));
+  return new Map(
+    result.rows.map((row) => [
+      row.deal_id,
+      dealReviewsOf(row, receivedIds.get(row.deal_id) ?? null),
+    ]),
+  );
 }
 
 /** API071: the session member reviews the other party of a completed deal, once. */

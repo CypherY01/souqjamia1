@@ -44,6 +44,7 @@ import { ProfileGallery } from "./ProfileGallery";
 import { ReviewsGallery } from "./ReviewsGallery";
 import { AdminGallery } from "./AdminGallery";
 import { WhatsAppGallery } from "./WhatsAppGallery";
+import { ReportsGallery } from "./ReportsGallery";
 import { WantedGallery } from "./WantedGallery";
 import styles from "./page.module.css";
 
@@ -428,6 +429,10 @@ export default function DevUiPage() {
 
       <Section id="whatsapp" title={t("dev.sections.whatsapp")}>
         <WhatsAppGallery />
+      </Section>
+
+      <Section id="reports" title={t("dev.sections.reports")}>
+        <ReportsGallery />
       </Section>
 
       <Section id="states" title={t("dev.sections.states")}>

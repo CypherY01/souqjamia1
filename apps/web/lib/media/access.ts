@@ -4,12 +4,16 @@
 //  - conversation_id: a chat image attached to a message of that same conversation, for one of
 //    its two parties: the w1200 file. Anything else (a third party, another conversation's image,
 //    a deleted image, an unknown or malformed id) is the same NOT_FOUND.
-//  - verification_request_id (DEC55, task 7.6) and report_id (DEC43, task 7.2): NOT_FOUND until
-//    those tasks (DEC91 c).
+//  - report_id (task 7.2, SEC09, DEC110 t): an image in that report's evidence, for the owner and
+//    the moderator only, in a live admin session (enterAdminSession first): the w1200 file; each
+//    access is audited (report.evidence_viewed). Anyone else, the reporter and the reported member
+//    included, gets the same NOT_FOUND.
+//  - verification_request_id (DEC55, task 7.6): NOT_FOUND until that task (DEC91 c).
 // The image id, its key and its link are never logged, notified, emailed or audited.
 // Framework-free, so integration tests run it as is.
 import { z } from "zod";
 import { requireMember, type GuardContext } from "../auth/guards.ts";
+import { enterAdminSession } from "../admin/session.ts";
 import type { AppDb } from "../db/app-client.ts";
 import { readJson } from "../http/body.ts";
 import { ApiError } from "../http/errors.ts";
@@ -41,7 +45,7 @@ export async function mediaAccess(
   id: string,
   ctx: MediaAccessContext,
 ): Promise<MediaAccess> {
-  const { identity } = await requireMember(ctx, { db: ctx.db });
+  const { identity, state } = await requireMember(ctx, { db: ctx.db });
   const input = await readJson(request, MediaAccessBody);
   const given = [input.conversation_id, input.verification_request_id, input.report_id].filter(
     (value) => value !== undefined,
@@ -52,17 +56,34 @@ export async function mediaAccess(
     });
   }
   const parsedId = mediaId.safeParse(id);
-  // DEC91 c: the card and evidence images come with tasks 7.6 and 7.2.
-  if (!parsedId.success || input.conversation_id === undefined) throw new ApiError("NOT_FOUND");
+  // DEC91 c: the student card images come with task 7.6.
+  if (!parsedId.success || input.verification_request_id !== undefined) {
+    throw new ApiError("NOT_FOUND");
+  }
+  const reportId = input.report_id;
   const conversationId = input.conversation_id;
 
-  const key = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
-    const result = await tx.query<{ object_key: string }>(
-      "select object_key from app.chat_media_access($1::uuid, $2::uuid)",
-      [parsedId.data, conversationId],
-    );
-    return result.rows[0]?.object_key;
-  });
+  let key: string | undefined;
+  if (reportId !== undefined) {
+    // SEC09: staff only; a member without a role gets the same 404 as an unknown id.
+    if (state.roles.length === 0) throw new ApiError("NOT_FOUND");
+    await enterAdminSession(ctx.db, identity, ctx.traceId);
+    key = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
+      const result = await tx.query<{ object_key: string }>(
+        "select object_key from app.report_media_access($1::uuid, $2::uuid)",
+        [parsedId.data, reportId],
+      );
+      return result.rows[0]?.object_key;
+    });
+  } else if (conversationId !== undefined) {
+    key = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
+      const result = await tx.query<{ object_key: string }>(
+        "select object_key from app.chat_media_access($1::uuid, $2::uuid)",
+        [parsedId.data, conversationId],
+      );
+      return result.rows[0]?.object_key;
+    });
+  }
   if (key === undefined) throw new ApiError("NOT_FOUND");
   try {
     const link = await ctx.signer.signPrivate(key);

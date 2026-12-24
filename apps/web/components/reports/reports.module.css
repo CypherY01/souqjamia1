@@ -1,0 +1,163 @@
+/* Task 7.2 (DEC110): the report button, the dialog's content, the message's ⋮ and «بلاغاتي». */
+
+/* «أبلغ عن …»: small, muted, never competing with the page's main buttons (DEC110 k). */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-sm);
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.trigger:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.trigger:disabled {
+  cursor: progress;
+}
+
+/* A line of its own at the start, under the page's actions. */
+.row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.panel p {
+  margin: 0;
+}
+
+.privacy {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: var(--color-subtle-green);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.problem {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+/* The message's ⋮ (owner edit 2): a muted icon with a 44px touch area that does not make the
+   bubble taller (the negative block margins give back what the target adds to the meta line). */
+.messageMenu {
+  position: relative;
+  margin-block: calc((var(--target-size) - 1.25rem) / -2);
+  margin-inline-start: calc(var(--space-2) * -1);
+}
+
+.messageMenuButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--target-size);
+  block-size: var(--target-size);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  list-style: none;
+  cursor: pointer;
+}
+
+.messageMenuButton::-webkit-details-marker {
+  display: none;
+}
+
+.messageMenuButton:hover {
+  color: var(--color-text);
+}
+
+.messageMenuButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: -4px;
+}
+
+.messageMenuPanel {
+  position: absolute;
+  inset-block-end: calc(100% - var(--space-2));
+  /* The ⋮ sits at the bubble's inline end: the panel opens back over the bubble, never past
+     the screen's edge (owner edit 2). The meta row is muted and small: the menu is not. */
+  inset-inline-end: 0;
+  z-index: 20;
+  color: var(--color-text);
+  font-size: var(--text-base);
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 13rem;
+  padding: var(--space-1);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+/* «بلاغاتي». */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+.card p {
+  margin: 0;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cardTitle {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}

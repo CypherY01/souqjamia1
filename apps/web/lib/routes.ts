@@ -73,6 +73,8 @@ export const routes = {
     emailPreferences: "/account#email",
     // Task 5.7: the private block list (API064, API063).
     blocks: "/account/blocks",
+    // Task 7.2 (DEC110): the member's reports.
+    reports: "/account/reports",
     // Task wa (DEC105, owner review item 4): the WhatsApp number and the buyer's button.
     whatsapp: "/account/whatsapp",
   },
@@ -130,6 +132,9 @@ export const routes = {
     // API062, API063 and API064 (task 5.7).
     block: (userId: string) => `/api/blocks/${encodeURIComponent(userId)}`,
     myBlocks: "/api/me/blocks",
+    // Task 7.2: API073 and API074.
+    reports: "/api/reports",
+    myReports: "/api/me/reports",
     // API042 to API047 (task 4.6).
     wanted: "/api/wanted",
     wantedItem: (id: string) => `/api/wanted/${encodeURIComponent(id)}`,

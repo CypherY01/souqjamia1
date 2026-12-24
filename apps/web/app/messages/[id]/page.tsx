@@ -203,6 +203,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             otherId={conversation.other_party.id}
             blockedByMe={conversation.blocked_by_me}
             otherChats={otherConversations}
+            conversationId={conversation.id}
           />
         </header>
         {!conversation.other_party_available && (

@@ -12,6 +12,7 @@
 import {
   Ban,
   ChevronLeft,
+  Flag,
   HandCoins,
   Handshake,
   Heart,
@@ -65,6 +66,7 @@ const SECTIONS: readonly {
   { href: routes.account.deals, label: "account.home.sections.deals", Icon: Handshake },
   { href: routes.account.whatsapp, label: "account.home.sections.whatsapp", Icon: MessageCircle },
   { href: routes.account.blocks, label: "account.home.sections.blocks", Icon: Ban },
+  { href: routes.account.reports, label: "account.home.sections.reports", Icon: Flag },
   { href: routes.account.security, label: "account.home.sections.security", Icon: ShieldCheck },
   {
     href: routes.account.delete,

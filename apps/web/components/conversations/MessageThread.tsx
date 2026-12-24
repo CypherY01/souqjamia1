@@ -63,6 +63,7 @@ import type { Deal } from "../../lib/deals/deals";
 import type { Offer } from "../../lib/offers/offers";
 import { routes } from "../../lib/routes";
 import { useRealtime } from "../realtime/RealtimeProvider";
+import { ReportMenu } from "../reports/ReportMenu";
 import { SafeText } from "../text/SafeText";
 import { Button, LinkButton } from "../ui/Button";
 import { SubmitButton } from "../ui/SubmitButton";
@@ -617,6 +618,25 @@ export function MessageThread({
                     ) : undefined
                   }
                   time={message.created_at}
+                  report={
+                    // Task 7.2 (DEC110 y, owner edit 2): the other party's text and image
+                    // messages only, never cards or system lines.
+                    !mine &&
+                    message.sender_id !== null &&
+                    (message.type === "text" || message.type === "image") ? (
+                      <ReportMenu
+                        variant="message"
+                        targetType="message"
+                        targetId={message.id}
+                        menuLabel={t("reports.button.messageMenu")}
+                        itemLabel={t("reports.button.message")}
+                        mode="member"
+                        returnTo={routes.conversation(conversationId)}
+                        blockUserId={message.sender_id}
+                        preview={preview !== undefined}
+                      />
+                    ) : undefined
+                  }
                   status={mine ? "saved" : null}
                   separatorRef={isFirstUnread ? separatorRef : undefined}
                   endRef={
@@ -785,6 +805,8 @@ interface MessageItemProps {
   /** Task 5.5: an offer card takes the bubble's place. */
   card?: boolean;
   time: string | null;
+  /** Task 7.2: the ⋮ of the other party's message, next to its time. */
+  report?: ReactNode;
   status: LocalMessage["state"] | null;
   problem?: string;
   onRetry?: () => void;
@@ -802,6 +824,7 @@ function MessageItem({
   images,
   card = false,
   time,
+  report,
   status,
   problem,
   onRetry,
@@ -830,12 +853,14 @@ function MessageItem({
             <SafeText text={body} newTabLabel={newTab} />
           </p>
         )}
-        <p className={styles.messageMeta}>
+        {/* A div: the message's ⋮ (a details) cannot sit inside a p (task 7.2). */}
+        <div className={styles.messageMeta}>
           {time !== null && (
             <time dateTime={time}>
               <bdi>{formatShortDateTime(time)}</bdi>
             </time>
           )}
+          {report}
           {status === "saved" && (
             <span className={styles.status}>
               <Check {...metaIcon} />
@@ -854,7 +879,7 @@ function MessageItem({
               <span>{t("conversations.messages.status.failed")}</span>
             </span>
           )}
-        </p>
+        </div>
         {problem !== undefined && (
           <p className={styles.problem} role="alert">
             {problem}

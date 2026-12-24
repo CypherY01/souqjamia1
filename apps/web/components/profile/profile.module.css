@@ -223,3 +223,19 @@
   font-size: var(--text-sm);
   white-space: nowrap;
 }
+
+/* Task 7.2 (owner edit 1): «راسل البائع» and the profile's ⋮ (report) on one line. */
+.contactRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.contactRow > :first-child {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.contactRow > :only-child {
+  flex: none;
+}

@@ -53,6 +53,24 @@ export {
   reviewPublishesAt,
   type ReviewCommentResult,
 } from "./reviews.ts";
+export {
+  isReportReason,
+  isReportTargetType,
+  parseReportDetails,
+  REPORT_BLOCK_OFFER_TYPES,
+  REPORT_DETAILS_MAX,
+  REPORT_DUPLICATE_HOURS,
+  REPORT_OTHER_DETAILS_MIN,
+  REPORT_REASONS_BY_TARGET,
+  reportBadge,
+  REPORTER_STATUSES,
+  reportReasonAllowed,
+  REPORTS_PER_DAY,
+  type ReportDetailsError,
+  type ReportDetailsResult,
+  type ReporterOutcome,
+  type ReporterStatus,
+} from "./reports.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
   allowedOfferActions,

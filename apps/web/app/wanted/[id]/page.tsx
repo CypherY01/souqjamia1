@@ -10,6 +10,10 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { t } from "@souq/i18n";
 import { ContactButton } from "../../../components/conversations/ContactButton";
+import { ReportButton } from "../../../components/reports/ReportButton";
+import reportStyles from "../../../components/reports/reports.module.css";
+import { pageSession } from "../../../lib/auth/page";
+import { favoriteModeOf } from "../../../lib/favorites/mode";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert } from "../../../components/ui/Alert";
 import { InfoStrip } from "../../../components/ui/InfoStrip";
@@ -74,6 +78,17 @@ export default async function WantedItemPage({ params }: Props) {
         disabledReason={wanted.capabilities.disabled_reason}
         returnTo={routes.wantedItem(wanted.id)}
       />
+      {/* Task 7.2 (DEC110 k): «أبلغ عن الطلب», a small line of its own, not for the owner. */}
+      {wanted.capabilities.disabled_reason !== "own_content" && (
+        <div className={reportStyles.row}>
+          <ReportButton
+            targetType="wanted"
+            targetId={wanted.id}
+            mode={favoriteModeOf(await pageSession())}
+            returnTo={routes.wantedItem(wanted.id)}
+          />
+        </div>
+      )}
       {wanted.capabilities.disabled_reason === "own_content" && (
         // DEC103 (task m2): a thin strip instead of the box.
         <InfoStrip

@@ -5,6 +5,7 @@
 // «التقييمات» (task 6.2, API019, DEC108: the shown reviews, newest first, with the rating in the
 // header). «أظهر المزيد» is a link to the next page, so it works without JavaScript. A hidden, deleted or unknown profile is the generic «غير متاح» page (DEC88 item c).
 // DEC104 (task m2): «راسل البائع» under the header (ProfileContactButton, loadProfileContact).
+// Task 7.2 (owner edit 1): the ⋮ next to it, with «أبلغ عن هذا العضو» (ReportMenu).
 import { User } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,6 +25,7 @@ import { EmptyState, ErrorState } from "../../../components/ui/States";
 import { WantedCard } from "../../../components/wanted/WantedCard";
 import { pageFavoriteMode, pageNow } from "../../../lib/listings/pages";
 import { ProfileContactButton } from "../../../components/profile/ProfileContactButton";
+import { ReportMenu } from "../../../components/reports/ReportMenu";
 import { loadProfileContact, loadProfilePage, profileTabOf } from "../../../lib/profile/pages";
 import type { ProfileTab } from "../../../lib/profile/public";
 import { routes } from "../../../lib/routes";
@@ -133,11 +135,26 @@ export default async function ProfilePage(props: Props) {
           </ul>
         </div>
       </header>
-      {contact.kind === "guest" && <ProfileContactButton kind="guest" profileId={profile.id} />}
-      {contact.kind === "conversation" && (
-        <ProfileContactButton kind="conversation" conversationId={contact.id} />
+      {!own && (
+        <div className={styles.contactRow}>
+          {contact.kind === "guest" && <ProfileContactButton kind="guest" profileId={profile.id} />}
+          {contact.kind === "conversation" && (
+            <ProfileContactButton kind="conversation" conversationId={contact.id} />
+          )}
+          {contact.kind === "items" && <ProfileContactButton kind="items" items={contact.items} />}
+          {/* Task 7.2 (owner edit 1, DEC110 k): the profile's ⋮ with «أبلغ عن هذا العضو». */}
+          <ReportMenu
+            variant="header"
+            targetType="user"
+            targetId={profile.id}
+            menuLabel={t("reports.button.profileMenu")}
+            itemLabel={t("reports.button.user")}
+            mode={favoriteMode}
+            returnTo={tabHref(profile.id, tab)}
+            blockUserId={profile.id}
+          />
+        </div>
       )}
-      {contact.kind === "items" && <ProfileContactButton kind="items" items={contact.items} />}
       {own && (
         <div className={styles.own}>
           <InfoStrip
@@ -214,7 +231,14 @@ export default async function ProfilePage(props: Props) {
             />
           ) : (
             <>
-              <ReviewList reviews={reviews.reviews} />
+              <ReviewList
+                reviews={reviews.reviews}
+                report={{
+                  mode: favoriteMode,
+                  viewerId: result.viewerId,
+                  returnTo: tabHref(profile.id, "reviews"),
+                }}
+              />
               {reviews.nextCursor !== null && (
                 <p>
                   <LinkButton

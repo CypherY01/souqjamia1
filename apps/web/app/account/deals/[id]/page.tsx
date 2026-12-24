@@ -4,7 +4,8 @@
 //    and the conversation's link (confirm and cancel stay in the conversation, task 6.1);
 //  - «تقييمك»: the form while the member can review (completed, within 30 days, not yet), or the
 //    member's own review with «يظهر بعد تقييم الطرف الآخر، أو في …» until it shows (DEC108 a);
-//  - «تقييم الطرف الآخر»: that one arrived, its content once the member reviewed or 14 days passed.
+//  - «تقييم الطرف الآخر»: that one arrived, its content once the member reviewed or 14 days passed,
+//    then «أبلغ» on it (task 7.2, DEC110 k).
 // A third party or an unknown id sees the same «البيعة غير متاحة» (API068's 404). A member who
 // cannot write yet sees why. Distinct states: the deal, not found, a failed read with a retry; the
 // loading state is the account's loading.tsx.
@@ -12,6 +13,7 @@ import type { Metadata } from "next";
 import { dealBadge } from "@souq/domain";
 import { formatDate, formatDateTime, t } from "@souq/i18n";
 import { MemberSummary } from "../../../../components/profile/MemberSummary";
+import { ReportButton } from "../../../../components/reports/ReportButton";
 import { RatingStars } from "../../../../components/reviews/RatingStars";
 import { ReviewForm } from "../../../../components/reviews/ReviewForm";
 import reviewStyles from "../../../../components/reviews/reviews.module.css";
@@ -91,6 +93,18 @@ function ReceivedSection({ deal }: { deal: Deal }) {
             <p className={reviewStyles.comment}>
               <SafeText text={received.comment} newTabLabel={newTab} links={false} />
             </p>
+          )}
+          {/* Task 7.2 (DEC110 k): «أبلغ» on the received review once shown. */}
+          {received.id !== null && (
+            <ReportButton
+              targetType="review"
+              targetId={received.id}
+              mode="member"
+              returnTo={routes.account.deal(deal.id)}
+              accessibleName={t("reports.button.reviewName", {
+                name: deal.other_party.display_name,
+              })}
+            />
           )}
         </>
       )}

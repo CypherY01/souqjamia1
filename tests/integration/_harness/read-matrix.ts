@@ -322,4 +322,22 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.whatsapp_state(): a third party reads no row",
     guest: "DEC77 app.whatsapp_state(): a guest is UNAUTHENTICATED",
   },
+  "app.my_reports(text, text, uuid, integer)": {
+    reads:
+      "API074: the session member's own reports in the reporter's words, no evidence (task 7.2)",
+    thirdParty: "DEC77 app.my_reports(): a third party reads only their own reports",
+    guest: "DEC77 app.my_reports(): a guest is UNAUTHENTICATED",
+  },
+  "app.my_report(uuid)": {
+    reads: "API075: one of the session member's own reports, else no row (task 7.2)",
+    thirdParty: "DEC77 app.my_report(): a third party reads no row",
+    guest: "DEC77 app.my_report(): a guest is UNAUTHENTICATED",
+  },
+  "app.deal_received_review_ids(uuid[])": {
+    reads:
+      "DEC110 k: the id of the other party's shown review of the member's own deals (task 7.2)",
+    thirdParty:
+      "DEC77 app.deal_received_review_ids(): a third party reads no row of another pair's deal",
+    guest: "DEC77 app.deal_received_review_ids(): a guest is UNAUTHENTICATED",
+  },
 };

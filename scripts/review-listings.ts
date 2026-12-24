@@ -1623,3 +1623,87 @@ if (import.meta.main) {
     process.exitCode = 1;
   }
 }
+
+/**
+ * Task 7.2 (DEC110): the review buyer's reports, one in each state the reporter sees (received,
+ * in review, closed with no violation), made days ago so RL10 and the 24-hour repeat rule leave
+ * the owner's own reports in pnpm dev untouched. Every row this script writes carries
+ * REVIEW_REPORT_MARK as its details (never shown in «بلاغاتي»), so `present: false` removes only
+ * them, the dialog's shot included, and a report the owner made stays.
+ */
+export const REVIEW_REPORT_MARK = "بلاغ مراجعة تجريبي من سكربت اللقطات";
+
+export async function seedReviewReports(
+  stack: ReviewStack,
+  present: boolean,
+  deps: ReviewDeps = realDeps,
+): Promise<number> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    await db.query("begin");
+    try {
+      await db.query(
+        `delete from public.report_evidence where report_id in
+           (select id from public.report where details = $1)`,
+        [REVIEW_REPORT_MARK],
+      );
+      await db.query("delete from public.report where details = $1", [REVIEW_REPORT_MARK]);
+      if (!present) {
+        await db.query("commit");
+        return 0;
+      }
+      const targets = await db.query<{
+        buyer: string | null;
+        seller: string | null;
+        listing: string | null;
+        listing_title: string | null;
+        wanted: string | null;
+        wanted_title: string | null;
+      }>(
+        `select (select id::text from auth.users where email = $2) as buyer,
+                s.id::text as seller,
+                l.id::text as listing, l.title as listing_title,
+                w.id::text as wanted, w.title as wanted_title
+           from auth.users s
+           left join lateral (select id, title from public.listing
+                               where seller_id = s.id and status = 'active'
+                               order by created_at, id limit 1) l on true
+           left join lateral (select id, title from public.wanted_request
+                               where requester_id = s.id
+                               order by created_at, id limit 1) w on true
+          where s.email = $1`,
+        [REVIEW_SELLER_EMAIL, REVIEW_BUYER_EMAIL],
+      );
+      const row = targets.rows[0];
+      if (row?.buyer == null || row.seller == null || row.listing == null)
+        throw new Error("أعضاء المراجعة أو إعلانها غير موجودين بعد.");
+      const reports: [string, string, string, string, string, number][] = [
+        ["listing", row.listing, "misleading_price", row.listing_title ?? "", "received", 2],
+        ["user", row.seller, "harassment", REVIEW_SELLER_NAME, "in_review", 5],
+      ];
+      if (row.wanted !== null)
+        reports.push(["wanted", row.wanted, "spam", row.wanted_title ?? "", "dismissed", 9]);
+      for (const [type, target, reason, label, status, days] of reports) {
+        await db.query(
+          `insert into public.report
+             (reporter_id, target_type, target_id, target_user_id, reason, details, target_label,
+              status, closed_at, created_at, updated_at)
+           values ($1, $2::public.report_target_type, $3, $4, $5::public.report_reason, $6, $7,
+                   $8::text::public.report_status,
+                   case when $8::text = 'dismissed' then now() - make_interval(days => $9::integer - 1) end,
+                   now() - make_interval(days => $9::integer), now() - make_interval(days => $9::integer))`,
+          [row.buyer, type, target, row.seller, reason, REVIEW_REPORT_MARK, label, status, days],
+        );
+      }
+      await db.query("commit");
+      return reports.length;
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+  } finally {
+    await db.end();
+  }
+}

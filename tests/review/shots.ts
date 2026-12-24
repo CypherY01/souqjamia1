@@ -22,6 +22,8 @@ import {
   seedReviewListings,
   seedReviewLoad,
   seedReviewMessages,
+  REVIEW_REPORT_MARK,
+  seedReviewReports,
   seedReviewReviews,
   seedReviewWanted,
   seedReviewWhatsApp,
@@ -78,6 +80,35 @@ async function shoot(page: Page, dir: string, name: string, path: string): Promi
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(dir, `${name}-${String(size.width)}.png`), fullPage: true });
   }
+}
+
+/**
+ * Task 7.2 (DEC110): a shot of the viewport after an action at each width (an open menu or
+ * dialog), from a fresh load of the page.
+ */
+async function shootAfter(
+  page: Page,
+  dir: string,
+  name: string,
+  path: string,
+  act: (page: Page) => Promise<void>,
+): Promise<void> {
+  for (const size of WIDTHS) {
+    await page.setViewportSize(size);
+    await page.goto(path, { waitUntil: "load" });
+    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
+    await page.evaluate(() => document.fonts.ready);
+    await act(page);
+    await page.screenshot({ path: join(dir, `${name}-${String(size.width)}.png`) });
+  }
+}
+
+/** Opens a ⋮ menu (a native details) and waits for its panel. */
+async function openMenu(page: Page, selector: string): Promise<void> {
+  const menu = page.locator(selector).last();
+  await menu.scrollIntoViewIfNeeded();
+  await menu.locator("summary").click();
+  await expect(menu).toHaveAttribute("open", "");
 }
 
 /** Owner, m2 review item 10: «المواصفات» (step 2) with the condition cards, after step 1. */
@@ -215,6 +246,45 @@ async function main(): Promise<void> {
       ["account-blocks", "/account/blocks"],
     ];
     for (const [name, path] of memberPages) await shoot(page, dir, name, path);
+    // Task 7.2 (DEC110): «أبلغ» in every place, the dialog empty and with an error, «وصل بلاغك»
+    // with «تريد حظره أيضاً؟», «بلاغاتي» empty and with reports, and the 42-message conversation.
+    await seedReviewReports(stack, false);
+    await shoot(page, dir, "reports-empty", "/account/reports");
+    await shoot(page, dir, "long-conversation", `/messages/${conversation.id}`);
+    await shootAfter(page, dir, "report-message-menu", `/messages/${conversation.id}`, (p) =>
+      openMenu(p, "[data-report-menu='message']"),
+    );
+    await shootAfter(page, dir, "report-conversation-menu", `/messages/${conversation.id}`, (p) =>
+      openMenu(p, "[data-conversation-menu]"),
+    );
+    await shootAfter(page, dir, "report-profile-menu", `/profile/${people.seller}`, (p) =>
+      openMenu(p, "[data-report-menu='header']"),
+    );
+    await shootAfter(page, dir, "report-dialog", `/listing/${listing.id}`, async (p) => {
+      await p.getByRole("button", { name: "أبلغ عن الإعلان" }).click();
+      await expect(p.getByRole("dialog", { name: "أبلغ عن الإعلان" })).toBeVisible();
+    });
+    await shootAfter(page, dir, "report-dialog-error", `/listing/${listing.id}`, async (p) => {
+      await p.getByRole("button", { name: "أبلغ عن الإعلان" }).click();
+      const dialog = p.getByRole("dialog", { name: "أبلغ عن الإعلان" });
+      await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+      await expect(dialog.getByText("اختر سبباً.")).toBeVisible();
+    });
+    // A real report of the conversation each width, marked and removed before the next one so
+    // each shot is a new report (the 24-hour repeat would answer «سبق»).
+    await shootAfter(page, dir, "report-done", `/messages/${conversation.id}`, async (p) => {
+      await seedReviewReports(stack, false);
+      await openMenu(p, "[data-conversation-menu]");
+      await p.locator("[data-conversation-menu] > div > button").first().click();
+      const dialog = p.getByRole("dialog", { name: "أبلغ عن المحادثة" });
+      await dialog.getByRole("radio", { name: /سبب آخر/ }).check();
+      await dialog.getByLabel("اكتب ما حدث", { exact: true }).fill(REVIEW_REPORT_MARK);
+      await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+      await expect(dialog.getByText("وصل بلاغك")).toBeVisible();
+    });
+    const seeded = await seedReviewReports(stack, true);
+    if (seeded < 3) console.error("لا طلب مراجعة للبائع: «بلاغاتي» فيها بلاغان فقط.");
+    await shoot(page, dir, "reports", "/account/reports");
     // DEC105: «واتساب» in «حسابي» with a saved number on (without one: account-whatsapp).
     // The review buyer's number is for this shot only, removed afterwards.
     const buyer = await queryOne<{ id: string }>(

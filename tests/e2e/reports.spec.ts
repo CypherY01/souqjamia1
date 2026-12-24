@@ -1,0 +1,261 @@
+// Task 7.2 (plan/task-7.2.md, DEC110): member reports in the browser. FR43, UC15, API073, API074,
+// DEC110 k (the button's places), l («تريد حظره أيضاً؟»), m and n (the reasons). The layout and axe
+// of the listing page, the open dialog and «بلاغاتي» at the three widths; the flows at 360. The
+// rules (evidence, limits, visibility) are tested in integration (tests/integration/reports.test.ts).
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { logIn, newEmail, signUpThroughApi } from "./auth-helpers.ts";
+import { insertListing, insertWanted, rtlAndAxe, sql, uniqueWord } from "./market-helpers.ts";
+
+type Playwright = Parameters<typeof signUpThroughApi>[0];
+
+interface Party {
+  id: string;
+  email: string;
+}
+
+const members: string[] = [];
+
+function onlyAt(project: string): void {
+  test.skip(test.info().project.name !== project, "the flow is the same at every width");
+}
+
+async function party(
+  playwright: Playwright,
+  baseURL: string | undefined,
+  name: string,
+): Promise<Party> {
+  const email = newEmail("rep");
+  const id = await signUpThroughApi(playwright, baseURL, email, name);
+  members.push(id);
+  return { id, email };
+}
+
+test.afterAll(async () => {
+  await sql(
+    "delete from public.block where blocker_id = any($1::uuid[]) or blocked_id = any($1::uuid[])",
+    [members],
+  );
+});
+
+async function signedIn(browser: Browser, baseURL: string | undefined, email: string) {
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  await logIn(page, email);
+  return { context, page };
+}
+
+/** A same-origin request from the signed-in page, with the CSRF token. */
+async function apiFrom(
+  page: Page,
+  path: string,
+  body: Record<string, unknown>,
+  idempotency = false,
+): Promise<{ status: number; data: { id: string; version: number } }> {
+  return page.evaluate(
+    async ({ url, payload, key }) => {
+      const csrf = await fetch("/api/csrf");
+      const token = ((await csrf.json()) as { data: { token: string } }).data.token;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-csrf-token": token,
+          ...(key ? { "idempotency-key": crypto.randomUUID() } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
+      const json = (await response.json()) as { data: { id: string; version: number } };
+      return { status: response.status, data: json.data };
+    },
+    { url: path, payload: body, key: idempotency },
+  );
+}
+
+async function say(page: Page, id: string, body: string): Promise<void> {
+  const sent = await apiFrom(page, `/api/conversations/${id}/messages`, {
+    client_message_id: crypto.randomUUID(),
+    body,
+  });
+  expect(sent.status).toBe(201);
+}
+
+/** The dialog of a report type, opened. */
+function dialogOf(page: Page, title: string) {
+  return page.getByRole("dialog", { name: title });
+}
+
+test("DEC110 k the listing page's «أبلغ», the open dialog and «بلاغاتي» are right to left without WCAG 2.2 AA violations", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const seller = await party(playwright, baseURL, "بائع بلاغات");
+  const reporter = await party(playwright, baseURL, "مبلّغ تجريبي");
+  const title = `دراجة بلاغ ${uniqueWord()}`;
+  const listing = await insertListing(seller.id, { title, priceMinor: 30_000 });
+  await logIn(page, reporter.email);
+  await page.goto("/account/reports");
+  await expect(page.getByRole("heading", { level: 1, name: "بلاغاتي" })).toBeVisible();
+  await expect(page.getByText("لم تبلّغ عن شيء")).toBeVisible();
+  await rtlAndAxe(page);
+
+  await page.goto(`/listing/${listing}`);
+  const button = page.getByRole("button", { name: "أبلغ عن الإعلان" });
+  await expect(button).toBeEnabled();
+  await button.click();
+  const dialog = dialogOf(page, "أبلغ عن الإعلان");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("بلاغك خاص")).toBeVisible();
+  // DEC110 n: the listing's seven reasons.
+  await expect(dialog.getByRole("radio")).toHaveCount(7);
+  await rtlAndAxe(page);
+  // Nothing is sent before «أرسل البلاغ» (FR43): an empty choice is explained.
+  await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+  await expect(dialog.getByText("اختر سبباً.")).toBeVisible();
+  await rtlAndAxe(page);
+  await dialog.getByRole("radio", { name: /احتيال أو نصب/ }).check();
+  await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+  await expect(dialog.getByText("وصل بلاغك")).toBeVisible();
+  await rtlAndAxe(page);
+  await dialog.getByRole("link", { name: "بلاغاتي" }).click();
+  await expect(page).toHaveURL(/\/account\/reports$/);
+  const card = page.locator("[data-report-list] li").first();
+  await expect(card).toContainText(`إعلان: ${title}`);
+  await expect(card).toContainText("تم الاستلام");
+  await rtlAndAxe(page);
+});
+
+test("DEC110 k the owner sees no «أبلغ», a guest goes to the login page", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const seller = await party(playwright, baseURL, "بائع بلا بلاغ");
+  const listing = await insertListing(seller.id, { title: `مكتب ${uniqueWord()}` });
+  const wanted = await insertWanted(seller.id, { title: `أبحث عن ${uniqueWord()}` });
+  await page.goto(`/listing/${listing}`);
+  await page.getByRole("link", { name: "أبلغ عن الإعلان" }).click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await logIn(page, seller.email);
+  await page.goto(`/listing/${listing}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("[data-report-button]")).toHaveCount(0);
+  await page.goto(`/wanted/${wanted}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("[data-report-button]")).toHaveCount(0);
+  await page.goto(`/profile/${seller.id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("[data-report-menu]")).toHaveCount(0);
+});
+
+test("UC15 «سبب آخر» needs details, Escape closes, a repeat says the report is followed", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const requester = await party(playwright, baseURL, "صاحب طلب");
+  const reporter = await party(playwright, baseURL, "مبلّغ الطلب");
+  const wanted = await insertWanted(requester.id, { title: `كتاب ${uniqueWord()}` });
+  await logIn(page, reporter.email);
+  await page.goto(`/wanted/${wanted}`);
+  const button = page.getByRole("button", { name: "أبلغ عن الطلب" });
+  await button.click();
+  const dialog = dialogOf(page, "أبلغ عن الطلب");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await button.click();
+  await dialog.getByRole("radio", { name: /سبب آخر/ }).check();
+  await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+  await expect(dialog.getByText("اكتب ما حدث، 10 أحرف على الأقل.")).toBeVisible();
+  await dialog.getByLabel("اكتب ما حدث", { exact: true }).fill("قصير");
+  await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+  await expect(dialog.getByText("اكتب 10 أحرف على الأقل.")).toBeVisible();
+  await dialog.getByLabel("اكتب ما حدث", { exact: true }).fill("الطلب ينشر روابط دعاية في الوصف");
+  await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+  await expect(dialog.getByText("وصل بلاغك")).toBeVisible();
+  await dialog.getByRole("button", { name: "إغلاق" }).click();
+  await button.click();
+  await dialog.getByRole("radio", { name: /مكرر أو مزعج/ }).check();
+  await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+  await expect(dialog.getByText("سبق أن أبلغت عن هذا خلال 24 ساعة")).toBeVisible();
+});
+
+test("DEC110 k and l the conversation's ⋮, the message's ⋮ (44px) and «تريد حظره أيضاً؟»", async ({
+  page,
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  const seller = await party(playwright, baseURL, "بائع المحادثة");
+  const buyer = await party(playwright, baseURL, "مشتري المحادثة");
+  const listing = await insertListing(seller.id, { title: `هاتف ${uniqueWord()}` });
+  await logIn(page, buyer.email);
+  await page.goto("/");
+  const started = await apiFrom(page, "/api/conversations", { listing_id: listing });
+  const id = started.data.id;
+  await say(page, id, "هل الهاتف متاح؟");
+  const sellerSide = await signedIn(browser, baseURL, seller.email);
+  await say(sellerSide.page, id, "نعم، أرسل المبلغ أولاً.");
+  await sellerSide.context.close();
+
+  await page.goto(`/messages/${id}`);
+  // The message's ⋮: only on the other party's message, a 44px target.
+  const messageMenus = page.locator("[data-report-menu='message']");
+  await expect(messageMenus).toHaveCount(1);
+  // The thread streams in (Suspense): measure once it is shown.
+  await expect(messageMenus.locator("summary")).toBeVisible();
+  const box = await messageMenus.locator("summary").boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await messageMenus.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "أبلغ عن هذه الرسالة" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // The conversation's ⋮: «أبلغ عن المحادثة» first.
+  await page.locator("[data-conversation-menu] summary").click();
+  const items = page.locator(
+    "[data-conversation-menu] > div > button, [data-conversation-menu] > div > a",
+  );
+  await expect(items.first()).toHaveText("أبلغ عن المحادثة");
+  await items.first().click();
+  const dialog = dialogOf(page, "أبلغ عن المحادثة");
+  await expect(dialog).toBeVisible();
+  // DEC110 n: no «سعر مضلل» for a conversation.
+  await expect(dialog.getByRole("radio")).toHaveCount(6);
+  await dialog.getByRole("radio", { name: /احتيال أو نصب/ }).check();
+  await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+  await expect(dialog.getByText("وصل بلاغك")).toBeVisible();
+  await dialog.getByRole("button", { name: "تريد حظره أيضاً؟" }).click();
+  const block = page.getByRole("dialog", { name: "حظر هذا العضو؟" });
+  await expect(block).toBeVisible();
+  await block.getByRole("button", { name: "احظر" }).click();
+  await expect(dialog.getByText("حظرته.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "تريد حظره أيضاً؟" })).toHaveCount(0);
+});
+
+test("DEC110 k the profile's ⋮ next to «راسل البائع»", async ({ page, playwright, baseURL }) => {
+  onlyAt("mobile-360");
+  const seller = await party(playwright, baseURL, "عضو الملف");
+  const reporter = await party(playwright, baseURL, "مبلّغ الملف");
+  await insertListing(seller.id, { title: `كرسي ${uniqueWord()}` });
+  await logIn(page, reporter.email);
+  await page.goto(`/profile/${seller.id}`);
+  const menu = page.locator("[data-report-menu='header']");
+  await expect(menu).toBeVisible();
+  await menu.locator("summary").click();
+  await menu.getByRole("button", { name: "أبلغ عن هذا العضو" }).click();
+  const dialog = dialogOf(page, "أبلغ عن هذا العضو");
+  await expect(dialog).toBeVisible();
+  // DEC110 n: a member has five reasons.
+  await expect(dialog.getByRole("radio")).toHaveCount(5);
+  await dialog.getByRole("radio", { name: /إساءة أو مضايقة/ }).check();
+  await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
+  await expect(dialog.getByText("وصل بلاغك")).toBeVisible();
+  // No shared conversation: no block offer (DEC95, DEC110 l).
+  await expect(dialog.getByRole("button", { name: "تريد حظره أيضاً؟" })).toHaveCount(0);
+});

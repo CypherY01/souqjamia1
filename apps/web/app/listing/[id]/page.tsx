@@ -27,6 +27,8 @@ import { InfoStrip } from "../../../components/ui/InfoStrip";
 import { LinkButton } from "../../../components/ui/Button";
 import { DateText, Price } from "../../../components/ui/Display";
 import { FavoriteButton } from "../../../components/listings/FavoriteButton";
+import { ReportButton } from "../../../components/reports/ReportButton";
+import reportStyles from "../../../components/reports/reports.module.css";
 import { loadPublicListing, pageFavoriteMode } from "../../../lib/listings/pages";
 import { routes } from "../../../lib/routes";
 import styles from "./page.module.css";
@@ -165,6 +167,17 @@ export default async function ListingPage({ params }: Props) {
                 returnTo={routes.listing(listing.id)}
                 size="page"
               />
+            )}
+            {/* Task 7.2 (DEC110 k): «أبلغ عن الإعلان», a small line of its own, not for the owner. */}
+            {!own && (
+              <div className={reportStyles.row}>
+                <ReportButton
+                  targetType="listing"
+                  targetId={listing.id}
+                  mode={await pageFavoriteMode()}
+                  returnTo={routes.listing(listing.id)}
+                />
+              </div>
             )}
           </div>
         </div>

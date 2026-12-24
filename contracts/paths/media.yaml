@@ -120,7 +120,9 @@ mediaAccess:
       (DEC43) للمشرف والمالك فقط، وكل وصول لها يُسجَّل في التدقيق (DEC27، SEC09، TC86).
       الرابط صالح 60 ثانية كحد أقصى. المهمة 5.3 (DEC91): conversation_id يرجع المقاس w1200 لصورة
       مرسلة في رسالة من نفس المحادثة، وأي شيء آخر 404 NOT_FOUND كالمعرّف غير الموجود.
-      verification_request_id وreport_id يردان 404 حتى المهمتين 7.6 و7.2.
+      verification_request_id يرد 404 حتى المهمة 7.6. والمهمة 7.2 (DEC110 ط): report_id يرجع المقاس w1200
+      لصورة في أدلة ذلك البلاغ، للمالك والمشرف في جلسة إدارة حية فقط، وكل وصول يُسجَّل
+      (report.evidence_viewed)، وأي أحد غيرهما، المبلّغ والمبلّغ عنه معه، 404.
     x-spec-ids: [API041, FR69, BR26, DEC21, DEC27, DEC43, DEC55, DEC91, TC41, TC76, TC86]
     x-access: participant_or_staff
     security:

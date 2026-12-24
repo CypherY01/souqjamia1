@@ -474,8 +474,20 @@ export function ConversationsGallery({ now }: { now: Date }) {
         preview={[]}
       />
       <p>{t("dev.conversations.blocks")}</p>
-      <ConversationMenu otherId={party.id} blockedByMe={false} otherChats preview />
-      <ConversationMenu otherId={party.id} blockedByMe otherChats={false} preview />
+      <ConversationMenu
+        otherId={party.id}
+        blockedByMe={false}
+        otherChats
+        conversationId={CONVERSATION_ID}
+        preview
+      />
+      <ConversationMenu
+        otherId={party.id}
+        blockedByMe
+        otherChats={false}
+        conversationId={CONVERSATION_ID}
+        preview
+      />
       <MessageThread
         conversationId={CONVERSATION_ID}
         meId={ME_ID}

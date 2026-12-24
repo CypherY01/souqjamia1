@@ -11,6 +11,8 @@ import { SafeText } from "../text/SafeText";
 import { Avatar } from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
 import { DateText } from "../ui/Display";
+import { ReportButton } from "../reports/ReportButton";
+import type { FavoriteMode } from "../../lib/favorites/mode";
 import { RatingStars } from "./RatingStars";
 import styles from "./reviews.module.css";
 
@@ -32,7 +34,20 @@ function Author({ review }: { review: PublicReview }) {
   );
 }
 
-export function ReviewList({ reviews }: { reviews: readonly PublicReview[] }) {
+/** Task 7.2 (DEC110 k): «أبلغ» in each review's footer, never on the reader's own review. */
+export interface ReviewReport {
+  mode: FavoriteMode;
+  viewerId: string | null;
+  returnTo: string;
+}
+
+export function ReviewList({
+  reviews,
+  report,
+}: {
+  reviews: readonly PublicReview[];
+  report?: ReviewReport;
+}) {
   return (
     <ul className={styles.list}>
       {reviews.map((review) => (
@@ -55,9 +70,25 @@ export function ReviewList({ reviews }: { reviews: readonly PublicReview[] }) {
               <SafeText text={review.comment} newTabLabel={t("ui.newTab")} links={false} />
             </p>
           )}
-          <p className={styles.muted}>
-            <DateText value={review.created_at} />
-          </p>
+          <div className={styles.itemFoot}>
+            <p className={styles.muted}>
+              <DateText value={review.created_at} />
+            </p>
+            {report !== undefined &&
+              (review.author.id === null || review.author.id !== report.viewerId) && (
+                <ReportButton
+                  targetType="review"
+                  targetId={review.id}
+                  mode={report.mode}
+                  returnTo={report.returnTo}
+                  accessibleName={
+                    review.author.state === "deleted" || review.author.display_name === null
+                      ? t("reports.button.reviewFormer")
+                      : t("reports.button.reviewName", { name: review.author.display_name })
+                  }
+                />
+              )}
+          </div>
         </li>
       ))}
     </ul>

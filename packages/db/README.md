@@ -521,6 +521,16 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **الحذف:** المُطلق `account_control_whatsapp` يحذف الرقم عند تعيين `deletion_requested_at` (DEC105 h)، فاسترجاع الحساب لا يُعيده.
 - **لا يصل الرقم** إلى البريد أو الإشعارات أو السجل أو التدقيق، ولا إلى قراءة المحادثة (API053 بلا حقل واتساب؛ الحالة تُقرأ لصفحة المحادثة وحدها في المعاملة نفسها).
 
+## البلاغات من جهة العضو (المهمة 7.2، DEC110)
+
+- **الجداول:** `public.report` (المبلّغ، نوع الهدف ومعرّفه، العضو خلف الهدف `target_user_id`، السبب، التفاصيل، `target_label` لقطة الاسم أو العنوان، الحالة، `version`) و`public.report_evidence` (حتى 11 صفاً لكل بلاغ، `content` jsonb، `media_ids`، لا تتغير: المُطلق `report_evidence_no_update`). RLS مفعّل بلا أي منح. القيود: `report_reason_fits` (السبب يناسب النوع، `app.report_reason_allowed`، الجدول في DEC110 ن)، وقواعد التفاصيل (NFC ومقصوصة، 1 إلى 2000، و10 على الأقل مع `other`)، و`closed_at` مع `actioned`/`dismissed` فقط، ولا بلاغ عن النفس (`report_not_self`).
+- **الدوال:** `app.create_report(type, target, reason, details, key)` (API073، Idempotency-Key): يتحقق من ظهور الهدف للمبلّغ بقواعد القراءة العامة نفسها (`public_listing_visible`، `public_wanted_visible`، طرف المحادثة، رسالة الطرف الآخر النصية أو المصوّرة، تقييم ظاهر `review_public`، ملف ظاهر)، وإلا `NOT_FOUND` واحد؛ محتواه هو `SELF_ACTION`. قفل ملف المبلّغ ثم صف الهدف FOR SHARE (لا قفل لملف العضو المُبلَّغ عنه). الهدف نفسه خلال 24 ساعة يُرجع البلاغ الأول بلا عدّ (`duplicate`)؛ RL10 = 10 بلاغات جديدة في 24 ساعة متحركة، تُعدّ من الصفوف. الأدلة في المعاملة نفسها (DEC43 وDEC60). `can_block` للمحادثة والرسالة والعضو فقط، حين توجد محادثة مشتركة ولا حظر من المبلّغ. التدقيق `report.created` بلا سبب أو نص.
+- **قراءة المبلّغ:** `app.my_reports(status, after_key, after_id, limit)` (API074) و`app.my_report(id)` (API075) بأسماء أعمدة، بكلمات المبلّغ: `received`، `in_review`، `closed` مع `action_taken`/`no_violation`؛ بلا تفاصيل أو أدلة. `app.deal_received_review_ids(deals)`: معرّف تقييم الطرف الآخر الظاهر في صفقات العضو، لزر «أبلغ» في صفحة الصفقة.
+- **صور الأدلة:** `app.report_media_access(media, report)` (API041 `report_id`): للمشرف والمالك في جلسة إدارة حية فقط (`app.staff_actor`)، وصورة في أدلة ذلك البلاغ فقط، ويُدقَّق `report.evidence_viewed`. لا يصل العضو إليها، ولا المبلّغ.
+- **الاحتفاظ (RET05):** `app.media_cleanup_claim` لا يحذف صورة منتهية يحملها بلاغ مفتوح أو أُغلق قبل أقل من 365 يوماً (`app.media_held_by_report`).
+- **لا إشعار** للعضو المُبلَّغ عنه ولا يعرف بالبلاغ (BR17). المعالجة وقائمة المشرف في المهمة 7.3.
+- **أدوات الاختبار:** `tests/integration/reports.test.ts`؛ بيانات المراجعة `seedReviewReports` (`scripts/review-listings.ts`) تَسِم صفوفها بـ `REVIEW_REPORT_MARK` في التفاصيل وتحذف الموسومة فقط.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.

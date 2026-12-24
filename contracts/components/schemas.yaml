@@ -1679,11 +1679,17 @@ MyReview:
 
 ReceivedReview:
   type: object
-  required: [shown, shows_at, rating, comment, created_at]
+  required: [id, shown, shows_at, rating, comment, created_at]
   description: >-
     تقييم الطرف الآخر للقارئ (DEC108 أ): يعرف القارئ أنه وصل، ولا يرى نجومه ولا تعليقه حتى يقيّم هو أو
     تمضي 14 يوماً من الاكتمال (rating وcomment وcreated_at null قبلها).
   properties:
+    id:
+      anyOf:
+        - $ref: '#/Uuid'
+        - type: 'null'
+      description: >-
+        معرّف التقييم بعد ظهوره وما دام غير مخفي بالإشراف، للبلاغ عنه (DEC110 ك)، وnull قبل ذلك.
     shown:
       type: boolean
     shows_at:
@@ -1847,7 +1853,10 @@ ReportInput:
   type: object
   additionalProperties: false
   required: [target_type, target_id, reason]
-  description: سبب other يتطلب تفصيلاً من 10 إلى 2000 محرف (UC15).
+  description: >-
+    سبب other يتطلب تفصيلاً من 10 إلى 2000 محرف (UC15). والسبب يناسب نوع الهدف (DEC110 ن):
+    misleading_price للإعلان والطلب فقط، وillegal_goods لغير التقييم والعضو، وspam لغير التقييم.
+    غير ذلك 422 برمز الحقل reason هو not_allowed_for_target.
   properties:
     target_type:
       $ref: '#/ReportTargetType'
@@ -1869,23 +1878,38 @@ ReportInput:
 
 ReportReceipt:
   type: object
-  required: [id, status]
+  required: [id, status, duplicate, can_block]
   properties:
     id:
       $ref: '#/Uuid'
       description: مرجع خاص للمتابعة. بلاغ مطابق خلال 24 ساعة يرجع نفس المرجع.
     status:
       $ref: '#/ReporterStatus'
+    duplicate:
+      type: boolean
+      description: >-
+        true إن كان للمبلّغ بلاغ على نفس الهدف خلال 24 ساعة، أياً كان السبب، فهذا مرجعه ولم يتغير شيء
+        (DEC110 ب).
+    can_block:
+      type: boolean
+      description: >-
+        للبلاغ عن عضو أو محادثة أو رسالة: true إن كان المبلّغ يستطيع حظر العضو الآن (محادثة مشتركة
+        بينهما، DEC95، ولم يحظره بعد)، فيعرض التأكيد «تريد حظره أيضاً؟» (DEC110 ل). false لغير ذلك.
 
 MyReport:
   type: object
-  required: [id, target_type, reason, status, outcome, created_at, closed_at]
+  required: [id, target_type, target_label, reason, status, outcome, created_at, closed_at]
   description: بلا أدلة الأطراف الأخرى وبلا هوية المراجع (API074).
   properties:
     id:
       $ref: '#/Uuid'
     target_type:
       $ref: '#/ReportTargetType'
+    target_label:
+      type: [string, 'null']
+      description: >-
+        وصف الهدف كما رآه المبلّغ وقت التقديم (DEC110 و): عنوان الإعلان أو الطلب، أو اسم العضو. نص
+        عضو يُعرض نصاً عادياً، وnull لكاتب تقييم حذف حسابه. لا رابط إلى الهدف.
     reason:
       $ref: '#/ReportReason'
     status:

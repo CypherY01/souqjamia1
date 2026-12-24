@@ -23,6 +23,8 @@ import { Alert } from "../ui/Alert";
 import { Button, iconButtonClassName } from "../ui/Button";
 import dialogStyles from "../ui/Dialog.module.css";
 import { blockProblem } from "./BlockControl";
+import { BlockDialog } from "./BlockDialog";
+import { ReportDialog } from "../reports/ReportDialog";
 import { cx } from "../../lib/cx";
 import styles from "./conversations.module.css";
 
@@ -33,6 +35,8 @@ export interface ConversationMenuProps {
   blockedByMe: boolean;
   /** DEC104: the reader has other conversations with this member. */
   otherChats: boolean;
+  /** Task 7.2 (DEC110): the conversation's id, for «أبلغ عن المحادثة» (the menu's first item). */
+  conversationId: string;
   /** The /dev/ui gallery only: no request. */
   preview?: boolean;
 }
@@ -41,6 +45,7 @@ export function ConversationMenu({
   otherId,
   blockedByMe,
   otherChats,
+  conversationId,
   preview = false,
 }: ConversationMenuProps) {
   const router = useRouter();
@@ -51,7 +56,6 @@ export function ConversationMenu({
   const blockRef = useRef<HTMLDialogElement>(null);
   const unblockRef = useRef<HTMLDialogElement>(null);
   const base = useId();
-  const blockTitle = `${base}-block`;
   const unblockTitle = `${base}-unblock`;
 
   // A press outside the open menu closes it.
@@ -101,6 +105,27 @@ export function ConversationMenu({
           <span className="visually-hidden">{t("conversations.conversation.menu")}</span>
         </summary>
         <div className={styles.menuPanel}>
+          {/* Task 7.2 (FR43, DEC110 k): the first item; a block does not stop a report (DEC12). */}
+          <ReportDialog
+            targetType="conversation"
+            targetId={conversationId}
+            blockUserId={blockedByMe ? null : otherId}
+            preview={preview}
+            trigger={(open, ready) => (
+              <button
+                type="button"
+                className={styles.menuItem}
+                disabled={!ready}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  closeMenu();
+                  open();
+                }}
+              >
+                {t("reports.button.conversation")}
+              </button>
+            )}
+          />
           {otherChats && (
             <Link href={routes.messagesWith(otherId)} className={styles.menuItem}>
               {t("conversations.conversation.otherChats")}
@@ -121,42 +146,7 @@ export function ConversationMenu({
         </div>
       </details>
 
-      <dialog ref={blockRef} className={dialogStyles.dialog} aria-labelledby={blockTitle}>
-        <h2 id={blockTitle} className={dialogStyles.title}>
-          {t("blocks.block.title")}
-        </h2>
-        <div className={dialogStyles.body}>
-          <p>{t("blocks.block.effects")}</p>
-          <ul>
-            <li>{t("blocks.block.effectMessages")}</li>
-            <li>{t("blocks.block.effectCancel")}</li>
-            <li>{t("blocks.block.effectHistory")}</li>
-            <li>{t("blocks.block.effectDeal")}</li>
-            <li>{t("blocks.block.effectReport")}</li>
-          </ul>
-        </div>
-        <div className={dialogStyles.actions}>
-          <Button
-            variant="danger"
-            loading={busy}
-            loadingLabel={t("blocks.block.submitting")}
-            onClick={() => {
-              blockRef.current?.close();
-              void change("PUT");
-            }}
-          >
-            {t("blocks.block.confirm")}
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              blockRef.current?.close();
-            }}
-          >
-            {t("blocks.block.cancel")}
-          </Button>
-        </div>
-      </dialog>
+      <BlockDialog dialogRef={blockRef} busy={busy} onConfirm={() => void change("PUT")} />
 
       <dialog ref={unblockRef} className={dialogStyles.dialog} aria-labelledby={unblockTitle}>
         <h2 id={unblockTitle} className={dialogStyles.title}>

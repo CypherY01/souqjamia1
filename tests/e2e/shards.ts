@@ -24,6 +24,7 @@ export const E2E_SHARDS: Record<"1" | "2", readonly string[]> = {
     "offers.spec.ts",
     "profile.spec.ts",
     "recovery.spec.ts",
+    "reports.spec.ts",
     "sell.spec.ts",
     "shell.spec.ts",
     "wanted.spec.ts",

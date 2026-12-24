@@ -715,6 +715,8 @@
 }
 
 .messageMeta {
+  /* The p's margin, kept for the div (task 7.2). */
+  margin-block: 0 var(--space-2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
