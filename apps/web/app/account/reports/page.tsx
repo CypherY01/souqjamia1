@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { REPORTER_STATUSES } from "@souq/domain";
 import { t } from "@souq/i18n";
 import { ReportCard } from "../../../components/reports/ReportCard";
+import { cx } from "../../../lib/cx";
 import styles from "../../../components/reports/reports.module.css";
 import wantedStyles from "../../../components/wanted/wanted.module.css";
 import { Alert } from "../../../components/ui/Alert";
@@ -73,10 +74,10 @@ export default async function MyReportsPage({
       <h1>{t("reports.mine.title")}</h1>
       <p className={styles.muted}>{t("reports.mine.intro")}</p>
       <nav aria-label={t("reports.mine.filter.label")}>
-        <ul className={wantedStyles.tabs}>
+        <ul className={styles.filters}>
           <li>
             <a
-              className={wantedStyles.tab}
+              className={cx(wantedStyles.tab, styles.filter)}
               href={hrefOf(null)}
               aria-current={status === null ? "page" : undefined}
             >
@@ -86,7 +87,7 @@ export default async function MyReportsPage({
           {REPORTER_STATUSES.map((value) => (
             <li key={value}>
               <a
-                className={wantedStyles.tab}
+                className={cx(wantedStyles.tab, styles.filter)}
                 href={hrefOf(value)}
                 aria-current={value === status ? "page" : undefined}
               >

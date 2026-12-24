@@ -37,14 +37,77 @@
   justify-content: flex-start;
 }
 
-.panel {
+/* Owner review of 7.2 (item 2): the dialog is a column, the title on top, the content scrolling
+   and the footer («أرسل البلاغ», «إلغاء») always shown. The attribute keeps a closed dialog
+   hidden and outranks the shared .dialog's padding and overflow. */
+.dialog[open] {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  padding: 0;
+  overflow: hidden;
 }
 
-.panel p {
+.head {
+  flex: none;
   margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+.sheet {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.sheet p {
+  margin: 0;
+}
+
+.scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--space-1) var(--space-4) var(--space-3);
+}
+
+/* The fieldset's and the field's own bottom margins: the gap spaces them here. */
+.scroll fieldset,
+.scroll > div {
+  margin-block-end: 0;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-block-start: 1px solid var(--color-divider);
+  background-color: var(--color-card);
+}
+
+.footError {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .head {
+    padding: var(--space-5) var(--space-5) var(--space-2);
+  }
+
+  .scroll {
+    padding-inline: var(--space-5);
+  }
+
+  .foot {
+    padding: var(--space-3) var(--space-5) var(--space-5);
+  }
 }
 
 .privacy {
@@ -68,7 +131,8 @@
 /* The message's ⋮ (owner edit 2): a muted icon with a 44px touch area that does not make the
    bubble taller (the negative block margins give back what the target adds to the meta line). */
 .messageMenu {
-  position: relative;
+  /* The panel is placed by the bubble (.theirs is relative), not by the ⋮. */
+  position: static;
   margin-block: calc((var(--target-size) - 1.25rem) / -2);
   margin-inline-start: calc(var(--space-2) * -1);
 }
@@ -80,7 +144,8 @@
   inline-size: var(--target-size);
   block-size: var(--target-size);
   border-radius: var(--radius-pill);
-  color: var(--color-text-muted);
+  /* Owner review of 7.2 (item 4): quieter than the text, at least 3:1 (design-tokens test). */
+  color: var(--color-icon-soft);
   list-style: none;
   cursor: pointer;
 }
@@ -89,7 +154,8 @@
   display: none;
 }
 
-.messageMenuButton:hover {
+.messageMenuButton:hover,
+.messageMenu[open] > .messageMenuButton {
   color: var(--color-text);
 }
 
@@ -98,15 +164,15 @@
   outline-offset: -4px;
 }
 
+/* Owner review of 7.2 (item 7): under the bubble, never over the message's text. The other
+   party's bubble sits at the thread's inline start, so the panel starts at the bubble's start
+   edge and grows toward the free side: always on the screen. The meta row is muted and small:
+   the menu is not. */
 .messageMenuPanel {
   position: absolute;
-  inset-block-end: calc(100% - var(--space-2));
-  /* The ⋮ sits at the bubble's inline end: the panel opens back over the bubble, never past
-     the screen's edge (owner edit 2). The meta row is muted and small: the menu is not. */
-  inset-inline-end: 0;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-start: 0;
   z-index: 20;
-  color: var(--color-text);
-  font-size: var(--text-base);
   display: flex;
   flex-direction: column;
   min-inline-size: 13rem;
@@ -114,6 +180,41 @@
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-card);
   background-color: var(--color-card);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
+  font-size: var(--text-base);
+}
+
+/* The profile's ⋮ (owner review of 7.2, item 1): the row is centered on a phone, so the panel
+   is as wide as its item and opens from the ⋮'s start edge toward its end, on the screen at
+   every width. The attribute outranks the conversation menu's panel. */
+[data-report-menu="header"] > .headerPanel {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  min-inline-size: max-content;
+}
+
+/* «بلاغاتي». Owner review of 7.2 (item 6): the filters stay one row, smaller, and scroll
+   sideways if a width is too narrow (the block padding keeps the focus ring visible). */
+.filters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.filters > li {
+  flex: none;
+}
+
+.filters .filter {
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 /* «بلاغاتي». */

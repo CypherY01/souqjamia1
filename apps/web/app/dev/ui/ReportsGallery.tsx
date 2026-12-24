@@ -1,6 +1,6 @@
 // Task 7.2 (DEC110): the report components. The small «أبلغ» button, the profile's ⋮ and the
 // message's ⋮ (their dialogs send nothing here), the dialog's content in each state (the form
-// empty, with errors, a review's four reasons, «وصل بلاغك» with and after «تريد حظره أيضاً؟», the
+// empty, with errors, a review's four reasons, «وصل بلاغك» with and after «احظر هذا العضو أيضاً», the
 // duplicate), and the cards of «بلاغاتي» in the four states.
 import { t } from "@souq/i18n";
 import { ReportButton } from "../../../components/reports/ReportButton";

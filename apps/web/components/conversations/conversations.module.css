@@ -475,6 +475,8 @@
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-card);
   background-color: var(--color-card);
+  /* A layer over the content (owner review of 7.2, item 1). */
+  box-shadow: var(--shadow-overlay);
 }
 
 .menuItem {
@@ -691,6 +693,8 @@
 }
 
 .theirs {
+  /* The message's ⋮ menu is placed under this bubble (task 7.2, owner review item 7). */
+  position: relative;
   align-self: flex-start;
   border-end-start-radius: var(--space-1);
   background-color: var(--color-bubble-other);
@@ -715,8 +719,6 @@
 }
 
 .messageMeta {
-  /* The p's margin, kept for the div (task 7.2). */
-  margin-block: 0 var(--space-2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

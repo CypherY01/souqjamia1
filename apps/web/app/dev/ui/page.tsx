@@ -331,6 +331,13 @@ export default function DevUiPage() {
             options={conditionOptions()}
             error={t("dev.choices.errorText")}
           />
+          <ChoiceCards
+            name="dev-choice-compact"
+            legend={t("dev.choices.compact")}
+            options={conditionOptions()}
+            defaultValue="like_new"
+            compact
+          />
         </div>
       </Section>
 

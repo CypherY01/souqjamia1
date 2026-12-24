@@ -30,7 +30,7 @@ export interface ReportMenuProps {
   mode: FavoriteMode;
   /** The local path the guest's login comes back to. */
   returnTo: string;
-  /** DEC110 l: the member «تريد حظره أيضاً؟» blocks; null: none. */
+  /** DEC110 l: the member «احظر هذا العضو أيضاً» blocks; null: none. */
   blockUserId?: string | null;
   preview?: boolean;
 }
@@ -73,6 +73,12 @@ export function ReportMenu({
       ref={menuRef}
       className={message ? styles.messageMenu : conversationStyles.menu}
       data-report-menu={variant}
+      onToggle={(event) => {
+        // Under the last message the panel would sit below the thread's scroll edge: bring it in
+        // (owner review of 7.2, item 7).
+        if (!message || !event.currentTarget.open) return;
+        event.currentTarget.lastElementChild?.scrollIntoView({ block: "nearest" });
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || menuRef.current?.open !== true) return;
         closeMenu();
@@ -89,7 +95,11 @@ export function ReportMenu({
         <MoreVertical size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
         <span className="visually-hidden">{menuLabel}</span>
       </summary>
-      <div className={message ? styles.messageMenuPanel : conversationStyles.menuPanel}>
+      <div
+        className={
+          message ? styles.messageMenuPanel : cx(conversationStyles.menuPanel, styles.headerPanel)
+        }
+      >
         {mode === "guest" ? (
           <Link
             className={item}

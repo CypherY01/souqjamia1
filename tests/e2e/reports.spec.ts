@@ -1,5 +1,5 @@
 // Task 7.2 (plan/task-7.2.md, DEC110): member reports in the browser. FR43, UC15, API073, API074,
-// DEC110 k (the button's places), l («تريد حظره أيضاً؟»), m and n (the reasons). The layout and axe
+// DEC110 k (the button's places), l («احظر هذا العضو أيضاً»), m and n (the reasons). The layout and axe
 // of the listing page, the open dialog and «بلاغاتي» at the three widths; the flows at 360. The
 // rules (evidence, limits, visibility) are tested in integration (tests/integration/reports.test.ts).
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -97,6 +97,13 @@ test("DEC110 k the listing page's «أبلغ», the open dialog and «بلاغا
   await page.goto("/account/reports");
   await expect(page.getByRole("heading", { level: 1, name: "بلاغاتي" })).toBeVisible();
   await expect(page.getByText("لم تبلّغ عن شيء")).toBeVisible();
+  // Owner review of 7.2 (item 6): the four filters stay on one row.
+  const tops = await page
+    .locator("nav li")
+    .filter({ has: page.locator("a[href*='/account/reports']") })
+    .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(4);
+  expect(new Set(tops).size).toBe(1);
   await rtlAndAxe(page);
 
   await page.goto(`/listing/${listing}`);
@@ -108,10 +115,17 @@ test("DEC110 k the listing page's «أبلغ», the open dialog and «بلاغا
   await expect(dialog.getByText("بلاغك خاص")).toBeVisible();
   // DEC110 n: the listing's seven reasons.
   await expect(dialog.getByRole("radio")).toHaveCount(7);
+  // Owner review of 7.2 (item 2): the footer is shown without scrolling.
+  await expect(dialog.getByRole("button", { name: "أرسل البلاغ" })).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "إلغاء" })).toBeInViewport();
   await rtlAndAxe(page);
-  // Nothing is sent before «أرسل البلاغ» (FR43): an empty choice is explained.
+  // Nothing is sent before «أرسل البلاغ» (FR43): an empty choice is explained, by the reasons
+  // (focused, owner review item 3) and by the footer.
   await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
-  await expect(dialog.getByText("اختر سبباً.")).toBeVisible();
+  await expect(dialog.getByRole("radio").first()).toBeFocused();
+  await expect(dialog.getByRole("group", { name: "ما المشكلة؟" })).toContainText("اختر سبباً.");
+  await expect(dialog.locator("[data-report-foot-error]")).toHaveText("اختر سبباً.");
+  await expect(dialog.getByRole("button", { name: "أرسل البلاغ" })).toBeInViewport();
   await rtlAndAxe(page);
   await dialog.getByRole("radio", { name: /احتيال أو نصب/ }).check();
   await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
@@ -169,10 +183,13 @@ test("UC15 «سبب آخر» needs details, Escape closes, a repeat says the rep
   await button.click();
   await dialog.getByRole("radio", { name: /سبب آخر/ }).check();
   await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
-  await expect(dialog.getByText("اكتب ما حدث، 10 أحرف على الأقل.")).toBeVisible();
+  await expect(dialog.locator("[data-report-foot-error]")).toHaveText(
+    "اكتب ما حدث، 10 أحرف على الأقل.",
+  );
+  await expect(dialog.getByLabel("اكتب ما حدث", { exact: true })).toBeFocused();
   await dialog.getByLabel("اكتب ما حدث", { exact: true }).fill("قصير");
   await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
-  await expect(dialog.getByText("اكتب 10 أحرف على الأقل.")).toBeVisible();
+  await expect(dialog.locator("[data-report-foot-error]")).toHaveText("اكتب 10 أحرف على الأقل.");
   await dialog.getByLabel("اكتب ما حدث", { exact: true }).fill("الطلب ينشر روابط دعاية في الوصف");
   await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
   await expect(dialog.getByText("وصل بلاغك")).toBeVisible();
@@ -183,7 +200,7 @@ test("UC15 «سبب آخر» needs details, Escape closes, a repeat says the rep
   await expect(dialog.getByText("سبق أن أبلغت عن هذا خلال 24 ساعة")).toBeVisible();
 });
 
-test("DEC110 k and l the conversation's ⋮, the message's ⋮ (44px) and «تريد حظره أيضاً؟»", async ({
+test("DEC110 k and l the conversation's ⋮, the message's ⋮ (44px) and «احظر هذا العضو أيضاً»", async ({
   page,
   browser,
   playwright,
@@ -213,7 +230,21 @@ test("DEC110 k and l the conversation's ⋮, the message's ⋮ (44px) and «تر
   expect(box?.height).toBeGreaterThanOrEqual(44);
   await messageMenus.locator("summary").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "أبلغ عن هذه الرسالة" })).toBeVisible();
+  const item = page.getByRole("button", { name: "أبلغ عن هذه الرسالة" });
+  await expect(item).toBeVisible();
+  // Owner review of 7.2 (item 7): the panel opens under the ⋮, never over the message's text.
+  const text = await messageMenus
+    .locator("xpath=ancestor::li[1]")
+    .getByText("نعم، أرسل المبلغ أولاً.")
+    .boundingBox();
+  const panel = await messageMenus.locator("summary + div").boundingBox();
+  expect(text).not.toBeNull();
+  expect(panel).not.toBeNull();
+  if (text !== null && panel !== null) {
+    expect(panel.y).toBeGreaterThanOrEqual(text.y + text.height - 1);
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(360);
+  }
   await page.keyboard.press("Escape");
 
   // The conversation's ⋮: «أبلغ عن المحادثة» first.
@@ -230,16 +261,15 @@ test("DEC110 k and l the conversation's ⋮, the message's ⋮ (44px) and «تر
   await dialog.getByRole("radio", { name: /احتيال أو نصب/ }).check();
   await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
   await expect(dialog.getByText("وصل بلاغك")).toBeVisible();
-  await dialog.getByRole("button", { name: "تريد حظره أيضاً؟" }).click();
+  await dialog.getByRole("button", { name: "احظر هذا العضو أيضاً" }).click();
   const block = page.getByRole("dialog", { name: "حظر هذا العضو؟" });
   await expect(block).toBeVisible();
   await block.getByRole("button", { name: "احظر" }).click();
   await expect(dialog.getByText("حظرته.")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "تريد حظره أيضاً؟" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "احظر هذا العضو أيضاً" })).toHaveCount(0);
 });
 
 test("DEC110 k the profile's ⋮ next to «راسل البائع»", async ({ page, playwright, baseURL }) => {
-  onlyAt("mobile-360");
   const seller = await party(playwright, baseURL, "عضو الملف");
   const reporter = await party(playwright, baseURL, "مبلّغ الملف");
   await insertListing(seller.id, { title: `كرسي ${uniqueWord()}` });
@@ -247,7 +277,31 @@ test("DEC110 k the profile's ⋮ next to «راسل البائع»", async ({ pa
   await page.goto(`/profile/${seller.id}`);
   const menu = page.locator("[data-report-menu='header']");
   await expect(menu).toBeVisible();
+  // Owner review of 7.2 (item 1): «راسل البائع» keeps its size, the ⋮ on its row.
+  const contact = await page
+    .locator("[data-profile-contact]")
+    .getByRole("button", { name: /^راسل البائع/ })
+    .or(page.locator("a[data-profile-contact]"))
+    .first()
+    .boundingBox();
+  const dots = await menu.locator("summary").boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(contact).not.toBeNull();
+  expect(dots).not.toBeNull();
+  if (contact !== null && dots !== null) {
+    expect(contact.width).toBeLessThan(Math.max(320, width / 2));
+    expect(Math.abs(contact.y + contact.height / 2 - (dots.y + dots.height / 2))).toBeLessThan(4);
+  }
   await menu.locator("summary").click();
+  // A layer over the page, with a shadow.
+  await expect(menu.locator("summary + div")).not.toHaveCSS("box-shadow", "none");
+  // On the screen at every width, its item whole.
+  const open = await menu.locator("summary + div").boundingBox();
+  expect(open).not.toBeNull();
+  if (open !== null) {
+    expect(open.x).toBeGreaterThanOrEqual(0);
+    expect(open.x + open.width).toBeLessThanOrEqual(width);
+  }
   await menu.getByRole("button", { name: "أبلغ عن هذا العضو" }).click();
   const dialog = dialogOf(page, "أبلغ عن هذا العضو");
   await expect(dialog).toBeVisible();
@@ -257,5 +311,5 @@ test("DEC110 k the profile's ⋮ next to «راسل البائع»", async ({ pa
   await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
   await expect(dialog.getByText("وصل بلاغك")).toBeVisible();
   // No shared conversation: no block offer (DEC95, DEC110 l).
-  await expect(dialog.getByRole("button", { name: "تريد حظره أيضاً؟" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "احظر هذا العضو أيضاً" })).toHaveCount(0);
 });

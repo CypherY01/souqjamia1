@@ -111,6 +111,22 @@
   color: var(--color-primary);
 }
 
+/* Owner review of 7.2 (item 2): less padding, and the radio on the label's first line, at the
+   start of the row, however long the explanation under it. */
+.compact .card {
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.compact .input {
+  margin-block-start: 0.125rem;
+}
+
+.compact .text {
+  gap: 0;
+}
+
 .checked .mark,
 .card:has(.input:checked) .mark {
   visibility: visible;

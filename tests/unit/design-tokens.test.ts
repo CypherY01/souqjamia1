@@ -87,6 +87,9 @@ const boundaryPairs: [string, string][] = [
   ["control-border", "card"],
   ["control-border", "page"],
   ["control-border", "surface-muted"],
+  // Owner review of 7.2 (item 4): the message's quiet ⋮ on the other party's bubble.
+  ["icon-soft", "bubble-other"],
+  ["icon-soft", "card"],
 ];
 
 describe("design tokens (chapter 02, WCAG 2.2 AA)", () => {

@@ -50,6 +50,9 @@
   /* Lines. Owner decision on task 1.5, item 4: controls and every interactive boundary use
      --color-control-border (4.8:1); --color-divider is for decorative separators only. */
   --color-control-border: #6b7280;
+  /* Owner review of 7.2 (item 4): a quiet icon (the message's ⋮), 3.39:1 on white, above the
+     3:1 for non-text marks; tests/unit/design-tokens.test.ts checks it. */
+  --color-icon-soft: #858c97;
   --color-divider: #e5e7eb;
   /* DEC105: the official WhatsApp logo green, for the logo only (never text; the button is white
      with --color-text and --color-control-border). */
@@ -57,6 +60,8 @@
 
   /* Focus: a 3px ring in the primary color, white on dark surfaces. */
   --color-focus: var(--color-primary);
+  /* Owner review of 7.2 (item 1): a menu or panel floating over the page. */
+  --shadow-overlay: 0 6px 20px rgb(6 36 27 / 18%), 0 1px 3px rgb(6 36 27 / 12%);
   --focus-ring-width: 3px;
 
   /* Radii (DEC103: 8/12/16 instead of chapter 02's 12/16/24); chat bubbles 16px. */

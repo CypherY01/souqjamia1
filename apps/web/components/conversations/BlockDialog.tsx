@@ -3,7 +3,7 @@
 // block (no new messages, images or offers between the two; pending offers cancelled for good;
 // history readable; no notice; a pending deal stays; reporting stays, DEC12, DEC39, DEC95).
 // Shared by the conversation's ⋮ menu (ConversationMenu) and, from task 7.2, the report's
-// confirmation «تريد حظره أيضاً؟» (ReportDialog, DEC110 l). The caller owns the request.
+// confirmation «احظر هذا العضو أيضاً» (ReportDialog, DEC110 l). The caller owns the request.
 import { useId, type RefObject } from "react";
 import { t } from "@souq/i18n";
 import { Button } from "../ui/Button";

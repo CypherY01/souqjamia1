@@ -30,6 +30,8 @@ interface ChoiceCardsProps {
   error?: string;
   /** Content between the legend and the cards, such as a search field. */
   children?: ReactNode;
+  /** Owner review of 7.2 (item 2): tighter cards with the radio on the label's line (a dialog). */
+  compact?: boolean;
 }
 
 export function ChoiceCards({
@@ -42,6 +44,7 @@ export function ChoiceCards({
   hint,
   error,
   children,
+  compact = false,
 }: ChoiceCardsProps) {
   const hintId = `${name}-hint`;
   const errorId = `${name}-error`;
@@ -50,7 +53,7 @@ export function ChoiceCards({
     .join(" ");
   return (
     <fieldset
-      className={styles.fieldset}
+      className={cx(styles.fieldset, compact && styles.compact)}
       aria-describedby={described === "" ? undefined : described}
     >
       <legend className={styles.legend}>{legend}</legend>

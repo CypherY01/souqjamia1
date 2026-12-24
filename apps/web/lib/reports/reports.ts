@@ -6,7 +6,7 @@
 //    and the evidence come from the database, never the body.
 //  - DEC110 n: the reason must fit the target type (VALIDATION_FAILED reason
 //    not_allowed_for_target), checked here and again by the database.
-//  - DEC110 l: can_block tells the confirmation whether to offer «تريد حظره أيضاً؟».
+//  - DEC110 l: can_block tells the confirmation whether to offer «احظر هذا العضو أيضاً».
 //  - API074 and API075: the reporter's own reports in the reporter's words (section 6.3), never
 //    the evidence or the reviewer; another member's report is NOT_FOUND (TC76).
 //  - The details never go to a log, a notification, an email or the audit (BR17).

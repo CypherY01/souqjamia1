@@ -247,7 +247,7 @@ async function main(): Promise<void> {
     ];
     for (const [name, path] of memberPages) await shoot(page, dir, name, path);
     // Task 7.2 (DEC110): «أبلغ» in every place, the dialog empty and with an error, «وصل بلاغك»
-    // with «تريد حظره أيضاً؟», «بلاغاتي» empty and with reports, and the 42-message conversation.
+    // with «احظر هذا العضو أيضاً», «بلاغاتي» empty and with reports, and the 42-message conversation.
     await seedReviewReports(stack, false);
     await shoot(page, dir, "reports-empty", "/account/reports");
     await shoot(page, dir, "long-conversation", `/messages/${conversation.id}`);
@@ -256,6 +256,14 @@ async function main(): Promise<void> {
     );
     await shootAfter(page, dir, "report-conversation-menu", `/messages/${conversation.id}`, (p) =>
       openMenu(p, "[data-conversation-menu]"),
+    );
+    // Owner review of 7.2 (item 1): the profile's head with the ⋮ closed, then open.
+    await shootAfter(
+      page,
+      dir,
+      "report-profile-closed",
+      `/profile/${people.seller}`,
+      async () => {},
     );
     await shootAfter(page, dir, "report-profile-menu", `/profile/${people.seller}`, (p) =>
       openMenu(p, "[data-report-menu='header']"),
@@ -268,7 +276,7 @@ async function main(): Promise<void> {
       await p.getByRole("button", { name: "أبلغ عن الإعلان" }).click();
       const dialog = p.getByRole("dialog", { name: "أبلغ عن الإعلان" });
       await dialog.getByRole("button", { name: "أرسل البلاغ" }).click();
-      await expect(dialog.getByText("اختر سبباً.")).toBeVisible();
+      await expect(dialog.locator("[data-report-foot-error]")).toBeVisible();
     });
     // A real report of the conversation each width, marked and removed before the next one so
     // each shot is a new report (the 24-hour repeat would answer «سبق»).

@@ -11,7 +11,7 @@
 //  - After the answer the same dialog says «وصل بلاغك» (or, for the same target within 24 hours,
 //    that the earlier report is being followed, DEC110 b), with «بلاغاتي». For a member, a
 //    conversation or a message, when the server says so (can_block, DEC110 l), a secondary
-//    «تريد حظره أيضاً؟» opens the usual block confirmation (API062).
+//    «احظر هذا العضو أيضاً» opens the usual block confirmation (API062).
 //  - Each refusal is explained: a field (the reason or the details), the daily limit with its
 //    wait (RL10), a target no longer available (404), the account (403), anything else with a retry.
 import { createPortal } from "react-dom";
@@ -26,6 +26,7 @@ import {
 import { formatWait, t } from "@souq/i18n";
 import { api, type ApiFailure } from "../../lib/client/api";
 import { useHydrated } from "../../lib/client/use-hydrated";
+import { cx } from "../../lib/cx";
 import type { ReportReceipt } from "../../lib/reports/reports";
 import { routes } from "../../lib/routes";
 import { blockProblem } from "../conversations/BlockControl";
@@ -121,39 +122,45 @@ export function ReportPanel({
   onClose,
   onBlock,
 }: ReportPanelProps) {
+  // Owner review of 7.2 (item 2): the content scrolls, the footer with the actions stays shown.
   if (view.kind === "done") {
     return (
-      <div className={styles.panel} data-report-done={view.duplicate ? "duplicate" : "new"}>
-        <Alert variant="success" title={t("reports.done.title")} live>
-          <p>{view.duplicate ? t("reports.done.duplicate") : t("reports.done.body")}</p>
-        </Alert>
-        {view.canBlock && !view.blocked && (
-          <p>
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-haspopup="dialog"
-              loading={blockBusy}
-              loadingLabel={t("blocks.block.submitting")}
-              onClick={onBlock}
-            >
-              {t("reports.done.block")}
+      <div className={styles.sheet} data-report-done={view.duplicate ? "duplicate" : "new"}>
+        <div className={styles.scroll}>
+          <Alert variant="success" title={t("reports.done.title")} live>
+            <p>{view.duplicate ? t("reports.done.duplicate") : t("reports.done.body")}</p>
+          </Alert>
+          {view.canBlock && !view.blocked && (
+            <p>
+              {/* Owner review of 7.2 (item 5): a plain secondary action, not a question. */}
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-haspopup="dialog"
+                loading={blockBusy}
+                loadingLabel={t("blocks.block.submitting")}
+                onClick={onBlock}
+              >
+                {t("reports.done.block")}
+              </Button>
+            </p>
+          )}
+          {view.blocked && <p className={styles.muted}>{t("reports.done.blocked")}</p>}
+          {blockError !== null && (
+            <p className={styles.problem} role="alert">
+              {blockError}
+            </p>
+          )}
+        </div>
+        <div className={styles.foot}>
+          <div className={dialogStyles.actions}>
+            <LinkButton href={routes.account.reports} variant="secondary">
+              {t("reports.done.mine")}
+            </LinkButton>
+            <Button variant="ghost" onClick={onClose}>
+              {t("reports.dialog.close")}
             </Button>
-          </p>
-        )}
-        {view.blocked && <p className={styles.muted}>{t("reports.done.blocked")}</p>}
-        {blockError !== null && (
-          <p className={styles.problem} role="alert">
-            {blockError}
-          </p>
-        )}
-        <div className={dialogStyles.actions}>
-          <LinkButton href={routes.account.reports} variant="secondary">
-            {t("reports.done.mine")}
-          </LinkButton>
-          <Button variant="ghost" onClick={onClose}>
-            {t("reports.dialog.close")}
-          </Button>
+          </div>
         </div>
       </div>
     );
@@ -164,48 +171,60 @@ export function ReportPanel({
     label: t(`reports.reason.${value}.label`),
     hint: t(`reports.reason.${value}.hint`),
   }));
+  // Owner review of 7.2 (item 3): a field error is repeated by the footer, where the press was.
+  const fieldError = errors.reason ?? errors.details;
   return (
-    <form className={styles.panel} method="post" noValidate onSubmit={onSubmit}>
-      <p className={styles.privacy}>{t("reports.dialog.privacy")}</p>
-      <ChoiceCards
-        name={`${idPrefix}-reason`}
-        legend={t("reports.dialog.reasonLegend")}
-        options={options}
-        value={reason}
-        onChange={(value) => onReason?.(value as Reason)}
-        error={errors.reason}
-      />
-      <TextArea
-        id={`${idPrefix}-details`}
-        label={t("reports.dialog.details")}
-        hint={
-          reason === "other"
-            ? t("reports.dialog.detailsRequired")
-            : t("reports.dialog.detailsOptional")
-        }
-        maxChars={REPORT_DETAILS_MAX}
-        rows={4}
-        optional={reason !== "other"}
-        value={details}
-        onChange={(event) => onDetails?.(event.target.value)}
-        error={errors.details}
-      />
-      {problem !== null && (
-        <Alert variant="danger" title={t("reports.error.title")} live>
-          <p>{problem}</p>
-        </Alert>
-      )}
-      <div className={dialogStyles.actions}>
-        <SubmitButton
-          variant="primary"
-          loading={sending}
-          loadingLabel={t("reports.dialog.submitting")}
-        >
-          {t("reports.dialog.submit")}
-        </SubmitButton>
-        <Button variant="ghost" onClick={onClose}>
-          {t("reports.dialog.cancel")}
-        </Button>
+    <form className={styles.sheet} method="post" noValidate onSubmit={onSubmit}>
+      <div className={styles.scroll}>
+        <p className={styles.privacy}>{t("reports.dialog.privacy")}</p>
+        <ChoiceCards
+          name={`${idPrefix}-reason`}
+          legend={t("reports.dialog.reasonLegend")}
+          options={options}
+          value={reason}
+          onChange={(value) => onReason?.(value as Reason)}
+          error={errors.reason}
+          compact
+        />
+        <TextArea
+          id={`${idPrefix}-details`}
+          label={t("reports.dialog.details")}
+          hint={
+            reason === "other"
+              ? t("reports.dialog.detailsRequired")
+              : t("reports.dialog.detailsOptional")
+          }
+          maxChars={REPORT_DETAILS_MAX}
+          rows={3}
+          optional={reason !== "other"}
+          value={details}
+          onChange={(event) => onDetails?.(event.target.value)}
+          error={errors.details}
+        />
+      </div>
+      <div className={styles.foot}>
+        {fieldError !== undefined && (
+          <p className={styles.footError} role="alert" data-report-foot-error="">
+            {fieldError}
+          </p>
+        )}
+        {problem !== null && (
+          <Alert variant="danger" title={t("reports.error.title")} live>
+            <p>{problem}</p>
+          </Alert>
+        )}
+        <div className={dialogStyles.actions}>
+          <SubmitButton
+            variant="primary"
+            loading={sending}
+            loadingLabel={t("reports.dialog.submitting")}
+          >
+            {t("reports.dialog.submit")}
+          </SubmitButton>
+          <Button variant="ghost" onClick={onClose}>
+            {t("reports.dialog.cancel")}
+          </Button>
+        </div>
       </div>
     </form>
   );
@@ -214,7 +233,7 @@ export function ReportPanel({
 export interface ReportDialogProps {
   targetType: TargetType;
   targetId: string;
-  /** DEC110 l: the member «تريد حظره أيضاً؟» blocks (member, conversation, message); null: none. */
+  /** DEC110 l: the member «احظر هذا العضو أيضاً» blocks (member, conversation, message); null: none. */
   blockUserId?: string | null;
   /** Draws the trigger: `open` shows the dialog, `ready` is false until React hydrates. */
   trigger: (open: () => void, ready: boolean) => ReactNode;
@@ -256,17 +275,33 @@ export function ReportDialog({
     key.current = null;
   }
 
+  // Owner review of 7.2 (item 3): a refused field is scrolled to and focused, after React shows
+  // its error (the next frame): the reasons' group from its legend, or the details box.
+  function showField(field: "reason" | "details"): void {
+    requestAnimationFrame(() => {
+      const first = REPORT_REASONS_BY_TARGET[targetType][0] ?? "other";
+      const target = document.getElementById(
+        field === "reason" ? `${idPrefix}-reason-${first}` : `${idPrefix}-details`,
+      );
+      if (!(target instanceof HTMLElement)) return;
+      (target.closest("fieldset") ?? target).scrollIntoView({ block: "start" });
+      target.focus({ preventScroll: true });
+    });
+  }
+
   async function submit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (sending) return;
     setProblem(null);
     if (reason === "") {
       setErrors({ reason: t("reports.error.reasonRequired") });
+      showField("reason");
       return;
     }
     const parsed = parseReportDetails(details, reason);
     if (!parsed.ok) {
       setErrors({ details: detailsError(parsed.error) });
+      showField("details");
       return;
     }
     setErrors({});
@@ -283,8 +318,10 @@ export function ReportDialog({
       const field = result.fieldErrors[0];
       if (result.code === "VALIDATION_FAILED" && field?.field === "reason") {
         setErrors({ reason: t("reports.error.reasonNotAllowed") });
+        showField("reason");
       } else if (result.code === "VALIDATION_FAILED" && field?.field === "details") {
         setErrors({ details: detailsError(field.code) });
+        showField("details");
       } else {
         setProblem(reportProblem(result));
       }
@@ -325,7 +362,7 @@ export function ReportDialog({
           <>
             <dialog
               ref={setDialog}
-              className={dialogStyles.dialog}
+              className={cx(dialogStyles.dialog, styles.dialog)}
               aria-labelledby={titleId}
               data-report-dialog={targetType}
               onClose={() => {
@@ -337,7 +374,7 @@ export function ReportDialog({
                 }
               }}
             >
-              <h2 id={titleId} className={dialogStyles.title}>
+              <h2 id={titleId} className={cx(dialogStyles.title, styles.head)}>
                 {t(`reports.dialog.title.${targetType}`)}
               </h2>
               <ReportPanel
