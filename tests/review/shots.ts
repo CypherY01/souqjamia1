@@ -312,6 +312,10 @@ async function shootAccounts(
         await fillBan(p);
         await form(p).getByRole("button", { name: "احظر الحساب نهائياً" }).click();
         await expect(p.locator("[data-reauth-step]")).toBeVisible();
+        await expect(p.locator('[data-turnstile] input[name="cf-turnstile-response"]')).toHaveValue(
+          /.+/,
+          { timeout: 30_000 },
+        );
         await p.getByRole("button", { name: "إلغاء" }).scrollIntoViewIfNeeded();
       },
     );

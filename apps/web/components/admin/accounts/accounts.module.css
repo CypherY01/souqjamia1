@@ -100,7 +100,7 @@
   .listHead,
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) 9rem 13rem 6rem 9rem;
+    grid-template-columns: minmax(0, 3fr) 8rem 16rem 5rem 9rem;
     grid-template-areas: "member state until role joined";
     align-items: center;
     column-gap: var(--space-3);
@@ -173,7 +173,7 @@
   min-inline-size: 0;
 }
 
-/* A line for each fact at 360, two columns at 768. */
+/* One column at 360, two from 768; the label stays above its value, so a long email fits. */
 .facts {
   display: grid;
   gap: var(--space-2) var(--space-5);
@@ -183,6 +183,12 @@
 @media (min-width: 48rem) {
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    align-content: start;
   }
 }
 
