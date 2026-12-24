@@ -84,6 +84,17 @@
   background-color: color-mix(in srgb, var(--color-danger) 85%, black);
 }
 
+/* Owner review of task wa: a secondary removal; red text on white (4.8:1) and a red border. */
+.dangerSecondary {
+  background-color: var(--color-card);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.dangerSecondary:hover {
+  background-color: var(--color-surface-muted);
+}
+
 .ghost {
   background-color: transparent;
   color: var(--color-primary);

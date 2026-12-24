@@ -56,6 +56,7 @@
     "primary": "نشر الإعلان",
     "secondary": "حفظ كمسودة",
     "danger": "حذف الإعلان",
+    "dangerSecondary": "حذف ثانوي",
     "ghost": "إلغاء",
     "loading": "جارٍ النشر…",
     "disabled": "إرسال العرض",

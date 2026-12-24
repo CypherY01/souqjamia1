@@ -4,7 +4,9 @@ import { useId, type ButtonHTMLAttributes, type ComponentProps, type ReactNode }
 import { cx } from "../../lib/cx";
 import styles from "./Button.module.css";
 
-export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+// dangerSecondary (owner review of task wa): a removal beside the main action, white with a red
+// border and red text (as «حذف الحساب» in «حسابي»), so the main action stays the strongest.
+export type ButtonVariant = "primary" | "secondary" | "danger" | "dangerSecondary" | "ghost";
 /**
  * DEC103: lg (44px) for the page's primary action, md (40px) for an ordinary button, sm (32px)
  * inside cards, lists and filter rows.

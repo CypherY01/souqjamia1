@@ -214,6 +214,7 @@ export default function DevUiPage() {
           <Button variant="primary">{t("dev.buttons.primary")}</Button>
           <Button variant="secondary">{t("dev.buttons.secondary")}</Button>
           <Button variant="danger">{t("dev.buttons.danger")}</Button>
+          <Button variant="dangerSecondary">{t("dev.buttons.dangerSecondary")}</Button>
           <Button variant="ghost">{t("dev.buttons.ghost")}</Button>
           <LinkButton href={routes.market} variant="secondary">
             {t("dev.buttons.link")}

@@ -4,7 +4,8 @@
 // member's optional WhatsApp number, on its own page in «حسابي», in two cards:
 //  - «رقمك»: the country (Arabic names from the server, «الأكثر استخداماً» first, no flags) and the
 //    number, shown as it is typed in its country (item 5), saved with «حفظ الرقم»; «احذف الرقم» is
-//    a danger button that asks first (item 7).
+//    a secondary red button that asks first (items 7 and the owner's last review: «حفظ الرقم»
+//    stays the strongest), and its confirmation is the solid danger button.
 //  - «زر واتساب للمشتري»: one switch that shows its own state (item 6), saved at once; switching it
 //    on asks first (DEC105 c: the number is revealed to whoever presses it, and blocks and reports
 //    on the site do not reach WhatsApp). Without a saved number it waits, and says why. Beside it,
@@ -286,7 +287,7 @@ export function WhatsAppSettings({
           {saved !== null && (
             <Dialog
               triggerLabel={t("whatsapp.settings.remove")}
-              triggerVariant="danger"
+              triggerVariant="dangerSecondary"
               title={t("whatsapp.settings.removeTitle")}
               closeLabel={t("whatsapp.settings.removeCancel")}
               actions={

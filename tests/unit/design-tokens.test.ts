@@ -71,6 +71,9 @@ const textPairs: [string, string][] = [
 
 // [boundary, background] pairs: control borders and focus rings.
 const boundaryPairs: [string, string][] = [
+  // Owner review of task wa: the secondary removal button's red border (its text: danger on card
+  // and on surface-muted, above).
+  ["danger", "card"],
   ["control-border", "card"],
   ["control-border", "page"],
   ["primary", "card"], // focus ring
