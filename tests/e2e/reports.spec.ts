@@ -241,17 +241,34 @@ test("DEC110 k and l the conversation's ⋮, the message's ⋮ (44px) and «اح
   const item = page.getByRole("button", { name: "أبلغ عن هذه الرسالة" });
   await expect(item).toBeVisible();
   // Owner review of 7.2 (item 7): the panel opens under the ⋮, never over the message's text.
-  const text = await messageMenus
-    .locator("xpath=ancestor::li[1]")
-    .getByText("نعم، أرسل المبلغ أولاً.")
-    .boundingBox();
-  const panel = await messageMenus.locator("summary + div").boundingBox();
-  expect(text).not.toBeNull();
-  expect(panel).not.toBeNull();
-  if (text !== null && panel !== null) {
-    expect(panel.y).toBeGreaterThanOrEqual(text.y + text.height - 1);
-    expect(panel.x).toBeGreaterThanOrEqual(0);
-    expect(panel.x + panel.width).toBeLessThanOrEqual(360);
+  // Opening scrolls the thread (the panel into view): measure the text and the panel together,
+  // in one frame, once the scroll has settled.
+  const boxes = async () =>
+    messageMenus.evaluate((menu) => {
+      const bubble = menu.closest("li");
+      const body = bubble?.querySelector("p:not(.visually-hidden)");
+      const panel = menu.querySelector("summary + div");
+      const text = body?.getBoundingClientRect();
+      const open = panel?.getBoundingClientRect();
+      return text === undefined || open === undefined
+        ? null
+        : { textBottom: text.bottom, panelTop: open.top, left: open.left, right: open.right };
+    });
+  let previous = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await boxes());
+      const settled = now === previous;
+      previous = now;
+      return settled;
+    })
+    .toBe(true);
+  const measured = await boxes();
+  expect(measured).not.toBeNull();
+  if (measured !== null) {
+    expect(measured.panelTop).toBeGreaterThanOrEqual(measured.textBottom - 1);
+    expect(measured.left).toBeGreaterThanOrEqual(0);
+    expect(measured.right).toBeLessThanOrEqual(360);
   }
   await page.keyboard.press("Escape");
 
