@@ -124,7 +124,11 @@ export default async function AdminReportsPage({
             />
           ) : (
             <>
-              <QueueList items={result.page.items} now={new Date()} />
+              <QueueList
+                items={result.page.items}
+                now={new Date()}
+                closed={status === "actioned" || status === "dismissed"}
+              />
               {result.page.nextCursor !== null && (
                 <p>
                   <LinkButton

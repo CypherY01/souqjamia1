@@ -94,8 +94,9 @@ async function shootAfter(
   name: string,
   path: string,
   act: (page: Page) => Promise<void>,
+  widths: readonly { width: number; height: number }[] = WIDTHS,
 ): Promise<void> {
-  for (const size of WIDTHS) {
+  for (const size of widths) {
     await page.setViewportSize(size);
     await page.goto(path, { waitUntil: "load" });
     await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
@@ -162,6 +163,57 @@ async function shootAdmin(
       .getByRole("radio", { name: /تحذير العضو/ })
       .check();
   });
+  // Owner review of 7.3 (item 6): «حظر نهائي» chosen with its confirmation, at 360 and 1440.
+  await shootAfter(
+    page,
+    dir,
+    "admin-ban",
+    `/admin/reports/${cases.suspended}`,
+    async (p) => {
+      await openDecision(p);
+      const form = p.locator("[data-decision-form]");
+      await form.getByRole("radio", { name: /حظر نهائي/ }).check();
+      await form.getByLabel("سبب القرار").fill("نص تجريبي للمراجعة: مخالفات متكررة بعد الإيقاف.");
+      const confirm = form.getByLabel("أؤكد حظر هذا الحساب نهائياً.");
+      await confirm.check();
+      await confirm.scrollIntoViewIfNeeded();
+    },
+    WIDTHS.filter((size) => size.width !== 768),
+  );
+  // The password step: the decision answered REAUTH_REQUIRED (a stub for the shot only, so no
+  // decision is made; the real answer comes after the 5-minute password window, DEC38).
+  await page.route("**/api/admin/reports/*/decision", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        code: "REAUTH_REQUIRED",
+        message: "REAUTH_REQUIRED",
+        trace_id: "review",
+      }),
+    }),
+  );
+  try {
+    await shootAfter(page, dir, "admin-reauth", `/admin/reports/${cases.suspended}`, async (p) => {
+      await openDecision(p);
+      const form = p.locator("[data-decision-form]");
+      await form.getByRole("radio", { name: /تحذير العضو/ }).check();
+      await form.getByLabel("سبب القرار").fill("نص تجريبي للمراجعة.");
+      await form.getByRole("button", { name: "نفّذ القرار" }).click();
+      await expect(p.getByText("أدخل كلمة المرور مرة أخرى، ثم يكتمل الإجراء.")).toBeVisible();
+    });
+  } finally {
+    await page.unroute("**/api/admin/reports/*/decision");
+  }
+}
+
+/** Below 80rem the decision is a dialog opened from the fixed bar; from 80rem the side panel. */
+async function openDecision(page: Page): Promise<void> {
+  const opener = page.locator("[data-decide-open]");
+  if ((await opener.count()) > 0) {
+    await opener.click();
+    await expect(page.locator("[data-decision-dialog]")).toBeVisible();
+  }
 }
 
 async function main(): Promise<void> {

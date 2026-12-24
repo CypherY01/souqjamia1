@@ -101,7 +101,7 @@ test("DEC112 l the queue and a case: layout, menu count and axe at each width", 
   await expect(page.getByRole("heading", { level: 1, name: "البلاغات" })).toBeVisible();
   const link = page.locator(`[data-admin-report="${id}"]`);
   await expect(link).toBeVisible();
-  await expect(link).toContainText("العضو عضو مبلّغ عنه للاختبار");
+  await expect(link).toContainText("عضو: عضو مبلّغ عنه للاختبار");
   await rtlAndAxe(page);
 
   await link.click();

@@ -104,7 +104,7 @@
       "conversation": "محادثة مع {label}",
       "message": "رسالة من {label}",
       "review": "تقييم من {label}",
-      "user": "العضو {label}",
+      "user": "عضو: {label}",
       "none": "{type} (لا وصف)"
     },
     "status": {
@@ -119,10 +119,9 @@
       "count": "البلاغات",
       "age": "العمر",
       "assigned": "المسند إليه",
-      "status": "الحالة"
+      "status": "الحالة",
+      "closed": "الإغلاق"
     },
-    "reason": "السبب: {reason}",
-    "onTarget": "بلاغات على الهدف: {count}",
     "assignedTo": "المسند إليه: {name}",
     "unassigned": "بلا مسند",
     "noName": "عضو سابق",
@@ -137,7 +136,11 @@
     "fromStart": "اعرض الطابور من البداية",
     "retry": "أعد المحاولة",
     "back": "العودة إلى الطابور",
-    "closedAgo": "أُغلقت {when}"
+    "closedLabel": "أُغلقت",
+    "reasonLabel": "السبب:",
+    "countLabel": "بلاغات:",
+    "assignedLabel": "المسند إليه:",
+    "separator": " · "
   },
   "case": {
     "notFoundTitle": "القضية غير متاحة",

@@ -89,6 +89,13 @@ const listingSummary: AdminReportSummary = {
   created_at: "2026-12-21T09:00:00Z",
   open_on_target: 1,
 };
+const closedSummary: AdminReportSummary = {
+  ...listingSummary,
+  id: "00000000-0000-4000-8000-0000000000f3",
+  status: "dismissed",
+  closed_at: "2026-12-22T12:00:00Z",
+  open_on_target: 0,
+};
 
 const detail: AdminReportDetail = {
   ...summary,
@@ -180,6 +187,8 @@ export function AdminGallery() {
       <AdminNav owner={false} openReports={0} />
       <p>{t("dev.admin.queue")}</p>
       <QueueList items={[summary, listingSummary]} now={NOW} />
+      <p>{t("dev.admin.queueClosed")}</p>
+      <QueueList items={[closedSummary]} now={NOW} closed />
       <p>{t("dev.admin.case")}</p>
       <CaseAssign detail={detail} viewerId={OWNER_ID} owner reviewers={[]} preview />
       <AccountLine detail={detail} />

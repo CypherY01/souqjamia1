@@ -487,8 +487,8 @@ export function DecisionForm({
 
   if (reauth !== null) {
     return (
-      <div className={cx(inDialog && reportStyles.sheet)}>
-        <div className={cx(inDialog && reportStyles.scroll)}>
+      <div className={cx(styles.decisionForm, inDialog && reportStyles.sheet)}>
+        <div className={cx(styles.decisionFields, inDialog && reportStyles.scroll)}>
           <p className={styles.muted}>{t("admin.reauth.needed")}</p>
           <ReauthForm
             siteKey={siteKey}

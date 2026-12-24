@@ -86,9 +86,10 @@
   list-style: none;
 }
 
-/* A card: the whole case is one link. */
+/* A card in three lines: the title; the badge with the age; the reason, count and reviewer. */
 .caseLink {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-control-border);
@@ -112,43 +113,60 @@
   overflow-wrap: anywhere;
 }
 
-.caseReason,
-.caseCount,
-.caseAge,
-.caseAssigned {
+.caseMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.caseTime,
+.caseDetails {
   font-size: var(--text-sm);
 }
 
-.caseAge,
+.caseTime,
 .caseAssigned {
   color: var(--color-text-muted);
 }
 
-/* The status badge on its own line, under the title (as «بلاغاتي»). */
-.caseStatus {
-  order: -1;
-  grid-row: 2;
+.caseDetails {
+  overflow-wrap: anywhere;
 }
 
-.caseTarget {
-  grid-row: 1;
-}
-
-.columnValue {
+/* The count of open reports on the target shows on a card only above 1. */
+.narrowHidden {
   display: none;
 }
 
-/* 1440: rows with columns; the bare values show and the words stay for screen readers only. */
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 1440: rows with columns. The line wrappers give their pieces to the row's grid; the separators
+   go, and the words before a value stay for screen readers only (the column head says them). */
 @media (min-width: 80rem) {
   .queueHead,
   .caseLink {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 5rem 7rem minmax(0, 2fr) 10rem;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 5rem 8rem minmax(0, 2fr) 10rem;
+    grid-template-areas: "target reason count time assigned status";
     align-items: center;
     column-gap: var(--space-3);
   }
 
+  .queueClosed .queueHead,
+  .queueClosed .caseLink {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 9rem minmax(0, 2fr) 10rem;
+    grid-template-areas: "target reason time assigned status";
+  }
+
   .queueHead {
-    display: grid;
     padding-inline: var(--space-4);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
@@ -163,17 +181,50 @@
     padding-block: var(--space-2);
   }
 
-  .caseTarget,
-  .caseStatus {
-    grid-row: auto;
-    order: 0;
+  .caseMeta,
+  .caseDetails {
+    display: contents;
   }
 
-  .columnValue {
+  .areaReason,
+  .areaCount,
+  .areaAssigned {
+    font-size: var(--text-sm);
+  }
+
+  .areaTarget {
+    grid-area: target;
+  }
+
+  .areaReason {
+    grid-area: reason;
+  }
+
+  .areaCount {
+    grid-area: count;
+  }
+
+  .areaTime {
+    grid-area: time;
+  }
+
+  .areaAssigned {
+    grid-area: assigned;
+  }
+
+  .areaStatus {
+    grid-area: status;
+  }
+
+  .narrowHidden {
     display: inline;
   }
 
-  .spoken {
+  .sep {
+    display: none;
+  }
+
+  .wideHidden {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -231,7 +282,9 @@
     grid-area: side;
     position: sticky;
     inset-block-start: var(--space-4);
-    max-block-size: calc(100dvh - var(--space-6));
+    /* The site header and the page's top space (about 6.5rem) sit above the column before any
+       scroll: 8rem keeps the panel's footer on the screen at the top of the page and after. */
+    max-block-size: calc(100dvh - var(--space-8) - var(--space-7) - var(--space-4));
     overflow-y: auto;
   }
 }
@@ -447,6 +500,46 @@
 .decisionFields fieldset,
 .decisionFields > div {
   margin-block-end: 0;
+}
+
+/* The side panel (1440, owner review of 7.3): as the dialog at 360, the content scrolls inside the
+   panel and the footer (the error line, the problem and «نفّذ القرار») stays shown under it. The
+   side column is the viewport's height (sticky); the panel shrinks to it. */
+@media (min-width: 80rem) {
+  .caseSide:has(.panel) {
+    overflow: hidden;
+  }
+
+  .panel {
+    flex: 0 1 auto;
+    gap: 0;
+    min-block-size: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .panel h2 {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+
+  .panel .decisionForm {
+    flex: 1 1 auto;
+    gap: 0;
+    min-block-size: 0;
+  }
+
+  .panel .decisionFields {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: var(--space-1) var(--space-4) var(--space-3);
+  }
+
+  .panel .decisionFoot {
+    flex: none;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-block-start: 1px solid var(--color-divider);
+  }
 }
 
 /* The side panel is narrow: one column of decision cards. */
