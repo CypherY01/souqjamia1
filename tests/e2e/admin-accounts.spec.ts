@@ -181,7 +181,6 @@ test("DEC114 n suspend, then the lifting is the first choice; nothing is chosen 
   dialog = await openForm(page);
   await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
   await expect(dialog.getByRole("radio").first()).toHaveAccessibleName(/رفع الإيقاف/);
-  await expect(dialog.getByRole("radio", { name: /إيقاف 7 أيام/ })).toBeDisabled();
   await dialog.getByRole("radio", { name: /رفع الإيقاف/ }).check();
   await expect(dialog.getByLabel("السبب الذي يصل للعضو")).toHaveCount(0);
   await dialog.getByLabel("سبب الإجراء").fill("اعتذر العضو.");

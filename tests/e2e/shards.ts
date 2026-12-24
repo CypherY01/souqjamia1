@@ -31,6 +31,7 @@ export const E2E_SHARDS: Record<"1" | "2", readonly string[]> = {
   ],
   "2": [
     "account-profile.spec.ts",
+    "admin-accounts.spec.ts",
     "admin-reports.spec.ts",
     "blocks.spec.ts",
     "conversations.spec.ts",
