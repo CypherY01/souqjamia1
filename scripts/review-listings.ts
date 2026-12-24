@@ -1707,3 +1707,234 @@ export async function seedReviewReports(
     await db.end();
   }
 }
+
+/**
+ * Task 7.3 (DEC112, DEC113): cases for the admin queue and the case page, by fake members that
+ * hold no role, so the review owner may review every one (DEC112 d: never a case the owner made
+ * or that is about the owner). A message case with its thread and the reported message (the
+ * evidence is a snapshot, as API073 writes it), two reports on one listing (one assigned to the
+ * review owner), a case about a fake member suspended for 20 more days (the decision's 7-day option
+ * is shown disabled, DEC113), and a dismissed case. Every row comes from the REVIEW_CASE_REPORTERS
+ * accounts, so `present: false` removes only them; a decision the owner made on one is removed
+ * with it.
+ */
+export const REVIEW_CASE_REPORTERS = [
+  { email: "review-reporter-1@souqjamia1.test", name: "مبلّغ مراجعة تجريبي 1" },
+  { email: "review-reporter-2@souqjamia1.test", name: "مبلّغ مراجعة تجريبي 2" },
+  { email: "review-reporter-3@souqjamia1.test", name: "مبلّغ مراجعة تجريبي 3" },
+] as const;
+export const REVIEW_SUSPENDED = {
+  email: "review-suspended@souqjamia1.test",
+  name: "عضو موقوف تجريبي",
+} as const;
+
+export interface SeededCases {
+  message: string;
+  suspended: string;
+  count: number;
+}
+
+export async function seedReviewCases(
+  stack: ReviewStack,
+  present: boolean,
+  deps: ReviewDeps = realDeps,
+): Promise<SeededCases | null> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const reporters: string[] = [];
+    for (const reporter of REVIEW_CASE_REPORTERS) {
+      reporters.push(await fakeMember(stack, db, reporter.email, reporter.name, deps));
+    }
+    const suspended = await fakeMember(
+      stack,
+      db,
+      REVIEW_SUSPENDED.email,
+      REVIEW_SUSPENDED.name,
+      deps,
+    );
+    await db.query("begin");
+    try {
+      const old = "select id from public.report where reporter_id = any($1::uuid[])";
+      await db.query(`update public.report set moderation_action_id = null where id in (${old})`, [
+        reporters,
+      ]);
+      await db.query(`delete from public.moderation_log where report_id in (${old})`, [reporters]);
+      await db.query(`delete from public.report_evidence where report_id in (${old})`, [reporters]);
+      await db.query("delete from public.report where reporter_id = any($1::uuid[])", [reporters]);
+      await db.query(
+        "update public.account_control set status = 'active', suspended_until = null where user_id = $1",
+        [suspended],
+      );
+      if (!present) {
+        await db.query("commit");
+        return null;
+      }
+      const people = await db.query<{
+        owner: string | null;
+        seller: string | null;
+        listing: string | null;
+        title: string | null;
+        description: string | null;
+        price: number | null;
+      }>(
+        `select (select id::text from auth.users where email = $2) as owner,
+                s.id::text as seller, l.id::text as listing, l.title, l.description,
+                l.price_minor::integer as price
+           from auth.users s
+           left join lateral (select id, title, description, price_minor from public.listing
+                               where seller_id = s.id and status = 'active'
+                               order by created_at, id limit 1) l on true
+          where s.email = $1`,
+        [REVIEW_SELLER_EMAIL, REVIEW_BUYER_EMAIL],
+      );
+      const row = people.rows[0];
+      if (row?.owner == null || row.seller == null || row.listing == null)
+        throw new Error("أعضاء المراجعة أو إعلانها غير موجودين بعد.");
+      const [r1, r2, r3] = reporters as [string, string, string];
+      const insert = async (values: {
+        reporter: string;
+        type: string;
+        target: string;
+        targetUser: string;
+        reason: string;
+        details: string | null;
+        label: string;
+        hours: number;
+        status?: string;
+        assigned?: string | null;
+      }): Promise<string> => {
+        const result = await db.query<{ id: string }>(
+          `insert into public.report
+             (reporter_id, target_type, target_id, target_user_id, reason, details, target_label,
+              status, assigned_to, created_at, updated_at)
+           values ($1, $2::public.report_target_type, $3, $4, $5::public.report_reason, $6, $7,
+                   $8::text::public.report_status, $9,
+                   now() - make_interval(hours => $10::integer),
+                   now() - make_interval(hours => $10::integer))
+           returning id::text`,
+          [
+            values.reporter,
+            values.type,
+            values.target,
+            values.targetUser,
+            values.reason,
+            values.details,
+            values.label,
+            values.status ?? "received",
+            values.assigned ?? null,
+            values.hours,
+          ],
+        );
+        return result.rows[0]?.id ?? "";
+      };
+      // 1. A message case: the thread as the reporter saw it, the last message reported.
+      const message = await insert({
+        reporter: r1,
+        type: "message",
+        target: randomUUID(),
+        targetUser: row.seller,
+        reason: "harassment",
+        details: "بعد أن اعتذرت عن الشراء صار يرسل رسائل مزعجة. (بلاغ مراجعة تجريبي)",
+        label: REVIEW_SELLER_NAME,
+        hours: 3,
+      });
+      const thread: [string, string, boolean][] = [
+        [r1, "السلام عليكم، هل الإعلان ما زال متاحاً؟", false],
+        [row.seller, "نعم متاح، السعر نهائي.", false],
+        [r1, "شكراً، وجدت غيره أقرب لي. أعتذر.", false],
+        [row.seller, "رسالة مزعجة تجريبية: لا ترسل لي ثم تختفي! (نص تجريبي للمراجعة)", true],
+      ];
+      for (const [index, [sender, body, reported]] of thread.entries()) {
+        await db.query(
+          `insert into public.report_evidence
+             (report_id, position, captured_at, content, message_seq, is_reported)
+           values ($1, $2::integer, now() - interval '3 hours',
+                   jsonb_build_object('type', 'text', 'sender_id', $3::text, 'body', $4::text,
+                     'created_at', now() - make_interval(hours => 4, mins => 50 - $2::integer * 10)),
+                   $2::integer, $5)`,
+          [message, index + 1, sender, body, reported],
+        );
+      }
+      // 2. Two reports on one listing: one new, one in review with the owner.
+      const label = row.title ?? "";
+      const snapshot = JSON.stringify({
+        title: row.title,
+        description: row.description,
+        price_minor: row.price,
+        status: "active",
+        seller_id: row.seller,
+      });
+      for (const [reporter, reason, hours, status, assigned] of [
+        [r2, "misleading_price", 50, "received", null],
+        [r3, "fraud", 26, "in_review", row.owner],
+      ] as const) {
+        const id = await insert({
+          reporter,
+          type: "listing",
+          target: row.listing,
+          targetUser: row.seller,
+          reason,
+          details: null,
+          label,
+          hours,
+          status,
+          assigned,
+        });
+        await db.query(
+          `insert into public.report_evidence (report_id, position, captured_at, content)
+           values ($1, 1, now() - make_interval(hours => $2::integer), $3::jsonb)`,
+          [id, hours, snapshot],
+        );
+      }
+      // 3. A member suspended until 20 days from now, reported again (DEC113: «إيقاف 7 أيام» does
+      // not extend it, so it is disabled; «إيقاف 30 يوماً» does).
+      await db.query(
+        `update public.account_control set status = 'suspended',
+                suspended_until = now() + interval '20 days' where user_id = $1`,
+        [suspended],
+      );
+      const about = await insert({
+        reporter: r2,
+        type: "user",
+        target: suspended,
+        targetUser: suspended,
+        reason: "spam",
+        details: "يرسل الرابط نفسه لكل الأعضاء. (بلاغ مراجعة تجريبي)",
+        label: REVIEW_SUSPENDED.name,
+        hours: 8,
+      });
+      await db.query(
+        `insert into public.report_evidence (report_id, position, captured_at, content)
+         values ($1, 1, now() - interval '8 hours', $2::jsonb)`,
+        [about, JSON.stringify({ display_name: REVIEW_SUSPENDED.name, user_id: suspended })],
+      );
+      // 4. A dismissed case, for the closed filter.
+      const closed = await insert({
+        reporter: r3,
+        type: "user",
+        target: row.seller,
+        targetUser: row.seller,
+        reason: "other",
+        details: "لم يرد على رسالتي منذ يومين. (بلاغ مراجعة تجريبي)",
+        label: REVIEW_SELLER_NAME,
+        hours: 72,
+      });
+      await db.query(
+        `update public.report set status = 'dismissed', closed_at = now() - interval '2 days',
+                decision = 'dismiss', decision_reason = 'لا مخالفة: التأخر في الرد ليس مخالفة.',
+                decided_by = $2, version = version + 1
+          where id = $1`,
+        [closed, row.owner],
+      );
+      await db.query("commit");
+      return { message, suspended: about, count: 5 };
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+  } finally {
+    await db.end();
+  }
+}

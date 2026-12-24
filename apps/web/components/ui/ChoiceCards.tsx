@@ -14,6 +14,11 @@ export interface ChoiceOption {
   hint?: string;
   /** DEC103: a mark before the text (the condition's colored icon). */
   icon?: ReactNode;
+  /**
+   * Task 7.3 (DEC113): shown but not selectable, with why in words under its label (never by
+   * color alone); the reason is linked to the radio with aria-describedby.
+   */
+  disabledReason?: string;
 }
 
 interface ChoiceCardsProps {
@@ -73,11 +78,16 @@ export function ChoiceCards({
         {options.map((option) => {
           const id = `${name}-${option.value}`;
           const checked = value === undefined ? undefined : value === option.value;
+          const disabled = option.disabledReason !== undefined;
           return (
             <label
               key={option.value}
               htmlFor={id}
-              className={cx(styles.card, checked === true && styles.checked)}
+              className={cx(
+                styles.card,
+                checked === true && styles.checked,
+                disabled && styles.disabled,
+              )}
             >
               <input
                 id={id}
@@ -85,6 +95,8 @@ export function ChoiceCards({
                 type="radio"
                 name={name}
                 value={option.value}
+                disabled={disabled}
+                aria-describedby={disabled ? `${id}-disabled` : undefined}
                 checked={checked}
                 defaultChecked={value === undefined ? option.value === defaultValue : undefined}
                 onChange={
@@ -100,6 +112,11 @@ export function ChoiceCards({
                 <span className={styles.label}>{option.label}</span>
                 {option.hint !== undefined && (
                   <span className={styles.optionHint}>{option.hint}</span>
+                )}
+                {disabled && (
+                  <span id={`${id}-disabled`} className={styles.disabledReason}>
+                    {option.disabledReason}
+                  </span>
                 )}
               </span>
               <span className={styles.mark} aria-hidden="true">

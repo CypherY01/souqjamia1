@@ -71,6 +71,26 @@ export {
   type ReporterOutcome,
   type ReporterStatus,
 } from "./reports.ts";
+export {
+  ADMIN_REPORT_ASSIGNED,
+  ADMIN_REPORT_STATUSES,
+  BULK_CLOSE_TARGETS,
+  decisionFitsTarget,
+  decisionOptions,
+  defaultNoticeReason,
+  isAccountDecision,
+  isOpenReportStatus,
+  isRestriction,
+  noticeReasonsFor,
+  REPORT_DECISIONS,
+  SUSPEND_DAYS,
+  suspensionExtends,
+  type AccountStateNow,
+  type AdminReportAssigned,
+  type DecisionBlock,
+  type DecisionContext,
+  type DecisionOption,
+} from "./moderation.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
   allowedOfferActions,

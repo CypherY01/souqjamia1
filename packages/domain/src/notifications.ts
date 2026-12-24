@@ -54,6 +54,13 @@ export const NOTIFICATION_EVENTS = {
   // Task 7.1 (DEC109 g): a role granted or revoked; in-app only, fixed text, no reason.
   "role.granted": { context: "account", email: "none" },
   "role.revoked": { context: "account", email: "none" },
+  // Task 7.3 (DEC112 z and h): the reporter at closure (the reports group); the member's notices,
+  // whose context is the moderation action, with a required email for a suspension or a ban.
+  "report.closed": { context: "report", email: "reports" },
+  "moderation.warned": { context: "account", email: "none" },
+  "moderation.content_hidden": { context: "account", email: "none" },
+  "moderation.suspended": { context: "account", email: "required" },
+  "moderation.banned": { context: "account", email: "required" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

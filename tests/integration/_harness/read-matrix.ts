@@ -340,4 +340,40 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
       "DEC77 app.deal_received_review_ids(): a third party reads no row of another pair's deal",
     guest: "DEC77 app.deal_received_review_ids(): a guest is UNAUTHENTICATED",
   },
+  "app.admin_reports(text, text, text, uuid, integer)": {
+    reads:
+      "API083: the report queue of the session's staff member, cases they may review only (task 7.3)",
+    thirdParty: "DEC77 app.admin_reports(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_reports(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_report_counts()": {
+    reads:
+      "the open cases a staff member may review, and for the owner role the cases nobody may review (task 7.3)",
+    thirdParty: "DEC77 app.admin_report_counts(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_report_counts(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_report(uuid)": {
+    reads:
+      "API084: one case with the reporter's name and the member's account now, for a staff member who may review it (task 7.3)",
+    thirdParty: "DEC77 app.admin_report(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_report(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_report_evidence(uuid)": {
+    reads:
+      "API084: the evidence captured with a report, for a staff member who may review the case (task 7.3)",
+    thirdParty: "DEC77 app.admin_report_evidence(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_report_evidence(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_report_related(uuid)": {
+    reads:
+      "DEC112 w: the other reports on a case's target the staff member may review, without reporters (task 7.3)",
+    thirdParty: "DEC77 app.admin_report_related(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_report_related(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_report_reviewers(uuid)": {
+    reads: "DEC112 e: the reviewers the owner may assign a case to (task 7.3)",
+    thirdParty:
+      "DEC77 app.admin_report_reviewers(): a third party without the owner role is FORBIDDEN",
+    guest: "DEC77 app.admin_report_reviewers(): a guest is UNAUTHENTICATED",
+  },
 };

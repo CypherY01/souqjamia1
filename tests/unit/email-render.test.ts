@@ -19,6 +19,7 @@ const origin = "https://souqjamia1.test";
 const contactEmail = "contact@souqjamia1.test";
 const createdAt = new Date("2026-11-22T10:00:00Z");
 const deadline = new Date("2026-12-22T10:00:00Z");
+const suspendedUntil = new Date("2026-12-31T10:00:00Z");
 const notRegistered = t("email.common.notRegistered");
 // Widened, so the checks below still read as rules when an optional event is added.
 const EVENTS: Readonly<Record<string, NotificationEventDefinition>> = NOTIFICATION_EVENTS;
@@ -31,6 +32,13 @@ function input(eventType: string, channel: EmailChannel): NotificationEmailInput
     deletionDeadline: eventType === "account.deletion_requested" ? deadline : null,
     origin,
     contactEmail,
+    // Task 7.3: a moderation notice's reason (a report reason value, never free text) and end.
+    ...(eventType.startsWith("moderation.")
+      ? {
+          noticeReason: "harassment",
+          restrictionEndsAt: eventType === "moderation.suspended" ? suspendedUntil : null,
+        }
+      : {}),
   };
 }
 
@@ -167,5 +175,41 @@ describe("owner condition 1 (SEC11): the deletion emails", () => {
     });
     expect(email.html).not.toContain("<b>@");
     expect(email.html).toContain("&lt;b&gt;");
+  });
+});
+
+describe("task 7.3 (DEC112 h): the suspension and ban emails", () => {
+  it("DEC112 the suspension email has the end, the reason's name and the contact address", () => {
+    const email = renderNotificationEmail(input("moderation.suspended", "required"));
+    expect(email.subject).toBe(t("email.notification.moderation.suspended.subject"));
+    expect(email.text).toContain(formatDateTime(suspendedUntil));
+    expect(email.text).toContain(t("reports.reason.harassment.label"));
+    expect(email.text).toContain(contactEmail);
+    expect(email.text).toContain(t("email.notification.requiredNotice"));
+  });
+
+  it("DEC112 the ban email has the reason and the contact address, and no button", () => {
+    const email = renderNotificationEmail(input("moderation.banned", "required"));
+    expect(email.text).toContain(t("reports.reason.harassment.label"));
+    expect(email.text).toContain(contactEmail);
+    expect(email.html).not.toMatch(/href="/);
+  });
+
+  it("DEC112 a moderation email without its reason or its end is refused", () => {
+    expect(() =>
+      renderNotificationEmail({ ...input("moderation.banned", "required"), noticeReason: null }),
+    ).toThrow(UnknownEmailEventError);
+    expect(() =>
+      renderNotificationEmail({
+        ...input("moderation.suspended", "required"),
+        noticeReason: "free text",
+      }),
+    ).toThrow(UnknownEmailEventError);
+    expect(() =>
+      renderNotificationEmail({
+        ...input("moderation.suspended", "required"),
+        restrictionEndsAt: null,
+      }),
+    ).toThrow(UnknownEmailEventError);
   });
 });

@@ -6,7 +6,7 @@
 //    is checked again when the member opens it there (FR48).
 //  - DEC65: the line for people who did not sign up ends the HTML and the text.
 //  - Links point to fixed paths on APP_ORIGIN only.
-import { isEmailGroup, type EmailChannel, type EmailGroup } from "@souq/domain";
+import { enums, isEmailGroup, type EmailChannel, type EmailGroup } from "@souq/domain";
 import { formatDateTime, t, type MessageKey } from "@souq/i18n";
 import {
   buttonHtml,
@@ -24,6 +24,10 @@ export interface NotificationEmailInput {
   readonly createdAt: Date;
   /** account.deletion_requested only: the end of the 30-day recovery period (FR72). */
   readonly deletionDeadline: Date | null;
+  /** Task 7.3 (DEC112 h): a moderation notice's reason, a report reason value. */
+  readonly noticeReason?: string | null;
+  /** Task 7.3: the end of a suspension. */
+  readonly restrictionEndsAt?: Date | null;
   /** APP_ORIGIN, e.g. https://souqjamia1.com. */
   readonly origin: string;
   /** CONTACT_EMAIL (FR78), for a member who cannot sign in. */
@@ -58,7 +62,8 @@ interface EmailContent {
   heading: string;
   /** The first is the body under the heading. */
   paragraphs: readonly (readonly Piece[])[];
-  button: { label: string; path: string };
+  /** null: nothing to open (a closed account, task 7.3). */
+  button: { label: string; path: string } | null;
   /** Smaller lines above the channel notice and the DEC65 line. */
   notices: readonly (readonly Piece[])[];
 }
@@ -128,12 +133,59 @@ function deletionRecovered(): EmailContent {
   };
 }
 
+/** Task 7.3 (DEC112 h): the reason's name, never free text (BR38). */
+function reasonName(input: NotificationEmailInput, event: string): string {
+  const reason = input.noticeReason ?? null;
+  if (reason === null || !(enums.ReportReason as readonly string[]).includes(reason)) {
+    throw new UnknownEmailEventError(`${event} needs its reason`);
+  }
+  return t(`reports.reason.${reason as enums.ReportReason}.label`);
+}
+
+function suspended(input: NotificationEmailInput): EmailContent {
+  const until = input.restrictionEndsAt ?? null;
+  if (until === null) throw new UnknownEmailEventError("moderation.suspended needs its end");
+  return {
+    subject: t("email.notification.moderation.suspended.subject"),
+    heading: t("email.notification.moderation.suspended.heading"),
+    paragraphs: [
+      pieces("email.notification.moderation.suspended.body", {
+        until: formatDateTime(until),
+        reason: reasonName(input, "moderation.suspended"),
+      }),
+      pieces("email.notification.moderation.suspended.after"),
+    ],
+    button: { label: t("email.notification.logIn"), path: EMAIL_PATHS.login },
+    notices: [
+      pieces("email.notification.moderation.objection", { contact: { ltr: input.contactEmail } }),
+    ],
+  };
+}
+
+function banned(input: NotificationEmailInput): EmailContent {
+  return {
+    subject: t("email.notification.moderation.banned.subject"),
+    heading: t("email.notification.moderation.banned.heading"),
+    paragraphs: [
+      pieces("email.notification.moderation.banned.body", {
+        reason: reasonName(input, "moderation.banned"),
+      }),
+    ],
+    button: null,
+    notices: [
+      pieces("email.notification.moderation.objection", { contact: { ltr: input.contactEmail } }),
+    ],
+  };
+}
+
 /** The email of each required event (SEC11). tests/unit/email-render.test.ts checks coverage. */
 export const EVENT_EMAILS: Readonly<
   Record<string, (input: NotificationEmailInput) => EmailContent>
 > = {
   "account.deletion_requested": deletionRequested,
   "account.deletion_recovered": deletionRecovered,
+  "moderation.suspended": suspended,
+  "moderation.banned": banned,
 };
 
 function groupEmail(group: EmailGroup): EmailContent {
@@ -165,7 +217,7 @@ function siteUrl(origin: string, path: string): string {
 export function renderNotificationEmail(input: NotificationEmailInput): RenderedEmail {
   const content = contentOf(input);
   const [body = [], ...more] = content.paragraphs;
-  const buttonUrl = siteUrl(input.origin, content.button.path);
+  const buttonUrl = content.button === null ? null : siteUrl(input.origin, content.button.path);
   const preferencesUrl = siteUrl(input.origin, EMAIL_PATHS.preferences);
   const required = input.channel === "required";
   const channelNotice = required
@@ -181,11 +233,15 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
         (paragraph) =>
           `                <p style="margin: 0 0 24px; font-size: 16px">${piecesHtml(paragraph)}</p>\n`,
       ),
-      buttonHtml(escapeHtml(buttonUrl), content.button.label),
-      noticeHtml(escapeHtml(t("email.common.linkHint"))),
-      "\n",
-      linkLineHtml(escapeHtml(buttonUrl)),
-      "\n",
+      ...(content.button === null || buttonUrl === null
+        ? []
+        : [
+            buttonHtml(escapeHtml(buttonUrl), content.button.label),
+            noticeHtml(escapeHtml(t("email.common.linkHint"))),
+            "\n",
+            linkLineHtml(escapeHtml(buttonUrl)),
+            "\n",
+          ]),
       ...content.notices.map((notice) => `${noticeHtml(piecesHtml(notice))}\n`),
       ...(required
         ? []
@@ -201,7 +257,9 @@ export function renderNotificationEmail(input: NotificationEmailInput): Rendered
     t("common.app.name"),
     content.heading,
     ...content.paragraphs.map(piecesText),
-    `${content.button.label}: ${buttonUrl}`,
+    ...(content.button === null || buttonUrl === null
+      ? []
+      : [`${content.button.label}: ${buttonUrl}`]),
     ...content.notices.map(piecesText),
     ...(required ? [channelNotice] : [`${channelNotice} ${preferencesUrl}`]),
     t("email.common.notRegistered"),

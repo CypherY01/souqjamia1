@@ -2096,7 +2096,7 @@ VerificationRevokeInput:
 
 AdminReportSummary:
   type: object
-  required: [id, target_type, target_id, reason, status, assigned_to, created_at, version]
+  required: [id, target_type, target_id, target_user_id, target_label, reason, status, assigned_to, assigned_name, created_at, closed_at, version, open_on_target]
   properties:
     id:
       $ref: '#/Uuid'
@@ -2104,6 +2104,14 @@ AdminReportSummary:
       $ref: '#/ReportTargetType'
     target_id:
       $ref: '#/Uuid'
+    target_user_id:
+      anyOf:
+        - $ref: '#/Uuid'
+        - type: 'null'
+      description: العضو المعني بالهدف (صاحب الإعلان أو الطلب، أو كاتب التقييم، أو الطرف الآخر).
+    target_label:
+      type: [string, 'null']
+      description: وصف الهدف وقت التقديم كما رآه المبلّغ (DEC110 و). نص عضو يُعرض نصاً عادياً.
     reason:
       $ref: '#/ReportReason'
     status:
@@ -2112,10 +2120,19 @@ AdminReportSummary:
       anyOf:
         - $ref: '#/Uuid'
         - type: 'null'
+    assigned_name:
+      type: [string, 'null']
     created_at:
       $ref: '#/Timestamp'
+    closed_at:
+      anyOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
     version:
       type: integer
+    open_on_target:
+      type: integer
+      description: عدد البلاغات المفتوحة على الهدف نفسه، هذا منها (رقم فقط، DEC112 و).
 
 EvidenceItem:
   type: object
@@ -2130,7 +2147,11 @@ EvidenceItem:
     captured_at:
       $ref: '#/Timestamp'
     content:
-      type: string
+      type: object
+      description: >-
+        اللقطة كما حُفظت (DEC110 هـ): للرسالة type وsender_id وbody وcreated_at وحالة بطاقة العرض أو
+        الصفقة، وللإعلان والطلب العنوان والوصف والسعر أو الميزانية والفئة والحالة، وللتقييم النجوم
+        والتعليق، وللعضو الاسم المعروض. نص الأعضاء فيها يُعرض نصاً عادياً.
     message_seq:
       anyOf:
         - $ref: '#/Seq'
@@ -2153,17 +2174,76 @@ AdminReportDetail:
   allOf:
     - $ref: '#/AdminReportSummary'
     - type: object
-      required: [reporter_id, details, evidence]
+      required: [reporter_id, reporter_name, details, target_user_name, target_user_staff, target_user_owner, target_now, decision, decision_reason, notice_reason, decided_by, decided_by_name, account, evidence, related]
       properties:
         reporter_id:
           $ref: '#/Uuid'
           description: للمراجع فقط، ولا يُكشف للطرف المبلّغ عنه.
+        reporter_name:
+          type: [string, 'null']
+          description: الاسم المعروض للمبلّغ، للمراجع فقط (DEC112 ك). null لحساب محذوف.
         details:
           type: [string, 'null']
+        target_user_name:
+          type: [string, 'null']
+        target_user_staff:
+          type: boolean
+          description: العضو المعني مالك أو مشرف، فالقضية للمالك فقط (DEC112 د).
+        target_user_owner:
+          type: boolean
+        target_now:
+          type: [string, 'null']
+          enum: [visible, hidden, unavailable, null]
+          description: حالة الهدف الآن. null للمحادثة والرسالة (لا صفحة عامة لهما).
+        decision:
+          anyOf:
+            - $ref: '#/ReportDecision'
+            - type: 'null'
+        decision_reason:
+          type: [string, 'null']
+          description: سبب المراجع، للإدارة فقط، ولا يصل للعضو (DEC112 ح).
+        notice_reason:
+          anyOf:
+            - $ref: '#/ReportReason'
+            - type: 'null'
+        decided_by:
+          anyOf:
+            - $ref: '#/Uuid'
+            - type: 'null'
+        decided_by_name:
+          type: [string, 'null']
+        account:
+          type: object
+          required: [state, suspended_until, deletion_requested]
+          description: حساب العضو المعني الآن (DEC112 ب وو، DEC113).
+          properties:
+            state:
+              $ref: '#/AccountStatus'
+            suspended_until:
+              anyOf:
+                - $ref: '#/Timestamp'
+                - type: 'null'
+            deletion_requested:
+              type: boolean
         evidence:
           type: array
           items:
             $ref: '#/EvidenceItem'
+        related:
+          type: array
+          description: البلاغات الأخرى على الهدف نفسه التي يحق للمراجع فتحها، بلا المبلّغ (DEC112 و).
+          items:
+            type: object
+            required: [id, reason, status, created_at]
+            properties:
+              id:
+                $ref: '#/Uuid'
+              reason:
+                $ref: '#/ReportReason'
+              status:
+                $ref: '#/ReportStatus'
+              created_at:
+                $ref: '#/Timestamp'
 
 AssignInput:
   type: object
@@ -2179,11 +2259,18 @@ ReportDecisionInput:
   type: object
   additionalProperties: false
   required: [decision, reason, expected_version]
+  description: >-
+    reason سبب المراجع للإدارة فقط. notice_reason السبب الذي يصل للعضو، من أسباب نوع الهدف
+    (DEC110 ن)، مطلوب لكل قرار غير dismiss وممنوع معه (DEC112 ح).
   properties:
     decision:
       $ref: '#/ReportDecision'
     reason:
       $ref: '#/AdminReason'
+    notice_reason:
+      anyOf:
+        - $ref: '#/ReportReason'
+        - type: 'null'
     expected_version:
       $ref: '#/ExpectedVersion'
 

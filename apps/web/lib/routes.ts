@@ -83,6 +83,9 @@ export const routes = {
     home: "/admin",
     // API100 to API102: the owner role only.
     roles: "/admin/roles",
+    // Task 7.3 (DEC112): the report queue and one case.
+    reports: "/admin/reports",
+    report: (id: string) => `/admin/reports/${encodeURIComponent(id)}`,
   },
   api: {
     // API002 and API003 (task 3.3). POST only: no state change on GET (SEC05).
@@ -165,5 +168,10 @@ export const routes = {
     adminRoles: "/api/admin/roles",
     adminRole: (userId: string, role: string) =>
       `/api/admin/roles/${encodeURIComponent(userId)}/${encodeURIComponent(role)}`,
+    // Task 7.3: API083 to API086.
+    adminReports: "/api/admin/reports",
+    adminReport: (id: string) => `/api/admin/reports/${encodeURIComponent(id)}`,
+    adminReportAssign: (id: string) => `/api/admin/reports/${encodeURIComponent(id)}/assign`,
+    adminReportDecision: (id: string) => `/api/admin/reports/${encodeURIComponent(id)}/decision`,
   },
 } as const;

@@ -1,6 +1,7 @@
 // DEC103 (task m2, item ق9): screenshots of the redesigned screens for the owner's review:
 //   pnpm review:shots                      (against http://localhost:3000, the owner's pnpm dev)
 //   pnpm review:shots http://localhost:3200
+//   pnpm review:shots http://localhost:3200 --only=admin   (task 7.3: the admin screens only)
 // It writes full-length PNGs to review-shots/<date>/<screen>-<width>.png at the repository root
 // (in .gitignore, never committed), at 360, 768 and 1440 px.
 // Local only (scripts/review-target.ts): the site and both Supabase addresses must be localhost or
@@ -17,6 +18,7 @@ import {
   REVIEW_BUYER_EMAIL,
   REVIEW_SELLER_EMAIL,
   seedReviewAvatar,
+  seedReviewCases,
   seedReviewConversation,
   seedReviewDeals,
   seedReviewListings,
@@ -131,8 +133,41 @@ async function shootSellDetails(page: Page, dir: string): Promise<void> {
   }
 }
 
+/**
+ * Task 7.3 (DEC112, DEC113): the four screens of the report queue: «لوحة الإدارة» with the open
+ * count, the queue (open, then closed), a message case (the thread with the reported message; the
+ * decision panel beside it at 1440), and the decision for the suspended member's case (the dialog
+ * below 1440, the panel at 1440) with «تحذير العضو» chosen and «إيقاف 7 أيام» disabled. The review
+ * owner signed in less than 5 minutes ago, so /admin starts its admin session by itself.
+ */
+async function shootAdmin(
+  page: Page,
+  dir: string,
+  stack: ReturnType<typeof readLocalStack>,
+): Promise<void> {
+  const cases = await seedReviewCases(stack, true);
+  if (cases === null) throw new Error("لم تُضف قضايا المراجعة.");
+  await shoot(page, dir, "admin-home", "/admin");
+  await shoot(page, dir, "admin-reports", "/admin/reports");
+  await shoot(page, dir, "admin-reports-closed", "/admin/reports?status=dismissed");
+  await shoot(page, dir, "admin-case", `/admin/reports/${cases.message}`);
+  await shootAfter(page, dir, "admin-decision", `/admin/reports/${cases.suspended}`, async (p) => {
+    const opener = p.locator("[data-decide-open]");
+    if ((await opener.count()) > 0) {
+      await opener.click();
+      await expect(p.locator("[data-decision-dialog]")).toBeVisible();
+    }
+    await p
+      .locator("[data-decision-form]")
+      .getByRole("radio", { name: /تحذير العضو/ })
+      .check();
+  });
+}
+
 async function main(): Promise<void> {
-  const baseURL = process.argv[2] ?? "http://localhost:3000";
+  const args = process.argv.slice(2);
+  const only = args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length) ?? null;
+  const baseURL = args.find((arg) => !arg.startsWith("--")) ?? "http://localhost:3000";
   assertReviewTarget(baseURL, "عنوان الموقع");
   const stack = readLocalStack();
   await seedReviewListings(stack);
@@ -197,14 +232,22 @@ async function main(): Promise<void> {
       if (message.type() === "error")
         console.error(`[${page.url()}] ${message.text().slice(0, 300)}`);
     });
-    await shoot(page, dir, "home-guest", "/");
-    // Phase B (DEC103): the guest pages, then every member page.
-    await shoot(page, dir, "login", "/login");
-    await shoot(page, dir, "signup", "/signup");
-    await shoot(page, dir, "recover", "/recover");
+    if (only === null) {
+      await shoot(page, dir, "home-guest", "/");
+      // Phase B (DEC103): the guest pages, then every member page.
+      await shoot(page, dir, "login", "/login");
+      await shoot(page, dir, "signup", "/signup");
+      await shoot(page, dir, "recover", "/recover");
+    }
     const password = randomBytes(24).toString("base64url");
     await setReviewBuyerPassword(stack, password);
     await logIn(page, password);
+    if (only === "admin") {
+      await shootAdmin(page, dir, stack);
+      await context.close();
+      console.log(`صور الشاشة في: ${dir}`);
+      return;
+    }
     await shoot(page, dir, "home", "/");
     await shoot(page, dir, "listing", `/listing/${listing.id}`);
     await shoot(page, dir, "messages", "/messages");
@@ -319,6 +362,7 @@ async function main(): Promise<void> {
       }
     }
     await shootSellDetails(page, dir);
+    await shootAdmin(page, dir, stack);
     await context.close();
   } finally {
     await browser.close();

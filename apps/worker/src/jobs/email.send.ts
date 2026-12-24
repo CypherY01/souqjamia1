@@ -23,6 +23,9 @@ interface EmailRow {
   recipient_email: string;
   created_at: Date;
   deletion_deadline: Date | null;
+  /** Task 7.3 (DEC112 h): a moderation notice's reason and the end of a suspension. */
+  notice_reason: string | null;
+  restriction_ends_at: Date | null;
 }
 
 /** Item 4: the provider's idempotency key for a notification's email. */
@@ -41,7 +44,7 @@ export function createEmailSend(
     async run({ notification_id }, { db, signal }): Promise<JobResult> {
       const result = await db.query<EmailRow>(
         `select notification_id, event_type, email_channel, recipient_email, created_at,
-                deletion_deadline
+                deletion_deadline, notice_reason, restriction_ends_at
            from app.notification_email($1)`,
         [notification_id],
       );
@@ -58,6 +61,8 @@ export function createEmailSend(
           channel: row.email_channel,
           createdAt: row.created_at,
           deletionDeadline: row.deletion_deadline,
+          noticeReason: row.notice_reason,
+          restrictionEndsAt: row.restriction_ends_at,
           origin,
           contactEmail,
         });

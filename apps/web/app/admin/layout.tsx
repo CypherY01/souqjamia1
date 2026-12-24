@@ -12,6 +12,7 @@ import styles from "../../components/admin/admin.module.css";
 import { Alert } from "../../components/ui/Alert";
 import { LinkButton } from "../../components/ui/Button";
 import { adminMetadata, requireStaffPage } from "../../lib/admin/pages";
+import { loadAdminCounts } from "../../lib/admin/report-pages";
 import { serverEnv } from "../../lib/env";
 import { routes } from "../../lib/routes";
 
@@ -42,9 +43,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <AdminGate siteKey={serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY} expired={state.expired} />
     );
   }
+  // Task 7.3: the open reports beside «البلاغات»; the menu still shows if the count fails.
+  const counts = await loadAdminCounts(state.auth);
   return (
     <div className={styles.shell}>
-      <AdminNav owner={state.auth.state.roles.includes("owner")} />
+      <AdminNav
+        owner={state.auth.state.roles.includes("owner")}
+        openReports={counts?.open ?? null}
+      />
       <div className={styles.content}>{children}</div>
     </div>
   );

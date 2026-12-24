@@ -1,0 +1,455 @@
+/* Task 7.3 (DEC112): the report queue, the case page and the decision form, inside the admin
+   panel of 7.1. Tokens only, logical properties only (RTL). Mobile first (360, 768, 1440). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.page h1 {
+  margin: 0;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.problem {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.feedback:focus {
+  outline: none;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.lines p {
+  margin: 0;
+}
+
+/* Owner edit 2: «قضايا تحتاج مراجعاً آخر: N», a line of its own, never a link. */
+.needs {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 4px solid var(--color-warning-text);
+  border-radius: var(--radius-control);
+  background-color: var(--color-warning-bg);
+  color: var(--color-text);
+}
+
+.needs strong {
+  font-weight: 700;
+}
+
+/* The filters: two groups, each one row that scrolls sideways on a narrow width (as «بلاغاتي»). */
+.filterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.filterLabel {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---------- The queue ---------- */
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.queueHead {
+  display: none;
+}
+
+.queueList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A card: the whole case is one link. */
+.caseLink {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.caseLink:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.caseLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.caseTarget {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.caseReason,
+.caseCount,
+.caseAge,
+.caseAssigned {
+  font-size: var(--text-sm);
+}
+
+.caseAge,
+.caseAssigned {
+  color: var(--color-text-muted);
+}
+
+/* The status badge on its own line, under the title (as «بلاغاتي»). */
+.caseStatus {
+  order: -1;
+  grid-row: 2;
+}
+
+.caseTarget {
+  grid-row: 1;
+}
+
+.columnValue {
+  display: none;
+}
+
+/* 1440: rows with columns; the bare values show and the words stay for screen readers only. */
+@media (min-width: 80rem) {
+  .queueHead,
+  .caseLink {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 5rem 7rem minmax(0, 2fr) 10rem;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .queueHead {
+    display: grid;
+    padding-inline: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .queueList {
+    gap: var(--space-2);
+  }
+
+  .caseLink {
+    padding-block: var(--space-2);
+  }
+
+  .caseTarget,
+  .caseStatus {
+    grid-row: auto;
+    order: 0;
+  }
+
+  .columnValue {
+    display: inline;
+  }
+
+  .spoken {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- The case page ---------- */
+
+/* 360 and 768: one column (head, the decision or the decided case, the content), with room at the
+   end for the fixed «اتخذ قراراً» bar. 1440: the content and a side column. */
+.case {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block-end: calc(var(--target-size) + var(--space-6));
+}
+
+.caseHead,
+.caseMain,
+.caseSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.caseHead h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 80rem) {
+  .case {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-areas:
+      "head side"
+      "main side";
+    align-items: start;
+    padding-block-end: 0;
+  }
+
+  .caseHead {
+    grid-area: head;
+  }
+
+  .caseMain {
+    grid-area: main;
+  }
+
+  .caseSide {
+    grid-area: side;
+    position: sticky;
+    inset-block-start: var(--space-4);
+    max-block-size: calc(100dvh - var(--space-6));
+    overflow-y: auto;
+  }
+}
+
+.back {
+  font-size: var(--text-sm);
+}
+
+.headFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.assign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.block,
+.decided,
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+.block h2,
+.decided h2,
+.panel h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.block p,
+.decided p {
+  margin: 0;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.fact dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (min-width: 48rem) {
+  .fact {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background-color: var(--color-subtle-green);
+  font-size: var(--text-sm);
+}
+
+/* Owner edit 1, DEC113: a running suspension or ban, so it is not repeated. */
+.accountLine {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 4px solid var(--color-warning-text);
+  border-radius: var(--radius-control);
+  background-color: var(--color-warning-bg);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.nowLine {
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-divider);
+  font-weight: 600;
+}
+
+/* The evidence: messages read-only in the shape of a conversation. */
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message,
+.reportedMessage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-bubble);
+  background-color: var(--color-surface-muted);
+}
+
+/* The reported message: a thick frame and the words «المبلّغ عنها», never color alone. */
+.reportedMessage {
+  border: 3px solid var(--color-primary);
+  background-color: var(--color-card);
+}
+
+.messageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+
+.sender {
+  font-weight: 700;
+}
+
+.messageBody {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.snapshot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.snapshotTitle {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.evidenceImages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.evidenceButton {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.evidenceShot {
+  display: block;
+  max-inline-size: 16rem;
+}
+
+.evidenceShot img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+}
+
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The fixed bar under 80rem: «اتخذ قراراً» always reachable. */
+.decideBar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 20;
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--color-divider);
+  background-color: var(--color-card);
+  box-shadow: var(--shadow-overlay);
+}
+
+/* The decision form in the side panel (in the dialog it takes the report dialog's sheet). */
+.decisionForm,
+.decisionFields,
+.decisionFoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.decisionFields fieldset,
+.decisionFields > div {
+  margin-block-end: 0;
+}
+
+/* The side panel is narrow: one column of decision cards. */
+.panel .decisionFields fieldset > div:last-child {
+  grid-template-columns: minmax(0, 1fr);
+}

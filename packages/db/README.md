@@ -531,6 +531,18 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **لا إشعار** للعضو المُبلَّغ عنه ولا يعرف بالبلاغ (BR17). المعالجة وقائمة المشرف في المهمة 7.3.
 - **أدوات الاختبار:** `tests/integration/reports.test.ts`؛ بيانات المراجعة `seedReviewReports` (`scripts/review-listings.ts`) تَسِم صفوفها بـ `REVIEW_REPORT_MARK` في التفاصيل وتحذف الموسومة فقط.
 
+## طابور البلاغات والقرارات (المهمة 7.3، DEC112، DEC113)
+
+- **الجدول:** `public.moderation_log` (كيان ModerationAction في الفصل 08؛ الاسم `moderation_action` محجوز لنوع enum القائم): المراجع، والإجراء، والهدف، وصاحبه، والبلاغ، وسبب المراجع (للإدارة فقط)، والسبب الذي يصل للعضو `notice_reason`، ومدة الإيقاف ونهايته، والحالة السابقة للحساب (`previous_status`، `previous_until`) للتراجع اليدوي لاحقاً. بلا وصول للمتصفح. وفي `public.report`: `decision` و`decision_reason` و`notice_reason` و`decided_by` و`moderation_action_id`، وCHECK `report_decision_closed`.
+- **من يراجع (DEC112 د):** `app.report_reviewer_allowed(reviewer, reporter, target_user)`: لا المبلّغ ولا العضو المعني، وقضية عن مالك أو مشرف للمالك وحده. كل قراءة وكتابة تبدأ بـ `app.staff_read_actor` أو `app.staff_actor` ثم هذا الشرط، وغيره `NOT_FOUND` واحد. `app.report_needs_reviewer` يعدّ للمالك وحده القضايا التي لا يراجعها أحد الآن.
+- **القراءات (DEC77):** `app.admin_reports(status, assigned, after_key, after_id, limit)` (بلا status: المفتوحة الأقدم أولاً، والمغلقة الأحدث إغلاقاً أولاً)، و`app.admin_report_counts()`، و`app.admin_report(id)`، و`app.admin_report_evidence(id)`، و`app.admin_report_related(id)`، و`app.admin_report_reviewers(id)` (للمالك). فتح القضية `app.open_report_case(id)` يكتب `report.case_viewed` في كل مرة (SEC09).
+- **الكتابات:** `app.assign_report(id, reviewer, version)` (المشرف لنفسه فقط، received ← in_review)، و`app.decide_report(id, decision, reason, notice_reason, version)`: يقفل حساب العضو ثم البلاغات المفتوحة على الهدف التي يحق للمراجع قرارها (الإعلان والطلب والتقييم والرسالة؛ العضو والمحادثة كل قضية وحدها)، ثم النسخة وRL12، ثم الإجراء عبر الدوال الداخلية `app.warn_member` و`app.hide_content` و`app.restrict_account`، ثم إغلاق كل بلاغ مع `report.decided` و`report.closed` لمبلّغه.
+- **DEC113:** `app.restrict_account` يرفض بـ `STATE_CONFLICT` أي إيقاف أو حظر لحساب محظور، وإيقافاً لحساب موقوف لا ينتهي بعد الإيقاف الحالي؛ الحظر بعد الإيقاف مسموح للمالك ويحل محله. وآخر مالك نشط لا يُوقف ولا يُحظر (`FORBIDDEN`). الإيقاف والحظر يستدعيان `app.cancel_pending_for_account(user, 'account_restricted')` و`app.end_admin_sessions(user, 'account_restricted')`.
+- **الإخفاء:** `moderation_hidden_at` على الإعلان والطلب والتقييم (المخفي من قبل `STATE_CONFLICT`)؛ الإعلان يطلب `media.publish` لسحب نسخه العامة.
+- **الإشعارات:** `report.closed` (مجموعة البلاغات الاختيارية) للمبلّغ، و`moderation.warned` و`moderation.content_hidden` (داخلية) و`moderation.suspended` و`moderation.banned` (بريد مطلوب، لأن الموقوف لا يقرأ إشعاراته). `app.my_notifications` و`app.notification_email` يرجعان السبب الذي اختاره المراجع ونهاية الإيقاف ونتيجة البلاغ، ولا يرجعان سبب المراجع.
+- **ما بقي لـ 7.4:** انتهاء الإيقاف لا يُعيد `hidden_from_public` حتى مهمة انتهاء الإيقاف (القراءات تعامل الإيقاف المنتهي كنشط عبر `app.account_state_at`).
+- **أدوات الاختبار:** `tests/integration/admin-reports.test.ts`؛ بيانات المراجعة `seedReviewCases` من حسابات `REVIEW_CASE_REPORTERS` (بلا دور) وتحذف صفوفها فقط.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.

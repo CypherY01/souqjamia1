@@ -64,6 +64,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
       cursor,
       limit: PAGE_SIZE,
       appSecret: serverEnv().APP_SECRET,
+      contactEmail: serverEnv().CONTACT_EMAIL,
     });
   } catch (error) {
     if (!(error instanceof ApiError) || error.code !== "INVALID_CURSOR") throw error;

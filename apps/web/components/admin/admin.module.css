@@ -56,13 +56,29 @@
   background-color: var(--color-surface-muted);
 }
 
-.navLink[aria-current="page"] {
+.navLink[aria-current="page"],
+.navLink[aria-current="location"] {
   background-color: var(--color-primary);
   color: var(--color-on-primary);
 }
 
 .content {
   min-inline-size: 0;
+}
+
+/* Task 7.3: the open reports beside «البلاغات» (gold background, dark text). */
+.navCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.5rem;
+  margin-inline-start: var(--space-2);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-xs);
+  font-weight: 700;
 }
 
 .content h1 {

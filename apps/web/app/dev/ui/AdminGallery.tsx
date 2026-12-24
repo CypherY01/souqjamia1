@@ -2,9 +2,22 @@
 // and for a moderator, and the roles page (preview, no request): an active owner from the
 // bootstrap, an active moderator with «اسحب الدور», a revoked grant, and the empty history.
 // The password gate (AdminGate) is the account's ReauthForm, shown on /account/security.
+// Task 7.3 (DEC112, DEC113): the menu with the open reports, the queue's cases, a case's content
+// (a reported message with its thread and an image button, a running suspension), a closed case,
+// and the decision form for an active, a suspended (the 7-day option disabled with its reason) and
+// a banned account (every restriction disabled), for the owner and for a moderator.
 import { t } from "@souq/i18n";
 import { AdminNav } from "../../../components/admin/AdminNav";
 import { RoleAdmin } from "../../../components/admin/RoleAdmin";
+import { CaseAssign, DecisionForm } from "../../../components/admin/reports/CaseActions";
+import {
+  AccountLine,
+  CaseDecided,
+  CaseEvidence,
+  CaseReport,
+} from "../../../components/admin/reports/CaseView";
+import { QueueList } from "../../../components/admin/reports/QueueList";
+import type { AdminReportDetail, AdminReportSummary } from "../../../lib/admin/reports";
 import type { RoleGrant } from "../../../lib/admin/roles";
 import styles from "./page.module.css";
 
@@ -45,12 +58,143 @@ const revoked: RoleGrant = {
   revoke_reason: "انتهت فترة التجربة",
 };
 
+const NOW = new Date("2026-12-24T12:00:00Z");
+const MEMBER_ID = "00000000-0000-4000-8000-0000000000e1";
+const REPORTER_ID = "00000000-0000-4000-8000-0000000000e2";
+
+const summary: AdminReportSummary = {
+  id: "00000000-0000-4000-8000-0000000000f1",
+  target_type: "message",
+  target_id: "00000000-0000-4000-8000-0000000000f9",
+  target_user_id: MEMBER_ID,
+  target_label: "عضو تجريبي 1",
+  reason: "harassment",
+  status: "received",
+  assigned_to: null,
+  assigned_name: null,
+  created_at: "2026-12-24T09:00:00Z",
+  closed_at: null,
+  version: 1,
+  open_on_target: 2,
+};
+const listingSummary: AdminReportSummary = {
+  ...summary,
+  id: "00000000-0000-4000-8000-0000000000f2",
+  target_type: "listing",
+  target_label: "آلة حاسبة علمية مستعملة بحالة ممتازة مع غطاء أصلي",
+  reason: "fraud",
+  status: "in_review",
+  assigned_to: OWNER_ID,
+  assigned_name: "مالك تجريبي",
+  created_at: "2026-12-21T09:00:00Z",
+  open_on_target: 1,
+};
+
+const detail: AdminReportDetail = {
+  ...summary,
+  reporter_id: REPORTER_ID,
+  reporter_name: "مبلّغ تجريبي",
+  details: "يرسل رسائل مزعجة بعد أن اعتذرت عن البيع.",
+  target_user_name: "عضو تجريبي 1",
+  target_user_staff: false,
+  target_user_owner: false,
+  target_now: null,
+  decision: null,
+  decision_reason: null,
+  notice_reason: null,
+  decided_by: null,
+  decided_by_name: null,
+  account: {
+    state: "suspended",
+    suspended_until: "2027-01-13T12:00:00Z",
+    deletion_requested: false,
+  },
+  evidence: [
+    {
+      id: "00000000-0000-4000-8000-0000000000a1",
+      captured_at: "2026-12-24T09:00:00Z",
+      content: {
+        type: "text",
+        sender_id: REPORTER_ID,
+        body: "شكراً، بعتها لشخص آخر.",
+        created_at: "2026-12-24T08:40:00Z",
+      },
+      message_seq: 4,
+      is_reported: false,
+      media_ids: [],
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000a2",
+      captured_at: "2026-12-24T09:00:00Z",
+      content: {
+        type: "text",
+        sender_id: MEMBER_ID,
+        body: "رسالة مزعجة تجريبية.",
+        created_at: "2026-12-24T08:55:00Z",
+      },
+      message_seq: 5,
+      is_reported: true,
+      media_ids: ["00000000-0000-4000-8000-0000000000b1"],
+    },
+  ],
+  related: [],
+};
+const closed: AdminReportDetail = {
+  ...detail,
+  status: "actioned",
+  closed_at: "2026-12-24T11:00:00Z",
+  decision: "warn",
+  decision_reason: "أول مخالفة، تحذير يكفي.",
+  notice_reason: "harassment",
+  decided_by: OWNER_ID,
+  decided_by_name: "مالك تجريبي",
+};
+const active: AdminReportDetail = {
+  ...detail,
+  target_type: "listing",
+  account: { state: "active", suspended_until: null, deletion_requested: false },
+};
+const banned: AdminReportDetail = {
+  ...detail,
+  account: { state: "banned", suspended_until: null, deletion_requested: false },
+};
+
+function decisionForm(value: AdminReportDetail, owner: boolean) {
+  return (
+    <DecisionForm
+      detail={value}
+      owner={owner}
+      now={NOW.toISOString()}
+      siteKey=""
+      preview
+      inDialog={false}
+    />
+  );
+}
+
 export function AdminGallery() {
   return (
     <div className={styles.stack}>
       <p>{t("dev.admin.nav")}</p>
-      <AdminNav owner />
-      <AdminNav owner={false} />
+      <AdminNav owner openReports={3} />
+      <AdminNav owner={false} openReports={0} />
+      <p>{t("dev.admin.queue")}</p>
+      <QueueList items={[summary, listingSummary]} now={NOW} />
+      <p>{t("dev.admin.case")}</p>
+      <CaseAssign detail={detail} viewerId={OWNER_ID} owner reviewers={[]} preview />
+      <AccountLine detail={detail} />
+      <CaseReport detail={detail} />
+      <CaseEvidence detail={detail} />
+      <p>{t("dev.admin.closed")}</p>
+      <CaseDecided detail={closed} />
+      <p>{t("dev.admin.decisionActive")}</p>
+      {decisionForm(active, true)}
+      <p>{t("dev.admin.decisionSuspended")}</p>
+      {decisionForm(detail, true)}
+      <p>{t("dev.admin.decisionBanned")}</p>
+      {decisionForm(banned, true)}
+      <p>{t("dev.admin.decisionModerator")}</p>
+      {decisionForm(active, false)}
       <p>{t("dev.admin.roles")}</p>
       <RoleAdmin grants={[owner, moderator, revoked]} siteKey="" preview />
       <p>{t("dev.admin.empty")}</p>

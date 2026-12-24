@@ -1,0 +1,121 @@
+// Task 7.3 (DEC112 c, d and h, DEC113): the decisions the dialog offers. The database decides again
+// (app.decide_report, app.restrict_account); tests/integration/admin-reports.test.ts covers that.
+import { describe, expect, it } from "vitest";
+import {
+  REPORT_REASONS_BY_TARGET,
+  decisionFitsTarget,
+  decisionOptions,
+  defaultNoticeReason,
+  noticeReasonsFor,
+  suspensionExtends,
+  type DecisionContext,
+} from "@souq/domain";
+
+const now = new Date("2026-12-24T12:00:00Z");
+const days = (n: number) => new Date(now.getTime() + n * 86_400_000);
+
+function context(overrides: Partial<DecisionContext> = {}): DecisionContext {
+  return {
+    targetType: "listing",
+    owner: true,
+    account: "active",
+    suspendedUntil: null,
+    memberDeleted: false,
+    now,
+    ...overrides,
+  };
+}
+
+function choices(overrides: Partial<DecisionContext> = {}) {
+  return Object.fromEntries(
+    decisionOptions(context(overrides)).map((option) => [option.decision, option.blocked]),
+  );
+}
+
+describe("DEC112 c and d: the decisions offered", () => {
+  it("DEC112 c hide_content fits listings, wanted requests and reviews only", () => {
+    for (const type of ["listing", "wanted", "review"] as const) {
+      expect(decisionFitsTarget(type, "hide_content")).toBe(true);
+    }
+    for (const type of ["conversation", "message", "user"] as const) {
+      expect(decisionFitsTarget(type, "hide_content")).toBe(false);
+      expect(Object.keys(choices({ targetType: type }))).not.toContain("hide_content");
+    }
+  });
+
+  it("TC57 a moderator is never offered a ban; the owner is", () => {
+    expect(Object.keys(choices({ owner: false }))).not.toContain("ban");
+    expect(Object.keys(choices({ owner: true }))).toContain("ban");
+  });
+
+  it("an active account: every decision may be chosen, in the dialog's order", () => {
+    expect(choices()).toEqual({
+      dismiss: null,
+      warn: null,
+      hide_content: null,
+      suspend_7d: null,
+      suspend_30d: null,
+      ban: null,
+    });
+  });
+});
+
+describe("DEC113: a suspension of a suspended account only extends it", () => {
+  it("DEC113 suspended 7 days: 30 days extends it, 7 days does not (shown, disabled)", () => {
+    const result = choices({ account: "suspended", suspendedUntil: days(7) });
+    expect(result.suspend_30d).toBeNull();
+    expect(result.suspend_7d).toBe("not_extending");
+  });
+
+  it("DEC113 suspended 30 days: neither suspension extends it; the owner may still ban", () => {
+    const result = choices({ account: "suspended", suspendedUntil: days(30) });
+    expect(result.suspend_7d).toBe("not_extending");
+    expect(result.suspend_30d).toBe("not_extending");
+    expect(result.ban).toBeNull();
+    expect(result.warn).toBeNull();
+  });
+
+  it("DEC113 a ban follows a suspension for the owner only", () => {
+    expect(choices({ account: "suspended", suspendedUntil: days(3) }).ban).toBeNull();
+    expect(
+      Object.keys(choices({ account: "suspended", suspendedUntil: days(3), owner: false })),
+    ).not.toContain("ban");
+  });
+
+  it("DEC113 a banned account takes no suspension and no second ban", () => {
+    const result = choices({ account: "banned" });
+    expect(result.suspend_7d).toBe("banned");
+    expect(result.suspend_30d).toBe("banned");
+    expect(result.ban).toBe("banned");
+    expect(result.warn).toBeNull();
+    expect(result.dismiss).toBeNull();
+    expect(result.hide_content).toBeNull();
+  });
+
+  it("a deleted member: no account decision; dismissing and hiding stay", () => {
+    const result = choices({ memberDeleted: true });
+    expect(result.warn).toBe("deleted");
+    expect(result.ban).toBe("deleted");
+    expect(result.dismiss).toBeNull();
+    expect(result.hide_content).toBeNull();
+  });
+
+  it("DEC113 the end must come strictly after the current one", () => {
+    expect(suspensionExtends(days(7), 7, now)).toBe(false);
+    expect(suspensionExtends(days(6.9), 7, now)).toBe(true);
+    expect(suspensionExtends(days(7), 30, now)).toBe(true);
+  });
+});
+
+describe("DEC112 h: the reason the member is told", () => {
+  it("DEC112 h the list is the target type's reasons, starting with the reporter's when it fits", () => {
+    for (const [type, reasons] of Object.entries(REPORT_REASONS_BY_TARGET)) {
+      expect(noticeReasonsFor(type as keyof typeof REPORT_REASONS_BY_TARGET)).toEqual(reasons);
+    }
+    expect(defaultNoticeReason("listing", "fraud")).toBe("fraud");
+    const unfit = (["harassment", "illegal_goods", "fraud", "spam"] as const).find(
+      (reason) => !REPORT_REASONS_BY_TARGET.review.includes(reason),
+    );
+    if (unfit !== undefined) expect(defaultNoticeReason("review", unfit)).toBe("other");
+  });
+});

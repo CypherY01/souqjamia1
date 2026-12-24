@@ -41,6 +41,11 @@ interface NotificationRow {
   context_id: string;
   read_at: Date | null;
   created_at: Date;
+  /** Task 7.3: the outcome of a closed report, and a moderation notice's reason, kind and end. */
+  report_outcome: string | null;
+  notice_reason: string | null;
+  notice_target: string | null;
+  restriction_ends_at: Date | null;
   /** Full precision (microseconds), so the cursor never skips or repeats a row. */
   created_key: string;
 }
@@ -52,6 +57,8 @@ export interface PageRequest {
   cursor: string | null;
   limit: number;
   appSecret: string;
+  /** CONTACT_EMAIL, shown in the moderation notices (task 7.3); the API leaves the text out. */
+  contactEmail?: string;
 }
 
 /** One page, newest first. A cursor from another list or a forged one is INVALID_CURSOR. */
@@ -72,8 +79,8 @@ export async function readNotificationPage(
   }
   const rows = await db.withActor(identity.claims, traceId, async (tx) => {
     const result = await tx.query<NotificationRow>(
-      `select id, event_type, context_type, context_id, read_at, created_at,
-              created_at::text as created_key
+      `select id, event_type, context_type, context_id, read_at, created_at, report_outcome,
+              notice_reason, notice_target, restriction_ends_at, created_at::text as created_key
          from app.my_notifications($1::timestamptz, $2::uuid, $3)`,
       [before[0], before[1], page.limit + 1],
     );
@@ -83,7 +90,13 @@ export async function readNotificationPage(
   const last = shown.at(-1);
   return {
     items: shown.map((row) => {
-      const view = notificationView(row.event_type, row.context_type, row.context_id);
+      const view = notificationView(row.event_type, row.context_type, row.context_id, {
+        reportOutcome: row.report_outcome,
+        noticeReason: row.notice_reason,
+        noticeTarget: row.notice_target,
+        restrictionEndsAt: row.restriction_ends_at,
+        contactEmail: page.contactEmail ?? "",
+      });
       return {
         id: row.id,
         event_type: row.event_type,

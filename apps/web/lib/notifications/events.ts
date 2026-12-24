@@ -4,7 +4,7 @@
 // in @souq/domain (NOTIFICATION_EVENTS); a later task adds its text and destination here.
 import { enums, isNotificationEventType, NOTIFICATION_EVENTS } from "@souq/domain";
 import type { NotificationEventType } from "@souq/domain";
-import { t, type MessageKey } from "@souq/i18n";
+import { formatDateTime, t, type MessageKey } from "@souq/i18n";
 import { routes } from "../routes.ts";
 
 const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
@@ -29,7 +29,70 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   // Task 7.1 (DEC109 g): fixed text, no reason. A grant opens the admin panel.
   "role.granted": "notifications.events.role.granted",
   "role.revoked": "notifications.events.role.revoked",
+  // Task 7.3 (DEC112 z and h): the texts with a value are built by detailText below.
+  "report.closed": "notifications.events.report.closed.unknown",
+  "moderation.warned": "notifications.events.moderation.unknown",
+  "moderation.content_hidden": "notifications.events.moderation.unknown",
+  "moderation.suspended": "notifications.events.moderation.unknown",
+  "moderation.banned": "notifications.events.moderation.unknown",
 };
+
+/**
+ * Task 7.3: what a notice of task 7.3 shows besides its event, read in the same row
+ * (app.my_notifications): the outcome of a closed report (DEC112 z), and the reason the reviewer
+ * chose, the end of a suspension and the kind of content hidden (DEC112 h).
+ */
+export interface NotificationDetail {
+  reportOutcome: string | null;
+  noticeReason: string | null;
+  noticeTarget: string | null;
+  restrictionEndsAt: Date | null;
+  /** CONTACT_EMAIL, for a manual objection (section 3 of the addendum). */
+  contactEmail: string;
+}
+
+const REASONS = new Set(enums.ReportReason as readonly string[]);
+
+/** DEC112 h: the fixed text with the reason's name and the contact address, or null. */
+function detailText(eventType: NotificationEventType, detail: NotificationDetail): string | null {
+  if (eventType === "report.closed") {
+    return detail.reportOutcome === "action_taken" || detail.reportOutcome === "no_violation"
+      ? t(`notifications.events.report.closed.${detail.reportOutcome}`)
+      : null;
+  }
+  if (!eventType.startsWith("moderation.")) return null;
+  // An address read left to right inside the Arabic sentence (FSI ... PDI).
+  const contact = `\u2068${detail.contactEmail}\u2069`;
+  if (detail.noticeReason === null || !REASONS.has(detail.noticeReason)) {
+    return t("notifications.events.moderation.unknown", { contact });
+  }
+  const reason = t(`reports.reason.${detail.noticeReason as enums.ReportReason}.label`);
+  switch (eventType) {
+    case "moderation.warned":
+      return t("notifications.events.moderation.warned", { reason, contact });
+    case "moderation.content_hidden":
+      return detail.noticeTarget === "listing" ||
+        detail.noticeTarget === "wanted" ||
+        detail.noticeTarget === "review"
+        ? t(`notifications.events.moderation.content_hidden.${detail.noticeTarget}`, {
+            reason,
+            contact,
+          })
+        : t("notifications.events.moderation.unknown", { contact });
+    case "moderation.suspended":
+      return detail.restrictionEndsAt === null
+        ? t("notifications.events.moderation.unknown", { contact })
+        : t("notifications.events.moderation.suspended", {
+            reason,
+            contact,
+            date: formatDateTime(detail.restrictionEndsAt),
+          });
+    case "moderation.banned":
+      return t("notifications.events.moderation.banned", { reason, contact });
+    default:
+      return null;
+  }
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,6 +105,9 @@ function destinationOf(
     // Task 5.2 (DEC90): the conversation itself; its page checks the participant again.
     case "conversation":
       return contextId !== null && UUID.test(contextId) ? routes.conversation(contextId) : null;
+    // Task 7.3 (DEC112 z): «بلاغاتي», where the closed report shows its outcome.
+    case "report":
+      return routes.account.reports;
     // Task 6.2 (DEC108 f): the deal page; it checks the party again.
     case "deal":
       return contextId !== null && UUID.test(contextId) ? routes.account.deal(contextId) : null;
@@ -65,13 +131,15 @@ export function notificationView(
   eventType: string,
   contextType: enums.NotificationContextType,
   contextId: string | null = null,
+  detail: NotificationDetail | null = null,
 ): NotificationView {
   if (!isNotificationEventType(eventType)) {
     return { text: t("notifications.events.unknown"), destination: null };
   }
   const known = NOTIFICATION_EVENTS[eventType].context === contextType;
+  const detailed = known && detail !== null ? detailText(eventType, detail) : null;
   return {
-    text: t(known ? TEXT[eventType] : "notifications.events.unknown"),
+    text: detailed ?? t(known ? TEXT[eventType] : "notifications.events.unknown"),
     destination: !known
       ? null
       : eventType === "role.granted"
