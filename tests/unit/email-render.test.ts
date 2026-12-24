@@ -213,3 +213,14 @@ describe("task 7.3 (DEC112 h): the suspension and ban emails", () => {
     ).toThrow(UnknownEmailEventError);
   });
 });
+
+describe("task 7.4 (DEC114 t): the emails of a lifted suspension or ban", () => {
+  it("DEC114 t fixed text with the login button, no reason and no reviewer", () => {
+    for (const kind of ["unsuspended", "unbanned"] as const) {
+      const email = renderNotificationEmail(input(`moderation.${kind}`, "required"));
+      expect(email.subject).toBe(t(`email.notification.moderation.${kind}.subject`));
+      expect(email.html).toContain(`${origin}/login`);
+      expect(email.text).not.toContain(t("reports.reason.harassment.label"));
+    }
+  });
+});

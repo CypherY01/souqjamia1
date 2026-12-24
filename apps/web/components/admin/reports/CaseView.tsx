@@ -46,27 +46,27 @@ function publicHref(detail: AdminReportDetail): string | null {
   return null;
 }
 
+/** The account now: a running restriction and, beside it, a pending or final deletion (DEC114 k). */
 export function AccountLine({ detail }: { detail: AdminReportDetail }) {
   if (detail.target_user_id === null) return null;
   const { account } = detail;
-  if (account.deletion_requested) {
-    return <p className={styles.accountLine}>{t("admin.case.account.deleted")}</p>;
-  }
-  if (account.state === "banned") {
-    return (
-      <p className={styles.accountLine} data-account-state="banned">
-        {t("admin.case.account.banned")}
-      </p>
-    );
-  }
-  if (account.state === "suspended" && account.suspended_until !== null) {
-    return (
-      <p className={styles.accountLine} data-account-state="suspended">
-        {t("admin.case.account.suspended", { date: formatDateTime(account.suspended_until) })}
-      </p>
-    );
-  }
-  return null;
+  return (
+    <>
+      {account.deletion_requested && (
+        <p className={styles.accountLine}>{t("admin.case.account.deleted")}</p>
+      )}
+      {account.state === "banned" && (
+        <p className={styles.accountLine} data-account-state="banned">
+          {t("admin.case.account.banned")}
+        </p>
+      )}
+      {account.state === "suspended" && account.suspended_until !== null && (
+        <p className={styles.accountLine} data-account-state="suspended">
+          {t("admin.case.account.suspended", { date: formatDateTime(account.suspended_until) })}
+        </p>
+      )}
+    </>
+  );
 }
 
 export function CaseReport({ detail }: { detail: AdminReportDetail }) {
@@ -98,7 +98,7 @@ export function CaseReport({ detail }: { detail: AdminReportDetail }) {
             {detail.target_user_name === null ? (
               t("admin.cases.noName")
             ) : (
-              <a href={routes.profile(detail.target_user_id)}>
+              <a href={routes.admin.account(detail.target_user_id)}>
                 <bdi>{detail.target_user_name}</bdi>
               </a>
             )}

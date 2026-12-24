@@ -61,6 +61,11 @@ export const NOTIFICATION_EVENTS = {
   "moderation.content_hidden": { context: "account", email: "none" },
   "moderation.suspended": { context: "account", email: "required" },
   "moderation.banned": { context: "account", email: "required" },
+  // Task 7.4 (DEC114 t): a restriction lifted by hand (a required email: the member may have
+  // stopped signing in), and a suspension that ended by itself (in-app; its email named the end).
+  "moderation.unsuspended": { context: "account", email: "required" },
+  "moderation.unbanned": { context: "account", email: "required" },
+  "moderation.suspension_ended": { context: "account", email: "none" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

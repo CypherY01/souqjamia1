@@ -8,14 +8,14 @@
 //    of a banned account, shown disabled with its reason (DEC113); the reason the member is told,
 //    starting with the reporter's (DEC112 h); the reviewer's reason (1-2000, never sent to the
 //    member); one line of effect per decision; a ban asks for an explicit confirmation.
-//  - Layout: a side panel from 80rem (1440); below it a fixed «اتخذ قراراً» bar opens the same
-//    form in a dialog (portaled to body) whose footer stays shown.
-//  - Answers: REAUTH_REQUIRED shows the password step, then the decision runs again by itself;
+//  - Layout: ActionFrame (shared with task 7.4): a side panel from 80rem (1440); below it a fixed
+//    «اتخذ قراراً» bar opens the same form in a dialog.
+//  - Answers: REAUTH_REQUIRED shows the password step (with «إلغاء», DEC114 l), then the decision
+//    runs again by itself;
 //    ADMIN_SESSION_EXPIRED reloads (the gate); STATE_CONFLICT says the case changed and reloads it;
 //    a field error goes next to its field and is repeated in the footer.
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
 import {
   ADMIN_REASON_MAX,
   BULK_CLOSE_TARGETS,
@@ -29,10 +29,8 @@ import {
 import { formatDateTime, t } from "@souq/i18n";
 import type { AdminReportDetail, AdminReviewer } from "../../../lib/admin/reports";
 import { api, type ApiFailure } from "../../../lib/client/api";
-import { useHydrated } from "../../../lib/client/use-hydrated";
 import { cx } from "../../../lib/cx";
 import { routes } from "../../../lib/routes";
-import { ReauthForm } from "../../account/ReauthForm";
 import { FailureAlert } from "../../auth/messages";
 import reportStyles from "../../reports/reports.module.css";
 import { Alert } from "../../ui/Alert";
@@ -43,34 +41,12 @@ import dialogStyles from "../../ui/Dialog.module.css";
 import { Checkbox, Select } from "../../ui/Field";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { TextArea } from "../../ui/TextArea";
+import { ActionFrame, adminReasonError, focusField, ReauthStep } from "../ActionFrame";
 import styles from "./reports.module.css";
 
 type Decision = enums.ReportDecision;
 type Reason = enums.ReportReason;
 type Action = () => Promise<void>;
-
-const WIDE = "(min-width: 80rem)";
-
-function subscribeWide(change: () => void): () => void {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", change);
-  return () => {
-    query.removeEventListener("change", change);
-  };
-}
-
-/** 1440: the side panel; before hydration and below 80rem: the bar and the dialog. */
-function useWide(): boolean {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia(WIDE).matches,
-    () => false,
-  );
-}
-
-function reasonError(code: string): string {
-  return code === "too_long" ? t("admin.reasonTooLong") : t("admin.reasonRequired");
-}
 
 export interface CaseAssignProps {
   detail: AdminReportDetail;
@@ -153,84 +129,26 @@ export interface CaseDecisionProps {
   preview?: boolean;
 }
 
-/** The decision: the side panel from 80rem, else the fixed bar and the dialog. */
+/** The decision: the side panel from 80rem, else the fixed bar and the dialog (ActionFrame). */
 export function CaseDecision({ detail, owner, now, siteKey, preview = false }: CaseDecisionProps) {
-  const router = useRouter();
-  const hydrated = useHydrated();
-  const wide = useWide();
-  const [done, setDone] = useState(false);
-  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
-  const feedback = useRef<HTMLDivElement>(null);
-  const open = isOpenReportStatus(detail.status);
-
-  useEffect(() => {
-    if (done) feedback.current?.focus();
-  }, [done]);
-
-  const form = open ? (
-    <DecisionForm
-      detail={detail}
-      owner={owner}
-      now={now}
-      siteKey={siteKey}
-      preview={preview}
-      inDialog={!wide}
-      onDone={() => {
-        setDone(true);
-        dialog?.close();
-        router.refresh();
-      }}
-      onCancel={() => dialog?.close()}
-    />
-  ) : null;
-
   return (
-    <>
-      <div ref={feedback} tabIndex={-1} className={styles.feedback}>
-        {done && (
-          <Alert variant="success" title={t("ui.alert.success")} live>
-            {t("admin.decision.done")}
-          </Alert>
-        )}
-      </div>
-      {open && wide && (
-        <section className={styles.panel} aria-labelledby="decision-panel" data-decision-panel="">
-          <h2 id="decision-panel">{t("admin.case.decide")}</h2>
-          {form}
-        </section>
+    <ActionFrame
+      open={isOpenReportStatus(detail.status)}
+      label={t("admin.case.decide")}
+      dialogTitle={t("admin.decision.title")}
+      doneText={t("admin.decision.done")}
+    >
+      {(controls) => (
+        <DecisionForm
+          detail={detail}
+          owner={owner}
+          now={now}
+          siteKey={siteKey}
+          preview={preview}
+          {...controls}
+        />
       )}
-      {open && !wide && (
-        <div className={styles.decideBar}>
-          <Button
-            variant="primary"
-            fullWidth
-            preparing={!hydrated || dialog === null}
-            aria-haspopup="dialog"
-            onClick={() => dialog?.showModal()}
-            data-decide-open=""
-          >
-            {t("admin.case.decide")}
-          </Button>
-        </div>
-      )}
-      {open &&
-        !wide &&
-        hydrated &&
-        createPortal(
-          <dialog
-            ref={setDialog}
-            className={cx(dialogStyles.dialog, reportStyles.dialog)}
-            aria-labelledby="decision-title"
-            data-decision-dialog=""
-          >
-            <h2 id="decision-title" className={cx(dialogStyles.title, reportStyles.head)}>
-              {t("admin.decision.title")}
-            </h2>
-            {form}
-          </dialog>,
-          document.body,
-        )}
-    </>
+    </ActionFrame>
   );
 }
 
@@ -398,7 +316,8 @@ export function DecisionForm({
     owner,
     account: account.state,
     suspendedUntil: account.suspended_until === null ? null : new Date(account.suspended_until),
-    memberDeleted: detail.target_user_id !== null && account.deletion_requested,
+    // DEC114 k: only a finally deleted member (no name any more); a pending deletion does not stop it.
+    memberDeleted: detail.target_user_id !== null && detail.target_user_name === null,
     now: new Date(now),
   });
   const choices = options.map((option) => ({
@@ -411,15 +330,6 @@ export function DecisionForm({
   }));
   const others = detail.open_on_target - 1;
   const closesOthers = BULK_CLOSE_TARGETS.includes(detail.target_type) && others > 0;
-
-  function focusField(id: string): void {
-    requestAnimationFrame(() => {
-      const target = document.getElementById(id);
-      if (!(target instanceof HTMLElement)) return;
-      (target.closest("fieldset") ?? target).scrollIntoView({ block: "start" });
-      target.focus({ preventScroll: true });
-    });
-  }
 
   async function send(body: Record<string, unknown>): Promise<void> {
     setSending(true);
@@ -442,7 +352,7 @@ export function DecisionForm({
     }
     const field = result.fieldErrors[0];
     if (result.code === "VALIDATION_FAILED" && field?.field === "reason") {
-      setErrors({ reason: reasonError(field.code) });
+      setErrors({ reason: adminReasonError(field.code) });
       focusField(`${prefix}-reason`);
       return;
     }
@@ -466,7 +376,7 @@ export function DecisionForm({
     }
     const parsed = parseAdminReason(reason);
     if (!parsed.ok) {
-      setErrors({ reason: reasonError(parsed.error) });
+      setErrors({ reason: adminReasonError(parsed.error) });
       focusField(`${prefix}-reason`);
       return;
     }
@@ -487,20 +397,18 @@ export function DecisionForm({
 
   if (reauth !== null) {
     return (
-      <div className={cx(styles.decisionForm, inDialog && reportStyles.sheet)}>
-        <div className={cx(styles.decisionFields, inDialog && reportStyles.scroll)}>
-          <p className={styles.muted}>{t("admin.reauth.needed")}</p>
-          <ReauthForm
-            siteKey={siteKey}
-            expired
-            onDone={() => {
-              const retry = reauth;
-              setReauth(null);
-              void retry();
-            }}
-          />
-        </div>
-      </div>
+      <ReauthStep
+        siteKey={siteKey}
+        inDialog={inDialog}
+        onDone={() => {
+          const retry = reauth;
+          setReauth(null);
+          void retry();
+        }}
+        onCancel={() => {
+          setReauth(null);
+        }}
+      />
     );
   }
 

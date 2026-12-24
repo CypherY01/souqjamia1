@@ -1,0 +1,233 @@
+/* Task 7.4 (DEC114): the member search and a member's page, inside the admin panel. Tokens only,
+   logical properties only (RTL). Mobile first (360, 768, 1440). */
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.searchField > div {
+  margin-block-end: 0;
+}
+
+/* 768: the field and the button on one line; the hint stays under the field. */
+@media (min-width: 48rem) {
+  .search {
+    display: grid;
+    grid-template-columns: minmax(0, 32rem) auto;
+    gap: var(--space-3);
+    justify-content: start;
+    align-items: end;
+  }
+}
+
+/* ---------- The members found ---------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.listHead {
+  display: none;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.row:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.row:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.member {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.name {
+  min-inline-size: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+
+.quiet {
+  color: var(--color-text-muted);
+}
+
+.areaState {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* 1440: rows with columns; the words before a value stay for screen readers only. */
+@media (min-width: 80rem) {
+  .listHead,
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) 9rem 13rem 6rem 9rem;
+    grid-template-areas: "member state until role joined";
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .listHead {
+    padding-inline: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .rows {
+    gap: var(--space-2);
+  }
+
+  .row {
+    padding-block: var(--space-2);
+  }
+
+  .line {
+    display: contents;
+  }
+
+  .areaMember {
+    grid-area: member;
+  }
+
+  .areaState {
+    grid-area: state;
+  }
+
+  .areaUntil {
+    grid-area: until;
+    font-size: var(--text-sm);
+  }
+
+  .areaRole {
+    grid-area: role;
+    font-size: var(--text-sm);
+  }
+
+  .areaJoined {
+    grid-area: joined;
+    font-size: var(--text-sm);
+  }
+
+  .label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- A member's page ---------- */
+
+.head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+/* A line for each fact at 360, two columns at 768. */
+.facts {
+  display: grid;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+@media (min-width: 48rem) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.item + .item {
+  border-block-start: 1px solid var(--color-divider);
+}
+
+.item:first-child {
+  padding-block-start: 0;
+}
+
+.item:last-child {
+  padding-block-end: 0;
+}
+
+.itemTitle,
+.itemLink {
+  font-weight: 700;
+}
+
+.itemMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.staffReason {
+  white-space: pre-line;
+}

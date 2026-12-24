@@ -1,5 +1,6 @@
 {
   "restricted": {
+    "reason": "السبب: {reason}",
     "pageTitle": "حالة الحساب",
     "suspended": {
       "title": "حسابك موقوف مؤقتاً",

@@ -2,6 +2,7 @@
 //   pnpm review:shots                      (against http://localhost:3000, the owner's pnpm dev)
 //   pnpm review:shots http://localhost:3200
 //   pnpm review:shots http://localhost:3200 --only=admin   (task 7.3: the admin screens only)
+//   pnpm review:shots http://localhost:3200 --only=accounts (task 7.4: the members and /restricted)
 // It writes full-length PNGs to review-shots/<date>/<screen>-<width>.png at the repository root
 // (in .gitignore, never committed), at 360, 768 and 1440 px.
 // Local only (scripts/review-target.ts): the site and both Supabase addresses must be localhost or
@@ -11,12 +12,17 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, expect, type Page } from "@playwright/test";
+import { chromium, expect, type Browser, type Page } from "@playwright/test";
 import { readLocalStack, REPO_ROOT } from "../../scripts/local-supabase.ts";
 import {
+  grantReviewModerator,
   orderReviewTimes,
+  REVIEW_BANNED,
   REVIEW_BUYER_EMAIL,
+  REVIEW_MODERATOR,
   REVIEW_SELLER_EMAIL,
+  REVIEW_SUSPENDED,
+  seedReviewAccounts,
   seedReviewAvatar,
   seedReviewCases,
   seedReviewConversation,
@@ -30,6 +36,7 @@ import {
   seedReviewWanted,
   seedReviewWhatsApp,
   setReviewBuyerPassword,
+  setReviewPassword,
 } from "../../scripts/review-listings.ts";
 import { assertReviewTarget } from "../../scripts/review-target.ts";
 
@@ -61,9 +68,13 @@ async function queryAll<T extends object>(dbUrl: string, text: string, params: u
   }
 }
 
-async function logIn(page: Page, password: string): Promise<void> {
+async function logIn(
+  page: Page,
+  password: string,
+  email: string = REVIEW_BUYER_EMAIL,
+): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel("البريد الإلكتروني").fill(REVIEW_BUYER_EMAIL);
+  await page.getByLabel("البريد الإلكتروني").fill(email);
   await page.getByLabel("كلمة المرور", { exact: true }).fill(password);
   await expect(page.locator('[data-turnstile] input[name="cf-turnstile-response"]')).toHaveValue(
     /.+/,
@@ -207,6 +218,122 @@ async function shootAdmin(
   }
 }
 
+/** Another review account in a browser context of its own, with a password for this run only. */
+async function asReviewMember(
+  browser: Browser,
+  baseURL: string,
+  stack: ReturnType<typeof readLocalStack>,
+  email: string,
+  act: (page: Page) => Promise<void>,
+): Promise<void> {
+  const password = randomBytes(24).toString("base64url");
+  await setReviewPassword(stack, email, password);
+  const context = await browser.newContext({ baseURL, locale: "ar" });
+  try {
+    const page = await context.newPage();
+    await logIn(page, password, email);
+    await act(page);
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * Task 7.4 (DEC114), the owner's list: the search before, with results and with none; a member's
+ * page active, suspended, banned, and with open cases and a long history; the action form with a
+ * ban and its confirmation, a lifting, and the password step with «إلغاء»; /restricted suspended
+ * and banned with the reason's name; and a moderator whose own report bars them (DEC114 z).
+ */
+async function shootAccounts(
+  page: Page,
+  browser: Browser,
+  baseURL: string,
+  dir: string,
+  stack: ReturnType<typeof readLocalStack>,
+): Promise<void> {
+  await seedReviewCases(stack, true);
+  const members = await seedReviewAccounts(stack);
+  await shoot(page, dir, "accounts-before", "/admin/accounts");
+  await shoot(page, dir, "accounts-results", `/admin/accounts?q=${encodeURIComponent("تجريبي")}`);
+  await shoot(
+    page,
+    dir,
+    "accounts-none",
+    `/admin/accounts?q=${encodeURIComponent("اسم غير موجود")}`,
+  );
+  await shoot(page, dir, "account-active", `/admin/accounts/${members.active}`);
+  await shoot(page, dir, "account-suspended", `/admin/accounts/${members.suspended}`);
+  await shoot(page, dir, "account-banned", `/admin/accounts/${members.banned}`);
+  await shoot(page, dir, "account-history", `/admin/accounts/${members.history}`);
+  await shoot(page, dir, "account-history-all", `/admin/accounts/${members.history}?history=all`);
+  const form = (p: Page) => p.locator("[data-account-form]");
+  const fillBan = async (p: Page) => {
+    await openDecision(p);
+    await form(p)
+      .getByRole("radio", { name: /حظر نهائي/ })
+      .check();
+    await form(p).getByLabel("السبب الذي يصل للعضو").selectOption("harassment");
+    await form(p).getByLabel("سبب الإجراء").fill("نص تجريبي للمراجعة: مخالفات متكررة بعد الإيقاف.");
+    await form(p).getByLabel("أؤكد حظر هذا الحساب نهائياً.").check();
+  };
+  await shootAfter(page, dir, "account-ban", `/admin/accounts/${members.history}`, async (p) => {
+    await fillBan(p);
+    await form(p).getByLabel("أؤكد حظر هذا الحساب نهائياً.").scrollIntoViewIfNeeded();
+  });
+  await shootAfter(page, dir, "account-lift", `/admin/accounts/${members.suspended}`, async (p) => {
+    await openDecision(p);
+    await form(p)
+      .getByRole("radio", { name: /رفع الإيقاف/ })
+      .check();
+    await form(p).getByLabel("سبب الإجراء").fill("نص تجريبي للمراجعة: اعتذر العضو.");
+    await form(p)
+      .getByRole("radio", { name: /رفع الإيقاف/ })
+      .scrollIntoViewIfNeeded();
+  });
+  // The password step: a stub answers REAUTH_REQUIRED, so no action is made.
+  await page.route("**/api/admin/accounts/*/action", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        code: "REAUTH_REQUIRED",
+        message: "REAUTH_REQUIRED",
+        trace_id: "review",
+      }),
+    }),
+  );
+  try {
+    await shootAfter(
+      page,
+      dir,
+      "account-reauth",
+      `/admin/accounts/${members.history}`,
+      async (p) => {
+        await fillBan(p);
+        await form(p).getByRole("button", { name: "احظر الحساب نهائياً" }).click();
+        await expect(p.locator("[data-reauth-step]")).toBeVisible();
+        await p.getByRole("button", { name: "إلغاء" }).scrollIntoViewIfNeeded();
+      },
+    );
+  } finally {
+    await page.unroute("**/api/admin/accounts/*/action");
+  }
+  await asReviewMember(browser, baseURL, stack, REVIEW_SUSPENDED.email, (p) =>
+    shoot(p, dir, "restricted-suspended", "/restricted"),
+  );
+  await asReviewMember(browser, baseURL, stack, REVIEW_BANNED.email, (p) =>
+    shoot(p, dir, "restricted-banned", "/restricted"),
+  );
+  await grantReviewModerator(stack, true);
+  try {
+    await asReviewMember(browser, baseURL, stack, REVIEW_MODERATOR.email, (p) =>
+      shoot(p, dir, "account-moderator-barred", `/admin/accounts/${members.history}`),
+    );
+  } finally {
+    await grantReviewModerator(stack, false);
+  }
+}
+
 /** Below 80rem the decision is a dialog opened from the fixed bar; from 80rem the side panel. */
 async function openDecision(page: Page): Promise<void> {
   const opener = page.locator("[data-decide-open]");
@@ -296,6 +423,12 @@ async function main(): Promise<void> {
     await logIn(page, password);
     if (only === "admin") {
       await shootAdmin(page, dir, stack);
+      await context.close();
+      console.log(`صور الشاشة في: ${dir}`);
+      return;
+    }
+    if (only === "accounts") {
+      await shootAccounts(page, browser, baseURL, dir, stack);
       await context.close();
       console.log(`صور الشاشة في: ${dir}`);
       return;
@@ -415,6 +548,7 @@ async function main(): Promise<void> {
     }
     await shootSellDetails(page, dir);
     await shootAdmin(page, dir, stack);
+    await shootAccounts(page, browser, baseURL, dir, stack);
     await context.close();
   } finally {
     await browser.close();

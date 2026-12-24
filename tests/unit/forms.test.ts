@@ -48,7 +48,9 @@ describe("task 4.0 (item D): forms never submit their fields in the address", ()
     // filters live in the URL), with no secret in them and working without JavaScript. Task 4.6:
     // the search and filters of /wanted (FR25) are the same kind of form. Task 5.1: the inbox's
     // search (API052's q, owner item e) too; DEC103 moved it into the list pane (InboxPanel).
+    // Task 7.4: the admin panel's member search (API087's q) is the same kind of form.
     expect(others.map(({ file, head }) => [file, /method="(\w+)"/.exec(head)?.[1]])).toEqual([
+      ["components/admin/accounts/AccountList.tsx", "get"],
       ["components/conversations/InboxPanel.tsx", "get"],
       ["components/layout/SiteHeader.tsx", "get"],
       ["components/listings/MarketFilters.tsx", "get"],

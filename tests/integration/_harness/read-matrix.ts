@@ -370,6 +370,34 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.admin_report_related(): a third party without a role is FORBIDDEN",
     guest: "DEC77 app.admin_report_related(): a guest is UNAUTHENTICATED",
   },
+  "app.admin_accounts(text, uuid, text, text, text, uuid, integer)": {
+    reads:
+      "API087: the members a staff member may find, no email; without a search the restricted ones only (task 7.4)",
+    thirdParty: "DEC77 app.admin_accounts(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_accounts(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_account(uuid)": {
+    reads:
+      "one member for a staff member who may see them, the email for the owner role only (task 7.4)",
+    thirdParty: "DEC77 app.admin_account(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_account(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_account_reports(uuid)": {
+    reads: "DEC114 z: the open cases about a member that the staff member may review (task 7.4)",
+    thirdParty: "DEC77 app.admin_account_reports(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_account_reports(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_account_history(uuid, integer)": {
+    reads: "DEC114 s: the moderation actions on a member and their content (task 7.4)",
+    thirdParty: "DEC77 app.admin_account_history(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_account_history(): a guest is UNAUTHENTICATED",
+  },
+  "app.my_restriction()": {
+    reads:
+      "DEC114 m: the reason the session's member was told for the running restriction (task 7.4)",
+    thirdParty: "DEC77 app.my_restriction(): a third party reads only their own, so no row",
+    guest: "DEC77 app.my_restriction(): a guest is UNAUTHENTICATED",
+  },
   "app.admin_report_reviewers(uuid)": {
     reads: "DEC112 e: the reviewers the owner may assign a case to (task 7.3)",
     thirdParty:

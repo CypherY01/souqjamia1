@@ -16,6 +16,7 @@
 // recurring one to SCHEDULE in scheduler.ts. tests/unit/worker-registry.test.ts fails when a
 // kind queued by a migration or the schedule has no handler here.
 import type { AnyJobDefinition } from "./job.ts";
+import { accountSuspensionExpire } from "./jobs/account.suspension_expire.ts";
 import { auditPurge } from "./jobs/audit.purge.ts";
 import { avatarPublish } from "./jobs/avatar.publish.ts";
 import { emailSend } from "./jobs/email.send.ts";
@@ -38,6 +39,7 @@ export function createRegistry(definitions: readonly AnyJobDefinition[]): Regist
 }
 
 export const JOBS = [
+  accountSuspensionExpire,
   auditPurge,
   avatarPublish,
   emailSend,

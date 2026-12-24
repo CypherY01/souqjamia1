@@ -135,3 +135,87 @@ export type AdminReportAssigned = (typeof ADMIN_REPORT_ASSIGNED)[number];
 export function isOpenReportStatus(status: ReportStatus): boolean {
   return status === "received" || status === "in_review";
 }
+
+// ---------- Task 7.4 (plan/task-7.4.md, DEC114): direct actions on an account (API088) ----------
+// The database decides again (app.act_on_account); tests/integration/admin-accounts.test.ts runs
+// these options against it.
+
+/** API088's actions (contracts AccountActionInput). */
+export const ACCOUNT_ACTIONS = ["warning", "suspend", "unsuspend", "ban", "unban"] as const;
+export type AccountAction = (typeof ACCOUNT_ACTIONS)[number];
+
+/** The choices of the action form: a suspension has one per length (DEC57). */
+export const ACCOUNT_CHOICES = [
+  "unsuspend",
+  "unban",
+  "warning",
+  "suspend_7d",
+  "suspend_30d",
+  "ban",
+] as const;
+export type AccountChoice = (typeof ACCOUNT_CHOICES)[number];
+
+/** What a choice sends to API088. */
+export const ACCOUNT_CHOICE_INPUT: Readonly<
+  Record<AccountChoice, { action: AccountAction; suspend_days?: 7 | 30 }>
+> = {
+  unsuspend: { action: "unsuspend" },
+  unban: { action: "unban" },
+  warning: { action: "warning" },
+  suspend_7d: { action: "suspend", suspend_days: 7 },
+  suspend_30d: { action: "suspend", suspend_days: 30 },
+  ban: { action: "ban" },
+};
+
+/** Lifting a suspension or a ban: no reason goes to the member (DEC114 e). */
+export function isLift(choice: AccountChoice): boolean {
+  return choice === "unsuspend" || choice === "unban";
+}
+
+export interface AccountChoiceContext {
+  /** The staff member holds the owner role (ban and unban, DEC53). */
+  owner: boolean;
+  account: AccountStateNow;
+  suspendedUntil: Date | null;
+  now: Date;
+}
+
+export interface AccountChoiceOption {
+  choice: AccountChoice;
+  /** null when it may be chosen. */
+  blocked: Exclude<DecisionBlock, "deleted"> | null;
+}
+
+/**
+ * DEC114 n: the choices in order, the lifting of the running restriction first. Left out: a
+ * lifting of what does not run, a ban and its lifting for a moderator. Shown but blocked, with the
+ * reason: a suspension that does not extend the current one, a restriction of a banned account
+ * (DEC113).
+ */
+export function accountActionOptions(context: AccountChoiceContext): AccountChoiceOption[] {
+  return ACCOUNT_CHOICES.filter((choice) => {
+    if (choice === "unsuspend") return context.account === "suspended";
+    if (choice === "unban") return context.owner && context.account === "banned";
+    return choice !== "ban" || context.owner;
+  }).map((choice) => ({ choice, blocked: choiceBlock(context, choice) }));
+}
+
+function choiceBlock(
+  context: AccountChoiceContext,
+  choice: AccountChoice,
+): AccountChoiceOption["blocked"] {
+  if (choice === "warning" || isLift(choice)) return null;
+  if (context.account === "banned") return "banned";
+  const days = ACCOUNT_CHOICE_INPUT[choice].suspend_days;
+  return days !== undefined &&
+    context.account === "suspended" &&
+    context.suspendedUntil !== null &&
+    !suspensionExtends(context.suspendedUntil, days, context.now)
+    ? "not_extending"
+    : null;
+}
+
+/** DEC114 b: the shortest part of a name the panel searches for. */
+export const ACCOUNT_SEARCH_MIN = 2;
+/** DEC114 s: the actions a member's page shows before «عرض الكل». */
+export const ACCOUNT_HISTORY_FIRST = 5;

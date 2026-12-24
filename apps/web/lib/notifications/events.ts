@@ -35,6 +35,10 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "moderation.content_hidden": "notifications.events.moderation.unknown",
   "moderation.suspended": "notifications.events.moderation.unknown",
   "moderation.banned": "notifications.events.moderation.unknown",
+  // Task 7.4 (DEC114 t): fixed texts, no reviewer and no reason.
+  "moderation.unsuspended": "notifications.events.moderation.unsuspended",
+  "moderation.unbanned": "notifications.events.moderation.unbanned",
+  "moderation.suspension_ended": "notifications.events.moderation.suspension_ended",
 };
 
 /**
@@ -61,6 +65,14 @@ function detailText(eventType: NotificationEventType, detail: NotificationDetail
       : null;
   }
   if (!eventType.startsWith("moderation.")) return null;
+  // Task 7.4: the end of a restriction has a fixed text and no reason (DEC114 e and t).
+  if (
+    eventType === "moderation.unsuspended" ||
+    eventType === "moderation.unbanned" ||
+    eventType === "moderation.suspension_ended"
+  ) {
+    return null;
+  }
   // An address read left to right inside the Arabic sentence (FSI ... PDI).
   const contact = `\u2068${detail.contactEmail}\u2069`;
   if (detail.noticeReason === null || !REASONS.has(detail.noticeReason)) {

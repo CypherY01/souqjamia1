@@ -10,6 +10,7 @@ import { formatWait, t } from "@souq/i18n";
 import { FailureAlert, fieldMessage } from "../auth/messages";
 import { Turnstile, type TurnstileHandle } from "../auth/Turnstile";
 import { Alert } from "../ui/Alert";
+import { Button } from "../ui/Button";
 import { SubmitButton } from "../ui/SubmitButton";
 import { PasswordField } from "../ui/PasswordField";
 import { api, type ApiFailure } from "../../lib/client/api";
@@ -25,9 +26,19 @@ interface ReauthFormProps {
   /** Why the form cannot be sent (an unconfirmed email, terms to acknowledge). */
   blockedReason?: string;
   onDone: (until: string) => void;
+  /** DEC114 l: a way back to the form that asked (the admin dialogs), with its label. */
+  onCancel?: () => void;
+  cancelLabel?: string;
 }
 
-export function ReauthForm({ siteKey, expired, blockedReason, onDone }: ReauthFormProps) {
+export function ReauthForm({
+  siteKey,
+  expired,
+  blockedReason,
+  onDone,
+  onCancel,
+  cancelLabel,
+}: ReauthFormProps) {
   const captcha = useRef<TurnstileHandle>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -125,6 +136,11 @@ export function ReauthForm({ siteKey, expired, blockedReason, onDone }: ReauthFo
       >
         {t("account.security.reauth.submit")}
       </SubmitButton>
+      {onCancel !== undefined && cancelLabel !== undefined && (
+        <Button variant="ghost" onClick={onCancel}>
+          {cancelLabel}
+        </Button>
+      )}
     </form>
   );
 }

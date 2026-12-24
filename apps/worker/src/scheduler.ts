@@ -27,6 +27,8 @@ export const SCHEDULE: readonly ScheduleEntry[] = [
   { kind: "offer.expire", every: "15 minutes" },
   // Task 6.1 (DEC106 g): pending deals whose seven days have passed.
   { kind: "deal.expire", every: "15 minutes" },
+  // Task 7.4 (DEC114 y): suspensions whose end has come.
+  { kind: "account.suspension_expire", every: "15 minutes" },
 ];
 
 export const SCHEDULER_INTERVAL_MS = 15_000;

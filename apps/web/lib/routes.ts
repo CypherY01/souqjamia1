@@ -86,6 +86,9 @@ export const routes = {
     // Task 7.3 (DEC112): the report queue and one case.
     reports: "/admin/reports",
     report: (id: string) => `/admin/reports/${encodeURIComponent(id)}`,
+    // Task 7.4 (DEC114): the members and one member's page.
+    accounts: "/admin/accounts",
+    account: (id: string) => `/admin/accounts/${encodeURIComponent(id)}`,
   },
   api: {
     // API002 and API003 (task 3.3). POST only: no state change on GET (SEC05).
@@ -173,5 +176,8 @@ export const routes = {
     adminReport: (id: string) => `/api/admin/reports/${encodeURIComponent(id)}`,
     adminReportAssign: (id: string) => `/api/admin/reports/${encodeURIComponent(id)}/assign`,
     adminReportDecision: (id: string) => `/api/admin/reports/${encodeURIComponent(id)}/decision`,
+    // Task 7.4: API087 and API088.
+    adminAccounts: "/api/admin/accounts",
+    adminAccountAction: (id: string) => `/api/admin/accounts/${encodeURIComponent(id)}/action`,
   },
 } as const;

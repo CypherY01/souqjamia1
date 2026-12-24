@@ -149,9 +149,13 @@ accounts:
     operationId: api087SearchAccounts
     tags: [admin]
     summary: بحث إداري في الحسابات
-    description: بلا تصدير جماعي للبريد أو المحادثات.
-    x-spec-ids: [API087, FR54, FR77]
-    x-access: platform_owner
+    description: >-
+      بلا تصدير جماعي للبريد أو المحادثات. q جزء من الاسم (حرفان على الأقل، وإلا 422 برمز
+      too_short) أو رابط الملف أو معرّفه، أو البريد كاملاً للمالك فقط. بلا q تظهر الحسابات
+      الموقوفة والمحظورة فقط، وstatus=active يحتاج q (422 required). المشرف لا يظهر له حساب
+      مالك أو مشرف (DEC114 أ إلى ج).
+    x-spec-ids: [API087, FR54, FR77, DEC114]
+    x-access: staff
     parameters:
       - $ref: '../components/parameters.yaml#/Query'
       - name: status
@@ -170,6 +174,8 @@ accounts:
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':
         $ref: '../components/responses.yaml#/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/Unprocessable'
 
 accountAction:
   post:
@@ -180,7 +186,9 @@ accountAction:
       الإيقاف يمنع العمليات الخاصة فوراً ويخفي محتوى الحساب من الصفحات العامة (FR78).
       الإيقاف والحظر يلغيان صفقات الحساب وعروضه المعلّقة بالسبب account_restricted (DEC39).
       رفع الإيقاف للمالك والمشرف، والحظر ورفعه للمالك فقط (DEC53). مدة الإيقاف 7 أو 30 يوماً (DEC57).
-    x-spec-ids: [API088, FR77, FR78, FR79, BR16, BR36, DEC39, DEC53, DEC57, TC57, TC67]
+      لا إجراء على النفس (422 SELF_ACTION). مشرف له بلاغ مفتوح على العضو 403 (DEC114 و). نسخة
+      قديمة، أو إيقاف لا يمدّد (DEC113)، أو رفع ما ليس قائماً: 409.
+    x-spec-ids: [API088, FR77, FR78, FR79, BR16, BR36, DEC39, DEC53, DEC57, DEC113, DEC114, TC57, TC67]
     x-access: staff_reauth
     x-rate-limit: [RL12]
     security:

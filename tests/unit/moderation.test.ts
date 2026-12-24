@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   REPORT_REASONS_BY_TARGET,
+  accountActionOptions,
   decisionFitsTarget,
   decisionOptions,
   defaultNoticeReason,
@@ -117,5 +118,45 @@ describe("DEC112 h: the reason the member is told", () => {
       (reason) => !REPORT_REASONS_BY_TARGET.review.includes(reason),
     );
     if (unfit !== undefined) expect(defaultNoticeReason("review", unfit)).toBe("other");
+  });
+});
+
+describe("DEC114 n: the actions offered on an account", () => {
+  const offered = (overrides: Partial<Parameters<typeof accountActionOptions>[0]> = {}) =>
+    accountActionOptions({
+      owner: true,
+      account: "active",
+      suspendedUntil: null,
+      now,
+      ...overrides,
+    }).map((option) => `${option.choice}${option.blocked === null ? "" : `:${option.blocked}`}`);
+
+  it("DEC114 n an active account: no lifting; a ban for the owner only", () => {
+    expect(offered()).toEqual(["warning", "suspend_7d", "suspend_30d", "ban"]);
+    expect(offered({ owner: false })).toEqual(["warning", "suspend_7d", "suspend_30d"]);
+  });
+
+  it("DEC114 n a suspended account: the lifting first; DEC113 what does not extend is blocked", () => {
+    expect(offered({ owner: false, account: "suspended", suspendedUntil: days(20) })).toEqual([
+      "unsuspend",
+      "warning",
+      "suspend_7d:not_extending",
+      "suspend_30d",
+    ]);
+  });
+
+  it("DEC114 n a banned account: the lifting first and for the owner only, no other restriction", () => {
+    expect(offered({ account: "banned" })).toEqual([
+      "unban",
+      "warning",
+      "suspend_7d:banned",
+      "suspend_30d:banned",
+      "ban:banned",
+    ]);
+    expect(offered({ owner: false, account: "banned" })).toEqual([
+      "warning",
+      "suspend_7d:banned",
+      "suspend_30d:banned",
+    ]);
   });
 });

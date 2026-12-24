@@ -4,6 +4,7 @@
 // In Phase 1 an objection goes to the contact address (section 3 of the addendum), and so does a
 // suspended or banned account's request to delete its data, handled by hand (DEC81).
 import type { ReactNode } from "react";
+import type { enums } from "@souq/domain";
 import { t } from "@souq/i18n";
 import type { Restriction } from "../../lib/auth/guards";
 import { Alert } from "../ui/Alert";
@@ -12,6 +13,11 @@ import styles from "./AccountRestrictedNotice.module.css";
 
 interface AccountRestrictedNoticeProps {
   restriction: Restriction;
+  /**
+   * DEC114 m: the reason the member was told for a suspension or a ban, its name only: never the
+   * staff's own reason, nor any hint of a report or a reporter (BR17).
+   */
+  reason?: enums.ReportReason | null;
   /** Shown under the deletion state: the recovery link form of /restricted (task 3.7). */
   children?: ReactNode;
   contactEmail: string;
@@ -40,17 +46,24 @@ function Contact({ objection, email, id }: { objection: boolean; email: string; 
 
 export function AccountRestrictedNotice({
   restriction,
+  reason = null,
   children,
   contactEmail,
   idPrefix = "restricted",
 }: AccountRestrictedNoticeProps) {
   const contactId = `${idPrefix}-contact`;
+  const reasonLine = reason !== null && (
+    <p data-restriction-reason={reason}>
+      {t("account.restricted.reason", { reason: t(`reports.reason.${reason}.label`) })}
+    </p>
+  );
   switch (restriction.kind) {
     case "suspended":
       return (
         <>
           <Alert variant="warning" title={t("account.restricted.suspended.title")}>
             <p>{t("account.restricted.suspended.body")}</p>
+            {reasonLine}
             <p>
               {t("account.restricted.suspended.until")} <DateTimeText value={restriction.until} />
             </p>
@@ -63,6 +76,7 @@ export function AccountRestrictedNotice({
         <>
           <Alert variant="danger" title={t("account.restricted.banned.title")}>
             <p>{t("account.restricted.banned.body")}</p>
+            {reasonLine}
           </Alert>
           <Contact objection email={contactEmail} id={contactId} />
         </>

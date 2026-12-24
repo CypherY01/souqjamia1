@@ -609,6 +609,7 @@ export default function DevUiPage() {
         <div className={styles.preview}>
           <AccountRestrictedNotice
             restriction={{ kind: "suspended", until: suspendedUntil }}
+            reason="harassment"
             contactEmail={sampleContactEmail}
             idPrefix="dev-suspended"
           />
@@ -617,6 +618,7 @@ export default function DevUiPage() {
         <div className={styles.preview}>
           <AccountRestrictedNotice
             restriction={{ kind: "banned" }}
+            reason="fraud"
             contactEmail={sampleContactEmail}
             idPrefix="dev-banned"
           />

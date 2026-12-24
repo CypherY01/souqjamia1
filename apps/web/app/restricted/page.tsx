@@ -4,7 +4,8 @@
 // form that asks for the recovery link (API027, task 3.7) with the account's own address, read
 // through app.me() (DEC77). A guest goes to the login page, a limited session to the
 // new-password page within its 5 minutes and to the login page after them (task 3.4), an account
-// that is not restricted to the home page.
+// that is not restricted to the home page. DEC114 m: a suspended or banned member also sees the
+// name of the reason they were told, and nothing else about the decision.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -13,6 +14,7 @@ import { AccountRestrictedNotice } from "../../components/account/AccountRestric
 import { RequestRecoveryForm } from "../../components/account/RequestRecoveryForm";
 import { SignOutButton } from "../../components/auth/SignOutButton";
 import { loadAccount } from "../../lib/account/me";
+import { loadRestrictionReason } from "../../lib/account/restriction";
 import { limitedSessionPage, restrictionOf } from "../../lib/auth/guards";
 import { pageSession } from "../../lib/auth/page";
 import { appDb } from "../../lib/db/app-client";
@@ -43,10 +45,18 @@ export default async function RestrictedPage() {
         )
       ).me.email
     : null;
+  const reason =
+    restriction.kind === "deletion_pending"
+      ? null
+      : await loadRestrictionReason(appDb(), auth.identity, traceIdOf(await headers()));
   return (
     <>
       <h1>{t("account.restricted.pageTitle")}</h1>
-      <AccountRestrictedNotice restriction={restriction} contactEmail={env.CONTACT_EMAIL}>
+      <AccountRestrictedNotice
+        restriction={restriction}
+        reason={reason}
+        contactEmail={env.CONTACT_EMAIL}
+      >
         {email !== null && (
           <RequestRecoveryForm email={email} siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
         )}

@@ -7,6 +7,17 @@
 // and the decision form for an active, a suspended (the 7-day option disabled with its reason) and
 // a banned account (every restriction disabled), for the owner and for a moderator.
 import { t } from "@souq/i18n";
+import {
+  AccountActionForm,
+  AccountActions,
+} from "../../../components/admin/accounts/AccountActions";
+import { AccountList, AccountSearch } from "../../../components/admin/accounts/AccountList";
+import {
+  AccountFacts,
+  AccountHead,
+  AccountHistory,
+  AccountReports,
+} from "../../../components/admin/accounts/AccountView";
 import { AdminNav } from "../../../components/admin/AdminNav";
 import { RoleAdmin } from "../../../components/admin/RoleAdmin";
 import { CaseAssign, DecisionForm } from "../../../components/admin/reports/CaseActions";
@@ -17,6 +28,7 @@ import {
   CaseReport,
 } from "../../../components/admin/reports/CaseView";
 import { QueueList } from "../../../components/admin/reports/QueueList";
+import type { AccountHistoryItem, AdminAccountDetail } from "../../../lib/admin/accounts";
 import type { AdminReportDetail, AdminReportSummary } from "../../../lib/admin/reports";
 import type { RoleGrant } from "../../../lib/admin/roles";
 import styles from "./page.module.css";
@@ -179,6 +191,96 @@ function decisionForm(value: AdminReportDetail, owner: boolean) {
   );
 }
 
+// Task 7.4 (DEC114): a suspended member with an open case and a history longer than five.
+const suspendAction: AccountHistoryItem = {
+  id: "00000000-0000-4000-8000-000000000101",
+  action: "suspend",
+  target_type: "user",
+  suspend_days: 30,
+  ends_at: "2027-01-13T12:00:00Z",
+  reversed_at: null,
+  notice_reason: "harassment",
+  reason: "تكرر الإزعاج بعد التحذير.",
+  actor_name: "مشرف تجريبي",
+  own_report: false,
+  report_id: summary.id,
+  created_at: "2026-12-14T12:00:00Z",
+};
+const member: AdminAccountDetail = {
+  id: MEMBER_ID,
+  display_name: "عضو تجريبي 1",
+  email: "member@souqjamia1.test",
+  account_status: "suspended",
+  suspended_until: "2027-01-13T12:00:00Z",
+  deletion_requested_at: null,
+  roles: [],
+  joined_at: "2026-10-02T09:00:00Z",
+  version: 4,
+  avatar: null,
+  public_page: false,
+  active_listings: 3,
+  active_wanted: 1,
+  is_self: false,
+  reporter_blocked: false,
+  reports: [
+    {
+      id: summary.id,
+      target_type: summary.target_type,
+      target_label: summary.target_label,
+      reason: summary.reason,
+      status: summary.status,
+      created_at: summary.created_at,
+    },
+  ],
+  reports_total: 1,
+  history: [
+    suspendAction,
+    {
+      ...suspendAction,
+      id: "00000000-0000-4000-8000-000000000102",
+      action: "hide_content",
+      target_type: "listing",
+      suspend_days: null,
+      ends_at: null,
+      notice_reason: "fraud",
+      reason: null,
+      actor_name: null,
+      own_report: true,
+      report_id: null,
+      created_at: "2026-12-10T12:00:00Z",
+    },
+  ],
+  history_total: 7,
+};
+const activeMember: AdminAccountDetail = {
+  ...member,
+  account_status: "active",
+  suspended_until: null,
+  public_page: true,
+  reports: [],
+  reports_total: 0,
+  history: [],
+  history_total: 0,
+};
+const bannedMember: AdminAccountDetail = {
+  ...member,
+  account_status: "banned",
+  suspended_until: null,
+};
+
+function accountForm(value: AdminAccountDetail, owner: boolean) {
+  return (
+    <AccountActionForm
+      detail={value}
+      owner={owner}
+      now={NOW.toISOString()}
+      siteKey=""
+      preview
+      inDialog={false}
+    />
+  );
+}
+
 export function AdminGallery() {
   return (
     <div className={styles.stack}>
@@ -204,6 +306,35 @@ export function AdminGallery() {
       {decisionForm(banned, true)}
       <p>{t("dev.admin.decisionModerator")}</p>
       {decisionForm(active, false)}
+      <p>{t("dev.admin.accounts")}</p>
+      <AccountSearch q="" status={null} owner />
+      <AccountList
+        supabaseUrl=""
+        items={[member, activeMember, bannedMember].map((item, index) => ({
+          ...item,
+          id: `${MEMBER_ID.slice(0, -1)}${String(index + 2)}`,
+          email: null,
+          avatar_media_id: null,
+        }))}
+      />
+      <p>{t("dev.admin.account")}</p>
+      <AccountHead detail={member} />
+      <AccountFacts detail={member} />
+      <AccountReports detail={member} now={NOW} />
+      <AccountHistory detail={member} />
+      <p>{t("dev.admin.accountActive")}</p>
+      {accountForm(activeMember, false)}
+      <p>{t("dev.admin.accountSuspended")}</p>
+      {accountForm(member, true)}
+      <p>{t("dev.admin.accountBanned")}</p>
+      {accountForm(bannedMember, true)}
+      <p>{t("dev.admin.accountReporter")}</p>
+      <AccountActions
+        detail={{ ...activeMember, reporter_blocked: true }}
+        owner={false}
+        now={NOW.toISOString()}
+        siteKey=""
+      />
       <p>{t("dev.admin.roles")}</p>
       <RoleAdmin grants={[owner, moderator, revoked]} siteKey="" preview />
       <p>{t("dev.admin.empty")}</p>

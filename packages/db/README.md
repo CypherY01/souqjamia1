@@ -540,8 +540,17 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **DEC113:** `app.restrict_account` يرفض بـ `STATE_CONFLICT` أي إيقاف أو حظر لحساب محظور، وإيقافاً لحساب موقوف لا ينتهي بعد الإيقاف الحالي؛ الحظر بعد الإيقاف مسموح للمالك ويحل محله. وآخر مالك نشط لا يُوقف ولا يُحظر (`FORBIDDEN`). الإيقاف والحظر يستدعيان `app.cancel_pending_for_account(user, 'account_restricted')` و`app.end_admin_sessions(user, 'account_restricted')`.
 - **الإخفاء:** `moderation_hidden_at` على الإعلان والطلب والتقييم (المخفي من قبل `STATE_CONFLICT`)؛ الإعلان يطلب `media.publish` لسحب نسخه العامة.
 - **الإشعارات:** `report.closed` (مجموعة البلاغات الاختيارية) للمبلّغ، و`moderation.warned` و`moderation.content_hidden` (داخلية) و`moderation.suspended` و`moderation.banned` (بريد مطلوب، لأن الموقوف لا يقرأ إشعاراته). `app.my_notifications` و`app.notification_email` يرجعان السبب الذي اختاره المراجع ونهاية الإيقاف ونتيجة البلاغ، ولا يرجعان سبب المراجع.
-- **ما بقي لـ 7.4:** انتهاء الإيقاف لا يُعيد `hidden_from_public` حتى مهمة انتهاء الإيقاف (القراءات تعامل الإيقاف المنتهي كنشط عبر `app.account_state_at`).
+- **انتهاء الإيقاف:** القراءات تعامل الإيقاف المنتهي كنشط عبر `app.account_state_at`، و`hidden_from_public` يعود بمهمة 7.4 `account.suspension_expire`.
 - **أدوات الاختبار:** `tests/integration/admin-reports.test.ts`؛ بيانات المراجعة `seedReviewCases` من حسابات `REVIEW_CASE_REPORTERS` (بلا دور) وتحذف صفوفها فقط.
+
+## إجراءات الحسابات (المهمة 7.4، DEC114)
+
+- **من يرى من (DEC114 أ):** `app.admin_account_visible(staff, member)`: المالك كل الأعضاء، والمشرف كل من لا دور له (فلا نفسه ولا مالكاً ولا مشرفاً). غيره `NOT_FOUND` واحد. `app.has_open_report_on(staff, member)`: المشرف صاحب البلاغ المفتوح لا يتخذ إجراءً مباشراً (DEC114 و)، والمالك مستثنى.
+- **القراءات (DEC77):** `app.admin_accounts(name, member, email, state, after_key, after_id, limit)` (API087: واحد على الأكثر من الثلاثة، وبلا أي منها المقيّدة الآن فقط، بلا بريد، والبحث بالبريد كاملاً للمالك)، و`app.admin_account(id)` (البريد للمالك فقط)، و`app.admin_account_reports(id)` (القضايا المفتوحة التي يحق للمراجع فتحها)، و`app.admin_account_history(id, limit)` (إجراء أغلق بلاغ القارئ نفسه يظهر بلا مراجع ولا سبب، TC76). `app.open_admin_account(id)` يدقّق كل فتح `account.viewed`. `app.my_restriction()` للعضو المقيّد: `notice_reason` وحده لصفحة `/restricted` (DEC114 م، BR17).
+- **الكتابة:** `app.act_on_account(id, action, days, reason, notice_reason, version)` (API088) فوق `app.warn_member` و`app.restrict_account` من 7.3 و`app.lift_restriction` (داخلية: الحساب نشط، و`reversed_at` على الإجراء المرفوع، ولا يعود إيقاف سابق للحظر ولا ما ألغاه DEC39). التحذير المباشر يرفع `account_control.version`، فالإرسال المكرر 409. لا يغلق أي إجراء بلاغاً.
+- **الانتهاء:** `app.expire_suspensions(limit)` لـ `souq_worker` (المهمة `account.suspension_expire` كل 15 دقيقة، `SKIP LOCKED`): الحساب نشط، والمُطلق يُظهره إلا إن كان ينتظر الحذف، وإشعار `moderation.suspension_ended` داخل الموقع مرة لكل نهاية.
+- **الأحداث:** `moderation.unsuspended` و`moderation.unbanned` (بريد مطلوب)، بنص ثابت بلا سبب ولا مراجع.
+- **أدوات الاختبار:** `tests/integration/admin-accounts.test.ts`؛ بيانات المراجعة `seedReviewAccounts` (بعد `seedReviewCases`) و`pnpm review:shots <url> --only=accounts`.
 
 ## schema `rls`
 

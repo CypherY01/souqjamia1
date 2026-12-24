@@ -178,6 +178,20 @@ function banned(input: NotificationEmailInput): EmailContent {
   };
 }
 
+/** Task 7.4 (DEC114 t): a suspension or a ban lifted: fixed text, no reason and no reviewer. */
+function lifted(kind: "unsuspended" | "unbanned"): EmailContent {
+  return {
+    subject: t(`email.notification.moderation.${kind}.subject`),
+    heading: t(`email.notification.moderation.${kind}.heading`),
+    paragraphs: [
+      pieces(`email.notification.moderation.${kind}.body`),
+      pieces("email.notification.moderation.liftedCancelled"),
+    ],
+    button: { label: t("email.notification.logIn"), path: EMAIL_PATHS.login },
+    notices: [],
+  };
+}
+
 /** The email of each required event (SEC11). tests/unit/email-render.test.ts checks coverage. */
 export const EVENT_EMAILS: Readonly<
   Record<string, (input: NotificationEmailInput) => EmailContent>
@@ -186,6 +200,8 @@ export const EVENT_EMAILS: Readonly<
   "account.deletion_recovered": deletionRecovered,
   "moderation.suspended": suspended,
   "moderation.banned": banned,
+  "moderation.unsuspended": () => lifted("unsuspended"),
+  "moderation.unbanned": () => lifted("unbanned"),
 };
 
 function groupEmail(group: EmailGroup): EmailContent {

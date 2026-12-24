@@ -1520,6 +1520,18 @@ export async function setReviewBuyerPassword(
   password: string,
   deps: ReviewDeps = realDeps,
 ): Promise<void> {
+  await setReviewPassword(stack, REVIEW_BUYER_EMAIL, password, deps);
+}
+
+/** The same for one of the script's own review accounts (task 7.4: /restricted's shots). */
+export async function setReviewPassword(
+  stack: ReviewStack,
+  email: string,
+  password: string,
+  deps: ReviewDeps = realDeps,
+): Promise<void> {
+  if (!/^review-[a-z0-9-]+@souqjamia1\.test$/.test(email))
+    throw new Error("كلمة المرور تُعيَّن لحسابات المراجعة فقط.");
   assertReviewTarget(stack.apiUrl, "عنوان Supabase");
   assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
   const db = await deps.connect(stack.dbUrl);
@@ -1527,13 +1539,13 @@ export async function setReviewBuyerPassword(
   try {
     const user = await db.query<{ id: string }>(
       "select id::text as id from auth.users where email = $1",
-      [REVIEW_BUYER_EMAIL],
+      [email],
     );
     userId = user.rows[0]?.id;
   } finally {
     await db.end();
   }
-  if (userId === undefined) throw new Error("حساب مشتري المراجعة غير موجود.");
+  if (userId === undefined) throw new Error("حساب المراجعة غير موجود.");
   const response = await deps.fetch(`${stack.apiUrl}/auth/v1/admin/users/${userId}`, {
     method: "PUT",
     headers: { apikey: stack.secretKey, "content-type": "application/json" },
@@ -1934,6 +1946,256 @@ export async function seedReviewCases(
       await db.query("rollback");
       throw error;
     }
+  } finally {
+    await db.end();
+  }
+}
+
+/**
+ * Task 7.4 (DEC114): the members of the admin panel's review: the suspended member of the cases
+ * (20 more days, with the action behind it), a banned one, an active one with open cases and
+ * seven actions, and a moderator with an open report on that member (DEC114 z). Every row is about
+ * these accounts only and replaced at each run, an action the owner tried on them included. The
+ * moderator role is given by grantReviewModerator() for the shots only.
+ */
+export const REVIEW_BANNED = {
+  email: "review-banned@souqjamia1.test",
+  name: "عضو محظور تجريبي",
+} as const;
+export const REVIEW_HISTORY = {
+  email: "review-history@souqjamia1.test",
+  name: "عضو له تاريخ تجريبي",
+} as const;
+export const REVIEW_MODERATOR = {
+  email: "review-moderator@souqjamia1.test",
+  name: "مشرف مراجعة تجريبي",
+} as const;
+
+export interface SeededAccounts {
+  active: string;
+  suspended: string;
+  banned: string;
+  history: string;
+  moderator: string;
+}
+
+/** Run after seedReviewCases: it rebuilds the reporters' cases and the suspended member. */
+export async function seedReviewAccounts(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<SeededAccounts> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    const make = (who: { email: string; name: string }) =>
+      fakeMember(stack, db, who.email, who.name, deps);
+    const suspended = await make(REVIEW_SUSPENDED);
+    const banned = await make(REVIEW_BANNED);
+    const history = await make(REVIEW_HISTORY);
+    const moderator = await make(REVIEW_MODERATOR);
+    const reporter = await make(REVIEW_CASE_REPORTERS[0]);
+    const people = await db.query<{ owner: string | null; seller: string | null }>(
+      `select (select id::text from auth.users where email = $1) as owner,
+              (select id::text from auth.users where email = $2) as seller`,
+      [REVIEW_BUYER_EMAIL, REVIEW_SELLER_EMAIL],
+    );
+    const owner = people.rows[0]?.owner ?? null;
+    const seller = people.rows[0]?.seller ?? null;
+    if (owner === null || seller === null) throw new Error("أعضاء المراجعة غير موجودين بعد.");
+    await db.query("begin");
+    try {
+      const ours = [suspended, banned, history];
+      await db.query(
+        "update public.report set moderation_action_id = null where target_user_id = any($1::uuid[])",
+        [ours],
+      );
+      await db.query("delete from public.moderation_log where target_user_id = any($1::uuid[])", [
+        ours,
+      ]);
+      const old = "select id from public.report where target_user_id = $1";
+      await db.query(`delete from public.report_evidence where report_id in (${old})`, [history]);
+      await db.query("delete from public.report where target_user_id = $1", [history]);
+      await db.query(
+        `update public.account_control set status = 'suspended',
+                suspended_until = now() + interval '20 days' where user_id = $1`,
+        [suspended],
+      );
+      await db.query(
+        "update public.account_control set status = 'banned', suspended_until = null where user_id = $1",
+        [banned],
+      );
+      await db.query(
+        "update public.account_control set status = 'active', suspended_until = null where user_id = $1",
+        [history],
+      );
+      const log = (values: {
+        target: string;
+        action: string;
+        reason: string;
+        notice: string | null;
+        daysAgo: number;
+        days?: number;
+        liftedDaysAgo?: number;
+      }) =>
+        db.query(
+          `insert into public.moderation_log
+             (actor_id, action, target_type, target_id, target_user_id, reason, notice_reason,
+              suspend_days, ends_at, previous_status, reversed_at, created_at)
+           values ($1, $2::text::public.moderation_action, 'user', $3, $3, $4,
+                   $5::text::public.report_reason, $6::integer,
+                   now() - make_interval(days => $7::integer) + make_interval(days => $6::integer),
+                   case when $2::text in ('suspend', 'ban')
+                        then 'active'::public.account_status end,
+                   now() - make_interval(days => $8::integer),
+                   now() - make_interval(days => $7::integer))`,
+          [
+            owner,
+            values.action,
+            values.target,
+            values.reason,
+            values.notice,
+            values.days ?? null,
+            values.daysAgo,
+            values.liftedDaysAgo ?? null,
+          ],
+        );
+      await log({
+        target: suspended,
+        action: "suspend",
+        reason: "أرسل الرابط نفسه لأعضاء كثيرين بعد التحذير. (نص تجريبي)",
+        notice: "spam",
+        daysAgo: 10,
+        days: 30,
+      });
+      await log({
+        target: banned,
+        action: "ban",
+        reason: "طلب تحويلاً مسبقاً من أكثر من عضو ثم اختفى. (نص تجريبي)",
+        notice: "fraud",
+        daysAgo: 4,
+      });
+      const past: Parameters<typeof log>[0][] = [
+        {
+          target: history,
+          action: "warning",
+          reason: "أول مخالفة. (نص تجريبي)",
+          notice: "spam",
+          daysAgo: 60,
+        },
+        {
+          target: history,
+          action: "warning",
+          reason: "كرر الإعلان نفسه. (نص تجريبي)",
+          notice: "spam",
+          daysAgo: 48,
+        },
+        {
+          target: history,
+          action: "suspend",
+          reason: "لم يتوقف بعد تحذيرين. (نص تجريبي)",
+          notice: "spam",
+          daysAgo: 40,
+          days: 7,
+          liftedDaysAgo: 37,
+        },
+        {
+          target: history,
+          action: "unsuspend",
+          reason: "اعتذر وحذف المكرر. (نص تجريبي)",
+          notice: null,
+          daysAgo: 37,
+        },
+        {
+          target: history,
+          action: "warning",
+          reason: "أسلوب حاد مع مشترٍ. (نص تجريبي)",
+          notice: "harassment",
+          daysAgo: 21,
+        },
+        {
+          target: history,
+          action: "suspend",
+          reason: "شتم مشترياً في محادثة. (نص تجريبي)",
+          notice: "harassment",
+          daysAgo: 15,
+          days: 7,
+        },
+        {
+          target: history,
+          action: "warning",
+          reason: "إلحاح بعد الرفض. (نص تجريبي)",
+          notice: "harassment",
+          daysAgo: 3,
+        },
+      ];
+      for (const item of past) await log(item);
+      for (const [by, reason, hours] of [
+        [reporter, "harassment", 30],
+        [moderator, "spam", 6],
+      ] as const) {
+        const report = await db.query<{ id: string }>(
+          `insert into public.report
+             (reporter_id, target_type, target_id, target_user_id, reason, details, target_label,
+              created_at, updated_at)
+           values ($1, 'user', $2, $2, $3::text::public.report_reason,
+                   'بلاغ مراجعة تجريبي', $4, now() - make_interval(hours => $5::integer),
+                   now() - make_interval(hours => $5::integer))
+           returning id::text`,
+          [by, history, reason, REVIEW_HISTORY.name, hours],
+        );
+        await db.query(
+          `insert into public.report_evidence (report_id, position, captured_at, content)
+           values ($1, 1, now() - make_interval(hours => $2::integer), $3::jsonb)`,
+          [
+            report.rows[0]?.id,
+            hours,
+            JSON.stringify({ display_name: REVIEW_HISTORY.name, user_id: history }),
+          ],
+        );
+      }
+      await db.query("commit");
+      return { active: seller, suspended, banned, history, moderator };
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+  } finally {
+    await db.end();
+  }
+}
+
+/** DEC114 z: the review moderator's role, for the shots only; `present: false` takes it back. */
+export async function grantReviewModerator(
+  stack: ReviewStack,
+  present: boolean,
+  deps: ReviewDeps = realDeps,
+): Promise<void> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  try {
+    await db.query("begin");
+    await db.query("select set_config('app.role_maintenance', 'on', true)");
+    const who = "(select id from auth.users where email = $1)";
+    await db.query(`delete from app.admin_session where user_id = ${who}`, [
+      REVIEW_MODERATOR.email,
+    ]);
+    await db.query(`delete from public.role_grant where user_id = ${who}`, [
+      REVIEW_MODERATOR.email,
+    ]);
+    if (present) {
+      await db.query(
+        `insert into public.role_grant (user_id, role, granted_by, reason)
+         select m.id, 'moderator', o.id, 'review shots'
+           from auth.users m, auth.users o where m.email = $1 and o.email = $2`,
+        [REVIEW_MODERATOR.email, REVIEW_BUYER_EMAIL],
+      );
+    }
+    await db.query("commit");
+  } catch (error) {
+    await db.query("rollback");
+    throw error;
   } finally {
     await db.end();
   }

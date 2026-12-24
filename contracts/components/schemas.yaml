@@ -2276,6 +2276,9 @@ ReportDecisionInput:
 
 AdminAccount:
   type: object
+  description: >-
+    account_status هي الحالة الآن: الإيقاف المنتهي نشط (DEC112 ب). email للمالك في رد API088 فقط،
+    وnull في نتائج API087 وللمشرف (DEC114 ج).
   required: [id, display_name, email, account_status, suspended_until, deletion_requested_at, roles, joined_at, version]
   properties:
     id:
@@ -2283,7 +2286,9 @@ AdminAccount:
     display_name:
       type: string
     email:
-      $ref: '#/Email'
+      anyOf:
+        - $ref: '#/Email'
+        - type: 'null'
     account_status:
       $ref: '#/AccountStatus'
     suspended_until:
@@ -2309,7 +2314,9 @@ AccountActionInput:
   required: [action, reason, expected_version]
   description: >-
     ban وunban للمالك فقط، وunsuspend للمالك والمشرف (BR36، DEC53). suspend_days بقيمة
-    7 أو 30 بدل الحقل until في v3 (DEC57).
+    7 أو 30 بدل الحقل until في v3 (DEC57)، ومع suspend فقط. reason للإدارة فقط، وnotice_reason
+    السبب الذي يصل للعضو من أسباب نوع العضو (DEC110 ن): مطلوب لـ warning وsuspend وban، وممنوع مع
+    unsuspend وunban (DEC114 هـ).
   properties:
     action:
       type: string
@@ -2319,6 +2326,10 @@ AccountActionInput:
       enum: [7, 30]
     reason:
       $ref: '#/AdminReason'
+    notice_reason:
+      anyOf:
+        - $ref: '#/ReportReason'
+        - type: 'null'
     expected_version:
       $ref: '#/ExpectedVersion'
   if:
