@@ -1,13 +1,14 @@
 "use client";
 // Task 5.4 (API115, DEC92): the header's unread notifications. The server renders the number
-// (no JavaScript needed); a notifications.changed event replaces it with a new count.
+// (no JavaScript needed); an event or a join of the member's channel replaces it with a new count.
+import { useSyncExternalStore } from "react";
 import { formatNumber, t } from "@souq/i18n";
-import { useRealtime } from "./RealtimeProvider";
+import { subscribeUnreadCount, unreadCount } from "../../lib/client/unread-count";
 import styles from "../layout/SiteHeader.module.css";
 
 export function NotificationCount({ initial }: { initial: number }) {
-  const { unreadNotifications } = useRealtime();
-  const unread = unreadNotifications ?? initial;
+  const read = useSyncExternalStore(subscribeUnreadCount, unreadCount, () => null);
+  const unread = read ?? initial;
   if (unread <= 0) return null;
   return (
     <span className={styles.count}>

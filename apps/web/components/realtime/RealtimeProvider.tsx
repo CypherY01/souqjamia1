@@ -9,7 +9,7 @@
 //  - Gives the conversation page subscribe() for conversation:{id} (MessageThread).
 //  - A guest, a limited session or the /dev/ui gallery has no member: nothing connects.
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { api } from "../../lib/client/api";
 import {
   configureRealtime,
@@ -17,6 +17,7 @@ import {
   type RealtimeEvent,
   type RealtimeStatus,
 } from "../../lib/client/realtime";
+import { setUnreadCount } from "../../lib/client/unread-count";
 import { routes } from "../../lib/routes";
 
 export interface RealtimeContextValue {
@@ -26,8 +27,6 @@ export interface RealtimeContextValue {
     onEvent: (event: RealtimeEvent) => void,
     onStatus: (status: RealtimeStatus) => void,
   ) => () => void;
-  /** The header's unread notifications, null until an event changes it. */
-  unreadNotifications: number | null;
 }
 
 function offline(
@@ -41,7 +40,6 @@ function offline(
 
 const RealtimeContext = createContext<RealtimeContextValue>({
   subscribe: offline,
-  unreadNotifications: null,
 });
 
 export function useRealtime(): RealtimeContextValue {
@@ -66,7 +64,6 @@ export function RealtimeProvider({
 }: RealtimeProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const [unread, setUnread] = useState<number | null>(null);
   const onInbox = useRef(false);
   useEffect(() => {
     onInbox.current = pathname === routes.messages;
@@ -84,7 +81,7 @@ export function RealtimeProvider({
       void api
         .request<{ count: number }>(routes.api.unreadCount, { method: "GET" })
         .then((result) => {
-          if (result.ok && mine === latest) setUnread(result.data.count);
+          if (result.ok && mine === latest) setUnreadCount(result.data.count);
         });
     };
     const refreshInbox = (): void => {
@@ -112,18 +109,12 @@ export function RealtimeProvider({
     return () => {
       latest += 1;
       if (timer !== null) clearTimeout(timer);
+      setUnreadCount(null);
       leave();
     };
   }, [memberId, publishableKey, router, supabaseUrl]);
 
-  return (
-    <RealtimeContext.Provider
-      value={{
-        subscribe: memberId === null ? offline : subscribe,
-        unreadNotifications: unread,
-      }}
-    >
-      {children}
-    </RealtimeContext.Provider>
-  );
+  // Stable: no update of this provider may reach a page that is still streaming.
+  const value = useMemo(() => ({ subscribe: memberId === null ? offline : subscribe }), [memberId]);
+  return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>;
 }

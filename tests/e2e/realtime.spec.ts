@@ -369,6 +369,46 @@ for (const { where, path } of PLACES) {
   });
 }
 
+test("FR41 the read at the join never draws a page that is still streaming twice", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  onlyAt("mobile-360");
+  test.setTimeout(90_000);
+  const member = await party(playwright, baseURL, "عضو فوري");
+  await logIn(page, member.email);
+  // Counts the moments with the page's heading both in the page and in the streamed copy that
+  // React has not moved yet (CI on 5007163; 3 of 24 loads before the fix, 0 of 48 without it).
+  await page.addInitScript(() => {
+    const counter = window as unknown as { drawnTwice: number };
+    counter.drawnTwice = 0;
+    setInterval(() => {
+      const main = document.querySelector("#main-content");
+      for (const copy of document.querySelectorAll("div[hidden][id^='S:']")) {
+        const heading = copy.querySelector("h1")?.textContent;
+        if (heading === undefined || main === null || main.contains(copy)) continue;
+        for (const shown of main.querySelectorAll("h1")) {
+          if (shown.textContent === heading) counter.drawnTwice += 1;
+        }
+      }
+    }, 4);
+  });
+  for (let load = 0; load < 30; load += 1) {
+    const path = ["/account/deals", "/account/reports", "/messages"][load % 3] ?? "/";
+    const read = page.waitForResponse((response) =>
+      response.url().endsWith("/api/notifications/unread-count"),
+    );
+    await page.goto(path);
+    await read;
+    await page.waitForTimeout(300);
+    expect(
+      await page.evaluate(() => (window as unknown as { drawnTwice: number }).drawnTwice),
+      `load ${String(load)} of ${path}`,
+    ).toBe(0);
+  }
+});
+
 test("FR49 TC56 logout closes the Realtime connection", async ({
   page,
   browser,
