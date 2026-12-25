@@ -233,11 +233,19 @@ export function AccountActionForm({
       data-account-form=""
     >
       <div className={cx(styles.decisionFields, inDialog && reportStyles.scroll)}>
-        {detail.account_status === "suspended" && suspendedUntil !== null && (
-          <p className={styles.accountLine}>
-            {t("admin.decision.current.suspended", { date: formatDateTime(suspendedUntil) })}
-          </p>
-        )}
+        {/* Owner review of 7.4 (item 2): beside the panel (1440) the page's head already says the
+            suspension and its end; the dialog covers it, so there the whole line stays. */}
+        {detail.account_status === "suspended" &&
+          suspendedUntil !== null &&
+          (inDialog ? (
+            <p className={styles.accountLine} data-account-current="full">
+              {t("admin.decision.current.suspended", { date: formatDateTime(suspendedUntil) })}
+            </p>
+          ) : (
+            <p className={styles.shortLine} data-account-current="short">
+              {t("admin.accountAction.suspendedShort")}
+            </p>
+          ))}
         {detail.account_status === "banned" && (
           <p className={styles.accountLine}>{t("admin.decision.current.banned")}</p>
         )}

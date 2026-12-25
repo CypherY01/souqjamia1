@@ -41,6 +41,13 @@
   color: var(--color-warning-text);
 }
 
+/* Owner review of 7.4: a banned account, red on white with a red border (the word stays). */
+.danger {
+  background-color: var(--color-card);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
 /* Condition chips (DEC103, item ق8): the set in use, or a candidate set in /dev/ui. */
 .condNew {
   --cond-bg: var(--color-cond-new-bg);

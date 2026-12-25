@@ -212,6 +212,8 @@ async function shootAdmin(
       await form.getByLabel("سبب القرار").fill("نص تجريبي للمراجعة.");
       await form.getByRole("button", { name: "نفّذ القرار" }).click();
       await expect(p.getByText("أدخل كلمة المرور مرة أخرى، ثم يكتمل الإجراء.")).toBeVisible();
+      await widgetInside(p);
+      await p.getByRole("button", { name: "إلغاء" }).scrollIntoViewIfNeeded();
     });
   } finally {
     await page.unroute("**/api/admin/reports/*/decision");
@@ -312,10 +314,7 @@ async function shootAccounts(
         await fillBan(p);
         await form(p).getByRole("button", { name: "احظر الحساب نهائياً" }).click();
         await expect(p.locator("[data-reauth-step]")).toBeVisible();
-        await expect(p.locator('[data-turnstile] input[name="cf-turnstile-response"]')).toHaveValue(
-          /.+/,
-          { timeout: 30_000 },
-        );
+        await widgetInside(p);
         await p.getByRole("button", { name: "إلغاء" }).scrollIntoViewIfNeeded();
       },
     );
@@ -336,6 +335,19 @@ async function shootAccounts(
   } finally {
     await grantReviewModerator(stack, false);
   }
+}
+
+/** Owner review of 7.4 (item 5): the real widget is solved and lies inside the dialog's content. */
+async function widgetInside(page: Page): Promise<void> {
+  const widget = page.locator("[data-turnstile]");
+  await expect(widget.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
+    timeout: 30_000,
+  });
+  const over = await widget.evaluate((node) => {
+    const scroll = node.closest("[data-reauth-step] > div");
+    return scroll === null ? Number.NaN : scroll.scrollWidth - scroll.clientWidth;
+  });
+  if (over !== 0) throw new Error(`أداة التحقق خارج حدود الحوار: ${String(over)}px`);
 }
 
 /** Below 80rem the decision is a dialog opened from the fixed bar; from 80rem the side panel. */

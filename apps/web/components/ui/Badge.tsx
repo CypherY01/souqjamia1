@@ -5,7 +5,7 @@ import { t } from "@souq/i18n";
 import { cx } from "../../lib/cx";
 import styles from "./Badge.module.css";
 
-export type BadgeVariant = "student" | "negotiable" | "condition" | "neutral" | "urgent";
+export type BadgeVariant = "student" | "negotiable" | "condition" | "neutral" | "urgent" | "danger";
 
 export function Badge({ variant, children }: { variant: BadgeVariant; children: ReactNode }) {
   return <span className={cx(styles.badge, styles[variant])}>{children}</span>;

@@ -90,6 +90,8 @@ const boundaryPairs: [string, string][] = [
   // Owner review of 7.2 (item 4): the message's quiet ⋮ on the other party's bubble.
   ["icon-soft", "bubble-other"],
   ["icon-soft", "card"],
+  // Owner review of 7.4 (item 1): the frame of «موقوف» on a card («محظور»: danger on card, above).
+  ["warning-text", "card"],
 ];
 
 describe("design tokens (chapter 02, WCAG 2.2 AA)", () => {

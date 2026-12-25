@@ -370,6 +370,13 @@
   font-size: var(--text-sm);
 }
 
+/* Owner review of 7.4: one quiet line in the panel, the suspension itself is in the head. */
+.shortLine {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 /* Owner edit 1, DEC113: a running suspension or ban, so it is not repeated. */
 .accountLine {
   margin: 0;
@@ -520,6 +527,11 @@
 
   .panel h2 {
     padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+
+  /* Why there is no action (a panel without a form): the space around it as at 360. */
+  .panel > .note {
+    margin: var(--space-1) var(--space-4) var(--space-4);
   }
 
   .panel .decisionForm {

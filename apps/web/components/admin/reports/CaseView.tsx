@@ -11,6 +11,7 @@ import { routes } from "../../../lib/routes";
 import { SafeText } from "../../text/SafeText";
 import { Badge } from "../../ui/Badge";
 import { DateTimeText } from "../../ui/Display";
+import { AccountStateBadge } from "../AccountStateBadge";
 import { EvidenceImage } from "./EvidenceImage";
 import styles from "./reports.module.css";
 
@@ -101,7 +102,8 @@ export function CaseReport({ detail }: { detail: AdminReportDetail }) {
               <a href={routes.admin.account(detail.target_user_id)}>
                 <bdi>{detail.target_user_name}</bdi>
               </a>
-            )}
+            )}{" "}
+            <AccountStateBadge status={detail.account.state} />
           </Fact>
         )}
       </dl>

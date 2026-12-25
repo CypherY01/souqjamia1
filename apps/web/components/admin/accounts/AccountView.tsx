@@ -11,7 +11,8 @@ import { Avatar } from "../../ui/Avatar";
 import { Badge } from "../../ui/Badge";
 import { LinkButton } from "../../ui/Button";
 import { DateText, DateTimeText, RelativeDate } from "../../ui/Display";
-import { caseTargetText } from "../reports/labels";
+import { AccountStateBadge } from "../AccountStateBadge";
+import { accountReportText } from "../reports/labels";
 import caseStyles from "../reports/reports.module.css";
 import styles from "./accounts.module.css";
 
@@ -38,7 +39,7 @@ export function AccountHead({ detail }: { detail: AdminAccountDetail }) {
             <Plain text={detail.display_name} />
           </h1>
           <div className={caseStyles.headFacts}>
-            <Badge variant="neutral">{t(`admin.accounts.state.${detail.account_status}`)}</Badge>
+            <AccountStateBadge status={detail.account_status} />
             {detail.roles.map((role) => (
               <Badge key={role} variant="neutral">
                 {t(`admin.roles.${role}`)}
@@ -95,7 +96,7 @@ export function AccountFacts({ detail }: { detail: AdminAccountDetail }) {
   );
 }
 
-/** DEC114 z: «بلاغات مفتوحة: N» with the cases themselves. */
+/** DEC114 z: «بلاغات مفتوحة: N» with the cases themselves; each link says the reason. */
 export function AccountReports({ detail, now }: { detail: AdminAccountDetail; now: Date }) {
   const more = detail.reports_total - detail.reports.length;
   return (
@@ -110,11 +111,10 @@ export function AccountReports({ detail, now }: { detail: AdminAccountDetail; no
           {detail.reports.map((item) => (
             <li key={item.id} className={styles.item}>
               <a href={routes.admin.report(item.id)} className={styles.itemLink}>
-                <Plain text={caseTargetText(item.target_type, item.target_label)} />
+                <Plain text={accountReportText(item.target_type, item.target_label, item.reason)} />
               </a>
               <p className={styles.itemMeta}>
                 <Badge variant="neutral">{t(`admin.cases.status.${item.status}`)}</Badge>
-                <span>{t(`reports.reason.${item.reason}.label`)}</span>
                 <RelativeDate value={item.created_at} now={now} />
               </p>
             </li>

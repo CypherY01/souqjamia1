@@ -138,11 +138,19 @@ test("DEC114 a to d the search and a member's page: layout, states and axe at ea
   await expect(page).toHaveURL(new RegExp(`/admin/accounts/${member.id}$`));
   await expect(page.getByRole("heading", { level: 1, name: member.name })).toBeVisible();
   await expect(page.locator("[data-account-state='suspended']")).toBeVisible();
+  await expect(page.locator("main [data-account-badge='suspended']")).toHaveText("موقوف");
   await expect(page.getByText(member.email)).toBeVisible();
   if (test.info().project.name.includes("1440")) {
-    await expect(page.locator("[data-decision-panel] [data-account-form]")).toBeVisible();
+    const panel = page.locator("[data-decision-panel] [data-account-form]");
+    await expect(panel).toBeVisible();
+    // Owner review (item 2): the end of the suspension is in the head only.
+    await expect(panel.locator("[data-account-current]")).toHaveText(
+      "الإيقاف الجديد يُقبل إن انتهى بعد الموعد الحالي.",
+    );
   } else {
-    await expect(page.locator("[data-decide-open]")).toBeVisible();
+    const dialog = await openForm(page);
+    await expect(dialog.locator("[data-account-current='full']")).toContainText("موقوف الآن حتى");
+    await dialog.getByRole("button", { name: "إلغاء" }).click();
   }
   await rtlAndAxe(page);
 });
@@ -255,7 +263,9 @@ test("DEC114 z a moderator with an open report sees why in words, not the action
   await expect(page.getByText(member.email)).toHaveCount(0);
   // The other member's case is linked; the moderator's own is not.
   await expect(page.getByRole("heading", { name: "بلاغات مفتوحة: 1" })).toBeVisible();
-  await expect(page.locator(`a[href="/admin/reports/${reports[0] ?? ""}"]`)).toBeVisible();
+  await expect(page.locator(`a[href="/admin/reports/${reports[0] ?? ""}"]`)).toHaveText(
+    "مكرر أو مزعج",
+  );
   await expect(page.locator(`a[href="/admin/reports/${reports[1] ?? ""}"]`)).toHaveCount(0);
   await rtlAndAxe(page);
 });

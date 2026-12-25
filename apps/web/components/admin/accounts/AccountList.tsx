@@ -13,6 +13,7 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { DateText } from "../../ui/Display";
 import { TextField } from "../../ui/Field";
+import { AccountStateBadge } from "../AccountStateBadge";
 import styles from "./accounts.module.css";
 
 export function AccountSearch({
@@ -92,9 +93,7 @@ export function AccountList({
               </span>
               <span className={styles.line}>
                 <span className={styles.areaState}>
-                  <Badge variant="neutral">
-                    {t(`admin.accounts.state.${item.account_status}`)}
-                  </Badge>
+                  <AccountStateBadge status={item.account_status} />
                   {item.deletion_requested_at !== null && (
                     <Badge variant="neutral">{t("admin.accounts.state.deletion")}</Badge>
                   )}

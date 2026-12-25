@@ -15,6 +15,7 @@ import {
   type Ref,
 } from "react";
 import { t } from "@souq/i18n";
+import { turnstileSize } from "../../lib/client/turnstile-size";
 import { Button } from "../ui/Button";
 import styles from "./Turnstile.module.css";
 
@@ -118,7 +119,10 @@ export function Turnstile({ siteKey, onToken, ref }: TurnstileProps) {
           sitekey: siteKey,
           language: "ar",
           theme: "light",
-          size: "flexible",
+          size: turnstileSize(
+            container.current.closest("dialog") !== null,
+            container.current.clientWidth,
+          ),
           callback: (token: string) => {
             onTokenRef.current(token);
           },
