@@ -258,6 +258,117 @@ test("FR40 the header count changes on another page without a reload", async ({
   await other.context.close();
 });
 
+/** The member's channel is joined by each page load; the tests below hold or cut that join. */
+const PLACES = [
+  { where: "the header count", path: "/" },
+  { where: "the open inbox", path: "/messages" },
+] as const;
+
+/** The number in the header, and on the inbox the message itself in the conversation's row. */
+async function showsMessage(page: Page, path: string, text: string): Promise<void> {
+  if (path === "/messages") {
+    await expect(page.locator("main").getByText(text)).toBeVisible({ timeout: 15_000 });
+  }
+  const header = page.locator("header").first();
+  await expect(header.getByRole("link", { name: /الإشعارات/ })).toContainText("غير مقروءة", {
+    timeout: 15_000,
+  });
+}
+
+/** The seller has read everything and is on the page, with no unread notification. */
+async function openRead(page: Page, id: string, path: string): Promise<void> {
+  const read = page.waitForResponse(
+    (response) => response.url().endsWith(`/api/conversations/${id}/read`) && response.ok(),
+  );
+  await page.goto(`/messages/${id}`);
+  await read;
+  await page.goto(path);
+  const link = page
+    .locator("header")
+    .first()
+    .getByRole("link", { name: /الإشعارات/ });
+  await expect(link).toBeVisible();
+  await expect(link).not.toContainText("غير مقروءة");
+}
+
+for (const { where, path } of PLACES) {
+  test(`FR41 a notification before the join: ${where} reads again at the join`, async ({
+    page,
+    browser,
+    playwright,
+    baseURL,
+  }) => {
+    onlyAt("desktop-1440");
+    const { other, id } = await setup(page, browser, playwright, baseURL);
+    // The join waits for its token (API120): held on the page under test, so nothing is joined.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const gate = { on: false, asked: 0 };
+    await page.route("**/api/realtime/token", async (route) => {
+      if (gate.on && new URL(page.url()).pathname === path) {
+        gate.asked += 1;
+        await held;
+      }
+      await route.continue().catch(() => undefined);
+    });
+    gate.on = true;
+    await openRead(page, id, path);
+    await expect.poll(() => gate.asked).toBeGreaterThan(0);
+    await say(other.page, id, "رسالة قبل الانضمام");
+    release();
+    await showsMessage(page, path, "رسالة قبل الانضمام");
+    await other.context.close();
+  });
+
+  test(`FR41 a notification while disconnected: ${where} reads again when back`, async ({
+    page,
+    browser,
+    playwright,
+    baseURL,
+  }) => {
+    onlyAt("desktop-1440");
+    test.setTimeout(90_000);
+    const { seller, other, id } = await setup(page, browser, playwright, baseURL);
+    const sockets: WebSocketRoute[] = [];
+    const network = { up: true, joins: 0 };
+    await page.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => {
+      if (!network.up) {
+        void socket.close();
+        return;
+      }
+      const server = socket.connectToServer();
+      server.onMessage((message) => {
+        const frame = message.toString();
+        if (
+          frame.includes("phx_reply") &&
+          frame.includes(`user:${seller.id}`) &&
+          frame.includes('"status":"ok"')
+        ) {
+          network.joins += 1;
+        }
+        socket.send(message);
+      });
+      sockets.push(socket);
+    });
+    await openRead(page, id, path);
+    const before = network.joins;
+    await page.reload();
+    await expect.poll(() => network.joins, { timeout: 15_000 }).toBeGreaterThan(before);
+    // The reads of the first join are over, so only a second join can bring the message.
+    await page.waitForLoadState("networkidle");
+    network.up = false;
+    for (const socket of sockets.splice(0)) await socket.close();
+    const joined = network.joins;
+    await say(other.page, id, "رسالة أثناء الانقطاع");
+    network.up = true;
+    await expect.poll(() => network.joins, { timeout: 45_000 }).toBeGreaterThan(joined);
+    await showsMessage(page, path, "رسالة أثناء الانقطاع");
+    await other.context.close();
+  });
+}
+
 test("FR49 TC56 logout closes the Realtime connection", async ({
   page,
   browser,

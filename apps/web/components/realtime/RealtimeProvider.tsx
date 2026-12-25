@@ -3,6 +3,9 @@
 //  - Joins the member's own channel user:{id}: notifications.changed fetches the header count
 //    again (API115); inbox.changed and read.changed refresh the inbox page (/messages) only, so
 //    no other page re-runs its reads (the market's searches count in RL04).
+//  - Every join of that channel, the first and each one after a reconnection, reads the count and
+//    the open inbox again: what changed before the join or while it was down sent no event here
+//    (FR41, owner review of 7.4).
 //  - Gives the conversation page subscribe() for conversation:{id} (MessageThread).
 //  - A guest, a limited session or the /dev/ui gallery has no member: nothing connects.
 import { usePathname, useRouter } from "next/navigation";
@@ -73,28 +76,41 @@ export function RealtimeProvider({
     if (memberId === null) return;
     configureRealtime({ supabaseUrl, publishableKey });
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // Only the answer of the latest read counts: an earlier one may arrive after it.
+    let latest = 0;
+    const readCount = (): void => {
+      latest += 1;
+      const mine = latest;
+      void api
+        .request<{ count: number }>(routes.api.unreadCount, { method: "GET" })
+        .then((result) => {
+          if (result.ok && mine === latest) setUnread(result.data.count);
+        });
+    };
+    const refreshInbox = (): void => {
+      if (!onInbox.current) return;
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(() => {
+        router.refresh();
+      }, REFRESH_DELAY_MS);
+    };
     const leave = subscribe(
       `user:${memberId}`,
       (event) => {
         if (event.type === "notifications.changed") {
-          void api
-            .request<{ count: number }>(routes.api.unreadCount, { method: "GET" })
-            .then((result) => {
-              if (result.ok) setUnread(result.data.count);
-            });
-        } else if (
-          (event.type === "inbox.changed" || event.type === "read.changed") &&
-          onInbox.current
-        ) {
-          if (timer !== null) clearTimeout(timer);
-          timer = setTimeout(() => {
-            router.refresh();
-          }, REFRESH_DELAY_MS);
+          readCount();
+        } else if (event.type === "inbox.changed" || event.type === "read.changed") {
+          refreshInbox();
         }
       },
-      () => undefined,
+      (status) => {
+        if (status !== "live") return;
+        readCount();
+        refreshInbox();
+      },
     );
     return () => {
+      latest += 1;
       if (timer !== null) clearTimeout(timer);
       leave();
     };
