@@ -46,6 +46,9 @@ interface NotificationRow {
   notice_reason: string | null;
   notice_target: string | null;
   restriction_ends_at: Date | null;
+  /** Task 7.5: where a content notice opens. */
+  notice_tab: string | null;
+  notice_deal_id: string | null;
   /** Full precision (microseconds), so the cursor never skips or repeats a row. */
   created_key: string;
 }
@@ -80,7 +83,8 @@ export async function readNotificationPage(
   const rows = await db.withActor(identity.claims, traceId, async (tx) => {
     const result = await tx.query<NotificationRow>(
       `select id, event_type, context_type, context_id, read_at, created_at, report_outcome,
-              notice_reason, notice_target, restriction_ends_at, created_at::text as created_key
+              notice_reason, notice_target, restriction_ends_at, notice_tab, notice_deal_id,
+              created_at::text as created_key
          from app.my_notifications($1::timestamptz, $2::uuid, $3)`,
       [before[0], before[1], page.limit + 1],
     );
@@ -95,6 +99,8 @@ export async function readNotificationPage(
         noticeReason: row.notice_reason,
         noticeTarget: row.notice_target,
         restrictionEndsAt: row.restriction_ends_at,
+        noticeTab: row.notice_tab,
+        noticeDealId: row.notice_deal_id,
         contactEmail: page.contactEmail ?? "",
       });
       return {

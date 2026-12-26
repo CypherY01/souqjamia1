@@ -10,7 +10,7 @@
 //  - DEC108 d: a deleted author is «عضو سابق» (no id, name or picture); a hidden one, the name.
 //  - No rating or comment goes to a log, a notification, an email or an event.
 // Framework-free, so integration tests run it as is.
-import { isReviewRating, parseReviewComment } from "@souq/domain";
+import { isReportReason, isReviewRating, parseReviewComment, type enums } from "@souq/domain";
 import { z } from "zod";
 import { requireMember } from "../auth/guards.ts";
 import type { ConversationsContext } from "../conversations/conversations.ts";
@@ -41,6 +41,9 @@ export interface MyReview {
   created_at: string;
   shown: boolean;
   shows_at: string;
+  /** DEC115 t: hidden by moderation, and the reason its author was told. */
+  hidden: boolean;
+  hidden_reason: enums.ReportReason | null;
 }
 
 /** contracts ReceivedReview: the other party's review of a deal; its content once shown. */
@@ -49,6 +52,8 @@ export interface ReceivedReview {
   id: string | null;
   shown: boolean;
   shows_at: string;
+  /** DEC115 t: hidden by moderation: no stars and no comment. */
+  hidden: boolean;
   rating: number | null;
   comment: string | null;
   created_at: string | null;
@@ -100,9 +105,12 @@ interface DealReviewRow {
   mine_comment: string | null;
   mine_created_at: Date | null;
   mine_shown: boolean | null;
+  mine_hidden: boolean;
+  mine_hidden_reason: string | null;
   publishes_at: Date | null;
   received: boolean;
   received_shown: boolean;
+  received_hidden: boolean;
   received_rating: number | null;
   received_comment: string | null;
   received_created_at: Date | null;
@@ -123,8 +131,8 @@ interface ProfileReviewRow {
 }
 
 const DEAL_REVIEW_COLUMNS = `deal_id, mine_id, mine_rating, mine_comment, mine_created_at,
-  mine_shown, publishes_at, received, received_shown, received_rating, received_comment,
-  received_created_at`;
+  mine_shown, mine_hidden, mine_hidden_reason, publishes_at, received, received_shown,
+  received_hidden, received_rating, received_comment, received_created_at`;
 
 const PROFILE_REVIEW_COLUMNS = `review_id, deal_id, rating, comment, subject_role, created_at,
   created_key, author_state, author_id, author_display_name, author_avatar_media_id`;
@@ -144,12 +152,18 @@ function dealReviewsOf(row: DealReviewRow, receivedId: string | null): DealRevie
             created_at: row.mine_created_at.toISOString(),
             shown: row.mine_shown === true,
             shows_at: showsAt,
+            hidden: row.mine_hidden,
+            hidden_reason:
+              row.mine_hidden_reason !== null && isReportReason(row.mine_hidden_reason)
+                ? row.mine_hidden_reason
+                : null,
           },
     received: row.received
       ? {
           id: row.received_shown ? receivedId : null,
           shown: row.received_shown,
           shows_at: showsAt,
+          hidden: row.received_hidden,
           rating: row.received_shown ? row.received_rating : null,
           comment: row.received_shown ? row.received_comment : null,
           created_at: row.received_shown ? (row.received_created_at?.toISOString() ?? null) : null,

@@ -9,16 +9,28 @@ export const REPORT_DECISIONS: readonly ReportDecision[] = [
   "dismiss",
   "warn",
   "hide_content",
+  "reset_display_name",
+  "remove_avatar",
   "suspend_7d",
   "suspend_30d",
   "ban",
 ];
 
-/** DEC112 c: hide_content for listings, requests and reviews only; the rest fit every type. */
+/** API118's actions, and the two decisions of a member's case (DEC115 l). */
+export const PROFILE_ACTIONS = ["reset_display_name", "remove_avatar"] as const;
+export type ProfileAction = (typeof PROFILE_ACTIONS)[number];
+
+export function isProfileAction(value: string): value is ProfileAction {
+  return (PROFILE_ACTIONS as readonly string[]).includes(value);
+}
+
+/**
+ * DEC112 c, DEC115 l: hide_content for listings, requests and reviews only; the name and the
+ * avatar for members only; the rest fit every type.
+ */
 export function decisionFitsTarget(type: ReportTargetType, decision: ReportDecision): boolean {
-  return (
-    decision !== "hide_content" || type === "listing" || type === "wanted" || type === "review"
-  );
+  if (isProfileAction(decision)) return type === "user";
+  return decision !== "hide_content" || isContentType(type);
 }
 
 /** DEC112 w: the types whose decision closes every open report on the same target. */
@@ -37,7 +49,7 @@ export const SUSPEND_DAYS: Readonly<Partial<Record<ReportDecision, 7 | 30>>> = {
 
 /** The decisions that act on the member's account (DEC39: a suspension and a ban cancel). */
 export function isAccountDecision(decision: ReportDecision): boolean {
-  return decision === "warn" || isRestriction(decision);
+  return decision === "warn" || isProfileAction(decision) || isRestriction(decision);
 }
 
 /** A suspension or a ban. */
@@ -60,7 +72,11 @@ export type DecisionBlock =
   /** DEC113: the account is suspended until later than this suspension would end. */
   | "not_extending"
   /** The member's account was deleted: nothing acts on it any more. */
-  | "deleted";
+  | "deleted"
+  /** DEC115 k: the member has no avatar to remove. */
+  | "no_avatar"
+  /** DEC115 y: the name is the one the site gave already. */
+  | "system_name";
 
 export interface DecisionOption {
   decision: ReportDecision;
@@ -77,6 +93,9 @@ export interface DecisionContext {
   suspendedUntil: Date | null;
   /** The member behind the report no longer has an account. */
   memberDeleted: boolean;
+  hasAvatar: boolean;
+  /** The member's name is one the site gave (app.display_name_system). */
+  nameSystem: boolean;
   now: Date;
 }
 
@@ -96,6 +115,7 @@ export function decisionOptions(context: DecisionContext): DecisionOption[] {
 function decisionBlock(context: DecisionContext, decision: ReportDecision): DecisionBlock | null {
   if (!isAccountDecision(decision)) return null;
   if (context.memberDeleted) return "deleted";
+  if (isProfileAction(decision)) return profileBlock(context, decision);
   if (!isRestriction(decision)) return null;
   if (context.account === "banned") return "banned";
   const days = SUSPEND_DAYS[decision];
@@ -108,6 +128,14 @@ function decisionBlock(context: DecisionContext, decision: ReportDecision): Deci
     return "not_extending";
   }
   return null;
+}
+
+function profileBlock(
+  context: { hasAvatar: boolean; nameSystem: boolean },
+  action: ProfileAction,
+): "no_avatar" | "system_name" | null {
+  if (action === "remove_avatar") return context.hasAvatar ? null : "no_avatar";
+  return context.nameSystem ? "system_name" : null;
 }
 
 /** DEC112 h: the reasons the member may be told, those of the report's target type (DEC110 n). */
@@ -149,15 +177,17 @@ export const ACCOUNT_CHOICES = [
   "unsuspend",
   "unban",
   "warning",
+  "reset_display_name",
+  "remove_avatar",
   "suspend_7d",
   "suspend_30d",
   "ban",
 ] as const;
 export type AccountChoice = (typeof ACCOUNT_CHOICES)[number];
 
-/** What a choice sends to API088. */
+/** What a choice sends to API088; the name and the avatar go to API118 (DEC115). */
 export const ACCOUNT_CHOICE_INPUT: Readonly<
-  Record<AccountChoice, { action: AccountAction; suspend_days?: 7 | 30 }>
+  Record<Exclude<AccountChoice, ProfileAction>, { action: AccountAction; suspend_days?: 7 | 30 }>
 > = {
   unsuspend: { action: "unsuspend" },
   unban: { action: "unban" },
@@ -177,6 +207,8 @@ export interface AccountChoiceContext {
   owner: boolean;
   account: AccountStateNow;
   suspendedUntil: Date | null;
+  hasAvatar: boolean;
+  nameSystem: boolean;
   now: Date;
 }
 
@@ -204,6 +236,7 @@ function choiceBlock(
   context: AccountChoiceContext,
   choice: AccountChoice,
 ): AccountChoiceOption["blocked"] {
+  if (isProfileAction(choice)) return profileBlock(context, choice);
   if (choice === "warning" || isLift(choice)) return null;
   if (context.account === "banned") return "banned";
   const days = ACCOUNT_CHOICE_INPUT[choice].suspend_days;
@@ -219,3 +252,59 @@ function choiceBlock(
 export const ACCOUNT_SEARCH_MIN = 2;
 /** DEC114 s: the actions a member's page shows before «عرض الكل». */
 export const ACCOUNT_HISTORY_FIRST = 5;
+
+// ---------- Task 7.5 (plan/task-7.5.md, DEC115): content in the panel (API089, API090, API116,
+// API117) ----------
+// The database decides again (app.moderate_content).
+
+export const CONTENT_TYPES = ["listing", "wanted", "review"] as const;
+export type ContentType = (typeof CONTENT_TYPES)[number];
+
+export function isContentType(value: string): value is ContentType {
+  return (CONTENT_TYPES as readonly string[]).includes(value);
+}
+
+export const CONTENT_ACTIONS = ["hide", "unhide"] as const;
+export type ContentAction = (typeof CONTENT_ACTIONS)[number];
+
+/** DEC115 b: the list's filter; the page starts with the hidden ones. */
+export const CONTENT_FILTERS = ["hidden", "visible", "any"] as const;
+export type ContentFilter = (typeof CONTENT_FILTERS)[number];
+
+/** Why the content's page shows a line (or the case's link) instead of the action. */
+export type ContentActionBlock =
+  /** The staff member's own content. */
+  | "self"
+  /** DEC115 c: a moderator with an open report on the member or their content. */
+  | "reporter"
+  /** DEC115 h: the owner's account is deleted for good: a hiding stays. */
+  | "owner_deleted"
+  /** DEC115 d: an open report the staff member may review: decided from its case. */
+  | "open_reports";
+
+export interface ContentActionContext {
+  hidden: boolean;
+  isSelf: boolean;
+  reporterBlocked: boolean;
+  ownerDeleted: boolean;
+  openReports: number;
+}
+
+/** DEC115 c, d and h: the one action a content's page offers now, or why it offers none. */
+export function contentAction(
+  context: ContentActionContext,
+):
+  | { action: ContentAction; blocked: null }
+  | { action: ContentAction; blocked: ContentActionBlock } {
+  const action = context.hidden ? "unhide" : "hide";
+  const blocked = context.isSelf
+    ? "self"
+    : context.reporterBlocked
+      ? "reporter"
+      : context.hidden && context.ownerDeleted
+        ? "owner_deleted"
+        : !context.hidden && context.openReports > 0
+          ? "open_reports"
+          : null;
+  return { action, blocked };
+}

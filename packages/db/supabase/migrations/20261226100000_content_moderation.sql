@@ -1372,6 +1372,8 @@ begin
     end if;
     if v_hidden then
       v_action := app.running_hide(v_case.target_type::text, v_case.target_id);
+      -- What its owner was told is the running hiding's reason, not a new one.
+      select m.notice_reason into v_notice from public.moderation_log m where m.id = v_action;
     else
       v_action := app.hide_content(v_staff, v_case.target_type::text, v_case.target_id, v_reason,
         v_notice, p_id);

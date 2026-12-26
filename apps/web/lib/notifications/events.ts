@@ -2,8 +2,8 @@
 // the server from the event and its context, never from the browser. The destination page
 // checks access again with its own guard when it opens. The events and their email channel are
 // in @souq/domain (NOTIFICATION_EVENTS); a later task adds its text and destination here.
-import { enums, isNotificationEventType, NOTIFICATION_EVENTS } from "@souq/domain";
-import type { NotificationEventType } from "@souq/domain";
+import { enums, isContentType, isNotificationEventType, NOTIFICATION_EVENTS } from "@souq/domain";
+import type { ContentType, NotificationEventType } from "@souq/domain";
 import { formatDateTime, t, type MessageKey } from "@souq/i18n";
 import { routes } from "../routes.ts";
 
@@ -39,6 +39,10 @@ const TEXT: Readonly<Record<NotificationEventType, MessageKey>> = {
   "moderation.unsuspended": "notifications.events.moderation.unsuspended",
   "moderation.unbanned": "notifications.events.moderation.unbanned",
   "moderation.suspension_ended": "notifications.events.moderation.suspension_ended",
+  // Task 7.5 (DEC115 m): the kind or the reason is added by detailText below.
+  "moderation.content_unhidden": "notifications.events.moderation.unknown",
+  "moderation.name_reset": "notifications.events.moderation.unknown",
+  "moderation.avatar_removed": "notifications.events.moderation.unknown",
 };
 
 /**
@@ -51,11 +55,39 @@ export interface NotificationDetail {
   noticeReason: string | null;
   noticeTarget: string | null;
   restrictionEndsAt: Date | null;
+  /** Task 7.5: the tab of the listing or the request now, and the deal of the review. */
+  noticeTab: string | null;
+  noticeDealId: string | null;
   /** CONTACT_EMAIL, for a manual objection (section 3 of the addendum). */
   contactEmail: string;
 }
 
 const REASONS = new Set(enums.ReportReason as readonly string[]);
+
+function isKind(target: string | null): target is ContentType {
+  return target !== null && isContentType(target);
+}
+
+/** Task 7.5: a content notice opens the content where its owner sees it, a name or a picture
+ * notice the profile's edit page; null for the others. */
+function moderationDestination(
+  eventType: NotificationEventType,
+  detail: NotificationDetail | null,
+): string | null {
+  if (eventType === "moderation.name_reset" || eventType === "moderation.avatar_removed") {
+    return routes.account.profile;
+  }
+  if (
+    detail === null ||
+    (eventType !== "moderation.content_hidden" && eventType !== "moderation.content_unhidden")
+  ) {
+    return null;
+  }
+  const tab = detail.noticeTab === null ? "" : `?status=${encodeURIComponent(detail.noticeTab)}`;
+  if (detail.noticeTarget === "listing") return `${routes.account.listings}${tab}`;
+  if (detail.noticeTarget === "wanted") return `${routes.account.wanted}${tab}`;
+  return detail.noticeDealId === null ? null : routes.account.deal(detail.noticeDealId);
+}
 
 /** DEC112 h: the fixed text with the reason's name and the contact address, or null. */
 function detailText(eventType: NotificationEventType, detail: NotificationDetail): string | null {
@@ -73,6 +105,10 @@ function detailText(eventType: NotificationEventType, detail: NotificationDetail
   ) {
     return null;
   }
+  // Task 7.5: a lifted hiding has its kind and no reason.
+  if (eventType === "moderation.content_unhidden" && isKind(detail.noticeTarget)) {
+    return t(`notifications.events.moderation.content_unhidden.${detail.noticeTarget}`);
+  }
   // An address read left to right inside the Arabic sentence (FSI ... PDI).
   const contact = `\u2068${detail.contactEmail}\u2069`;
   if (detail.noticeReason === null || !REASONS.has(detail.noticeReason)) {
@@ -83,9 +119,7 @@ function detailText(eventType: NotificationEventType, detail: NotificationDetail
     case "moderation.warned":
       return t("notifications.events.moderation.warned", { reason, contact });
     case "moderation.content_hidden":
-      return detail.noticeTarget === "listing" ||
-        detail.noticeTarget === "wanted" ||
-        detail.noticeTarget === "review"
+      return isKind(detail.noticeTarget)
         ? t(`notifications.events.moderation.content_hidden.${detail.noticeTarget}`, {
             reason,
             contact,
@@ -99,6 +133,10 @@ function detailText(eventType: NotificationEventType, detail: NotificationDetail
             contact,
             date: formatDateTime(detail.restrictionEndsAt),
           });
+    case "moderation.name_reset":
+      return t("notifications.events.moderation.name_reset", { reason, contact });
+    case "moderation.avatar_removed":
+      return t("notifications.events.moderation.avatar_removed", { reason, contact });
     case "moderation.banned":
       return t("notifications.events.moderation.banned", { reason, contact });
     default:
@@ -156,6 +194,6 @@ export function notificationView(
       ? null
       : eventType === "role.granted"
         ? routes.admin.home
-        : destinationOf(contextType, contextId),
+        : (moderationDestination(eventType, detail) ?? destinationOf(contextType, contextId)),
   };
 }

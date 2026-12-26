@@ -69,6 +69,8 @@ export interface AccountHistoryItem {
   id: string;
   action: enums.ModerationAction;
   target_type: "listing" | "wanted" | "review" | "user";
+  /** Task 7.5: the content's page is linked from its hiding. */
+  target_id: string;
   suspend_days: number | null;
   ends_at: string | null;
   reversed_at: string | null;
@@ -79,6 +81,8 @@ export interface AccountHistoryItem {
   own_report: boolean;
   /** The case, when the staff member may review it. */
   report_id: string | null;
+  /** DEC115 y: the name a reset removed (the staff only). */
+  previous_name: string | null;
   created_at: string;
 }
 
@@ -90,6 +94,11 @@ export interface AdminAccountDetail extends AdminAccount {
   is_self: boolean;
   /** DEC114 w: a moderator with an open report on this member takes no direct action. */
   reporter_blocked: boolean;
+  /** API118's expected_version (the profile's own). */
+  profile_version: number;
+  /** DEC115 y: the name is one the site gave already. */
+  name_system: boolean;
+  has_avatar: boolean;
   reports: AccountReport[];
   reports_total: number;
   history: AccountHistoryItem[];
@@ -284,13 +293,16 @@ interface AccountRow {
   active_wanted: number;
   is_self: boolean;
   reporter_blocked: boolean;
+  profile_version: number;
+  has_avatar: boolean;
+  name_system: boolean;
 }
 
 async function accountRow(tx: Tx, id: string): Promise<AccountRow | null> {
   const result = await tx.query<AccountRow>(
     `select user_id, display_name, avatar_media_id, email, account_state, suspended_until,
             deletion_requested_at, roles, joined_at, version, public_page, active_listings,
-            active_wanted, is_self, reporter_blocked
+            active_wanted, is_self, reporter_blocked, profile_version, has_avatar, name_system
        from app.admin_account($1::uuid)`,
     [id],
   );
@@ -338,6 +350,7 @@ export async function openAdminAccount(
     action_id: string;
     action: enums.ModerationAction;
     target_type: AccountHistoryItem["target_type"];
+    target_id: string;
     suspend_days: number | null;
     ends_at: Date | null;
     reversed_at: Date | null;
@@ -347,10 +360,12 @@ export async function openAdminAccount(
     own_report: boolean;
     report_id: string | null;
     created_at: Date;
+    previous_name: string | null;
     total: number;
   }>(
-    `select action_id, action, target_type, suspend_days, ends_at, reversed_at, notice_reason,
-            reason, actor_name, own_report, report_id, created_at, total
+    `select action_id, action, target_type, target_id, suspend_days, ends_at, reversed_at,
+            notice_reason, reason, actor_name, own_report, report_id, created_at, previous_name,
+            total
        from app.admin_account_history($1::uuid, $2)`,
     [id, options.allHistory ? null : ACCOUNT_HISTORY_FIRST],
   );
@@ -365,6 +380,9 @@ export async function openAdminAccount(
     active_wanted: row.active_wanted,
     is_self: row.is_self,
     reporter_blocked: row.reporter_blocked,
+    profile_version: row.profile_version,
+    has_avatar: row.has_avatar,
+    name_system: row.name_system,
     reports: reports.rows.map((item) => ({
       id: item.report_id,
       target_type: item.target_type,
@@ -378,6 +396,7 @@ export async function openAdminAccount(
       id: item.action_id,
       action: item.action,
       target_type: item.target_type,
+      target_id: item.target_id,
       suspend_days: item.suspend_days,
       ends_at: iso(item.ends_at),
       reversed_at: iso(item.reversed_at),
@@ -386,6 +405,7 @@ export async function openAdminAccount(
       actor_name: item.actor_name,
       own_report: item.own_report,
       report_id: item.report_id,
+      previous_name: item.previous_name,
       created_at: item.created_at.toISOString(),
     })),
     history_total: history.rows[0]?.total ?? 0,

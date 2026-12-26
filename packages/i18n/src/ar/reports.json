@@ -9,7 +9,9 @@
     "reviewFormer": "أبلغ عن هذا التقييم",
     "user": "أبلغ عن هذا العضو",
     "messageMenu": "خيارات الرسالة",
-    "profileMenu": "خيارات الملف"
+    "profileMenu": "خيارات الملف",
+    "admin": "راجع في الإدارة",
+    "adminOf": "راجع في الإدارة: {name}"
   },
   "dialog": {
     "title": {

@@ -25,6 +25,7 @@ import { readJson } from "../http/body.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { idempotencyKey } from "../http/idempotency.ts";
+import { hiddenReasons } from "../listings/hidden.ts";
 import { REF_COLUMNS } from "../listings/public.ts";
 import { wantedRefsOf, type WantedCard, type WantedRefColumns } from "./public.ts";
 
@@ -63,6 +64,8 @@ export interface OwnerWanted extends WantedCard {
   expires_at: string;
   reopen_available_until: string | null;
   moderation_hidden: boolean;
+  /** DEC115 w: the reason its owner was told, while hidden. */
+  moderation_reason: enums.ReportReason | null;
   version: number;
   updated_at: string;
 }
@@ -99,7 +102,10 @@ const OWNER_COLUMNS = `wanted_id, title, description, ${REF_COLUMNS}, budget_min
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function toOwnerWanted(row: OwnerRow): OwnerWanted {
+function toOwnerWanted(
+  row: OwnerRow,
+  reasons: ReadonlyMap<string, enums.ReportReason>,
+): OwnerWanted {
   return {
     id: row.wanted_id,
     title: row.title,
@@ -117,6 +123,7 @@ function toOwnerWanted(row: OwnerRow): OwnerWanted {
     expires_at: row.expires_at.toISOString(),
     reopen_available_until: row.reopen_available_until?.toISOString() ?? null,
     moderation_hidden: row.moderation_hidden,
+    moderation_reason: reasons.get(row.wanted_id) ?? null,
     version: row.version,
     updated_at: row.updated_at.toISOString(),
   };
@@ -129,7 +136,8 @@ export async function readOwnerWanted(tx: Tx, id: string): Promise<OwnerWanted |
     id,
   ]);
   const row = result.rows[0];
-  return row === undefined ? null : toOwnerWanted(row);
+  if (row === undefined) return null;
+  return toOwnerWanted(row, await hiddenReasons(tx, "wanted", row.moderation_hidden ? [id] : []));
 }
 
 async function answer(tx: Tx, id: string): Promise<OwnerWanted> {
@@ -261,18 +269,19 @@ export async function readMyWanted(
     }
     after = [key, id];
   }
-  const rows = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
+  const { rows, reasons } = await ctx.db.withActor(identity.claims, ctx.traceId, async (tx) => {
     const result = await tx.query<OwnerRow>(
       `select ${OWNER_COLUMNS}
          from app.my_wanted($1::public.wanted_status, $2, $3::uuid, $4)`,
       [request.status, after[0], after[1], request.limit + 1],
     );
-    return result.rows;
+    const hidden = result.rows.filter((row) => row.moderation_hidden).map((row) => row.wanted_id);
+    return { rows: result.rows, reasons: await hiddenReasons(tx, "wanted", hidden) };
   });
   const page = rows.slice(0, request.limit);
   const last = page.at(-1);
   return {
-    items: page.map(toOwnerWanted),
+    items: page.map((row) => toOwnerWanted(row, reasons)),
     nextCursor:
       rows.length > request.limit && last !== undefined
         ? encodeCursor(ctx.appSecret, [last.sort_key, last.wanted_id], bound)

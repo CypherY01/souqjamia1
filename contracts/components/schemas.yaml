@@ -189,8 +189,10 @@ ReporterOutcome:
 
 ReportDecision:
   type: string
-  enum: [dismiss, warn, hide_content, suspend_7d, suspend_30d, ban]
-  description: القيمة ban للمالك فقط (القسم 6.2).
+  enum: [dismiss, warn, hide_content, reset_display_name, remove_avatar, suspend_7d, suspend_30d, ban]
+  description: >-
+    القيمة ban للمالك فقط (القسم 6.2). reset_display_name وremove_avatar لبلاغ عن عضو فقط
+    (DEC115 ل).
 
 ModerationAction:
   type: string
@@ -851,7 +853,7 @@ OwnerListing:
   allOf:
     - $ref: '#/ListingCard'
     - type: object
-      required: [description, images, moderation_hidden, version, updated_at]
+      required: [description, images, moderation_hidden, moderation_reason, version, updated_at]
       properties:
         description:
           type: string
@@ -884,6 +886,11 @@ OwnerListing:
             مرورها، والواجهة تكتب «انتهت مهلة الاسترجاع».
         moderation_hidden:
           type: boolean
+        moderation_reason:
+          anyOf:
+            - $ref: '#/ReportReason'
+            - type: 'null'
+          description: السبب الذي وصل لصاحبه، ما دام مخفياً (DEC115).
         version:
           type: integer
         updated_at:
@@ -1024,7 +1031,7 @@ OwnerWanted:
   allOf:
     - $ref: '#/WantedCard'
     - type: object
-      required: [reopen_count, expires_at, moderation_hidden, version, updated_at]
+      required: [reopen_count, expires_at, moderation_hidden, moderation_reason, version, updated_at]
       properties:
         closed_reason:
           anyOf:
@@ -1053,6 +1060,11 @@ OwnerWanted:
             null إذا لم تعد إعادة الفتح ممكنة: الطلب نشط، أو أُعيد فتحه من قبل، أو مضت المهلة، أو مخفي إدارياً.
         moderation_hidden:
           type: boolean
+        moderation_reason:
+          anyOf:
+            - $ref: '#/ReportReason'
+            - type: 'null'
+          description: السبب الذي وصل لصاحبه، ما دام مخفياً (DEC115).
         version:
           type: integer
         updated_at:
@@ -1205,16 +1217,20 @@ MediaAccessInput:
   description: >-
     واحد بالضبط. conversation_id لصور المحادثة لطرفيها. verification_request_id لصور البطاقة
     الجامعية للمالك والمشرف (DEC55). report_id لصور أدلة البلاغ للمالك والمشرف (DEC43).
+    listing_id لصورة إعلان في لوحة الإدارة، للمالك والمشرف، ويُسجَّل كل فتح (DEC115 م).
   oneOf:
     - required: [conversation_id]
     - required: [verification_request_id]
     - required: [report_id]
+    - required: [listing_id]
   properties:
     conversation_id:
       $ref: '#/Uuid'
     verification_request_id:
       $ref: '#/Uuid'
     report_id:
+      $ref: '#/Uuid'
+    listing_id:
       $ref: '#/Uuid'
 
 # ---------- المحادثات ----------
@@ -1656,7 +1672,7 @@ ReviewInput:
 
 MyReview:
   type: object
-  required: [id, rating, comment, created_at, shown, shows_at]
+  required: [id, rating, comment, created_at, shown, shows_at, hidden, hidden_reason]
   description: >-
     تقييم القارئ لبيعة (API068، API071). يراه كاتبه فوراً، ومعه shown وshows_at: «يظهر بعد تقييم
     الطرف الآخر، أو في shows_at» (DEC108 أ).
@@ -1676,10 +1692,17 @@ MyReview:
     shows_at:
       $ref: '#/Timestamp'
       description: 14 يوماً من اكتمال البيعة (DEC108 أ).
+    hidden:
+      type: boolean
+      description: أخفته الإدارة، ويبقى كاتبه يراه (DEC115 ط).
+    hidden_reason:
+      anyOf:
+        - $ref: '#/ReportReason'
+        - type: 'null'
 
 ReceivedReview:
   type: object
-  required: [id, shown, shows_at, rating, comment, created_at]
+  required: [id, shown, shows_at, hidden, rating, comment, created_at]
   description: >-
     تقييم الطرف الآخر للقارئ (DEC108 أ): يعرف القارئ أنه وصل، ولا يرى نجومه ولا تعليقه حتى يقيّم هو أو
     تمضي 14 يوماً من الاكتمال (rating وcomment وcreated_at null قبلها).
@@ -1694,6 +1717,9 @@ ReceivedReview:
       type: boolean
     shows_at:
       $ref: '#/Timestamp'
+    hidden:
+      type: boolean
+      description: أخفته الإدارة، فلا نجوم ولا تعليق (DEC115 ط).
     rating:
       type: [integer, 'null']
       minimum: 1
@@ -2344,37 +2370,80 @@ AccountActionInput:
         enum: [7, 30]
 
 AdminListing:
-  allOf:
-    - $ref: '#/OwnerListing'
-    - type: object
-      required: [seller]
+  type: object
+  required: [id, title, price_minor, status, hidden_at, notice_reason, seller, created_at, version]
+  description: إعلان في لوحة الإدارة وحالة إخفائه، بلا وصف ولا صور (DEC115 ب).
+  properties:
+    id:
+      $ref: '#/Uuid'
+    title:
+      type: string
+    price_minor:
+      type: integer
+      minimum: 0
+    status:
+      $ref: '#/ListingStatus'
+    hidden_at:
+      anyOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
+    notice_reason:
+      anyOf:
+        - $ref: '#/ReportReason'
+        - type: 'null'
+      description: السبب الذي وصل لصاحبه، ما دام مخفياً.
+    seller:
+      type: object
+      required: [id, display_name]
       properties:
-        seller:
-          $ref: '#/PublicProfileSummary'
+        id:
+          $ref: '#/Uuid'
+        display_name:
+          type: [string, 'null']
+          description: null لحساب حُذف نهائياً.
+    created_at:
+      $ref: '#/Timestamp'
+    version:
+      type: integer
+      minimum: 1
 
 ContentModerationInput:
   type: object
   additionalProperties: false
   required: [action, reason, expected_version]
+  description: >-
+    reason للإدارة فقط. notice_reason السبب الذي يصل لصاحب المحتوى من أسباب نوعه (DEC110 ن):
+    مطلوب مع hide وممنوع مع unhide (DEC115 هـ).
   properties:
     action:
       type: string
       enum: [hide, unhide]
     reason:
       $ref: '#/AdminReason'
+    notice_reason:
+      anyOf:
+        - $ref: '#/ReportReason'
+        - type: 'null'
     expected_version:
       $ref: '#/ExpectedVersion'
 
 ProfileModerationInput:
   type: object
   additionalProperties: false
-  required: [action, reason]
+  required: [action, reason, notice_reason, expected_version]
+  description: >-
+    expected_version نسخة الملف الشخصي. notice_reason من أسباب نوع العضو، ويصل له اسمه فقط
+    (DEC115 هـ).
   properties:
     action:
       type: string
       enum: [reset_display_name, remove_avatar]
     reason:
       $ref: '#/AdminReason'
+    notice_reason:
+      $ref: '#/ReportReason'
+    expected_version:
+      $ref: '#/ExpectedVersion'
 
 ModerationResult:
   type: object

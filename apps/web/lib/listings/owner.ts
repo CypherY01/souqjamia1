@@ -12,6 +12,7 @@ import type { Tx } from "../db/app-client.ts";
 import { decodeCursor, encodeCursor, parseLimit } from "../http/cursor.ts";
 import { ApiError } from "../http/errors.ts";
 import { publicImageSet, type ImageSet } from "../media/public.ts";
+import { hiddenReasons } from "./hidden.ts";
 
 export interface OwnerImage {
   media_id: string;
@@ -40,6 +41,8 @@ export interface OwnerListing {
   sold_at: string | null;
   restorable_until: string | null;
   moderation_hidden: boolean;
+  /** DEC115 w: the reason its owner was told, while hidden. */
+  moderation_reason: enums.ReportReason | null;
   version: number;
   updated_at: string;
 }
@@ -89,7 +92,11 @@ const LIST_COLUMNS = `${LISTING_COLUMNS}, sort_key, image_ids::text[] as image_i
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function toOwnerListing(row: ListingRow, images: OwnerImage[]): OwnerListing {
+function toOwnerListing(
+  row: ListingRow,
+  images: OwnerImage[],
+  reasons: ReadonlyMap<string, enums.ReportReason>,
+): OwnerListing {
   return {
     id: row.listing_id,
     title: row.title,
@@ -115,6 +122,7 @@ function toOwnerListing(row: ListingRow, images: OwnerImage[]): OwnerListing {
     sold_at: row.sold_at?.toISOString() ?? null,
     restorable_until: row.restorable_until?.toISOString() ?? null,
     moderation_hidden: row.moderation_hidden,
+    moderation_reason: reasons.get(row.listing_id) ?? null,
     version: row.version,
     updated_at: row.updated_at.toISOString(),
   };
@@ -144,6 +152,7 @@ export async function readOwnerListing(
       position: image.image_position,
       image: image.public_ready ? publicImageSet(supabaseUrl, image.media_id) : null,
     })),
+    await hiddenReasons(tx, "listing", row.moderation_hidden ? [id] : []),
   );
 }
 
@@ -205,6 +214,11 @@ export async function listOwnerListings(
     [request.status, after[0], after[1], request.limit + 1],
   );
   const page = result.rows.slice(0, request.limit);
+  const reasons = await hiddenReasons(
+    tx,
+    "listing",
+    page.filter((row) => row.moderation_hidden).map((row) => row.listing_id),
+  );
   const items = page.map((row) => {
     const ids = row.image_ids ?? [];
     const ready = row.image_public_ready ?? [];
@@ -215,6 +229,7 @@ export async function listOwnerListings(
         position: index + 1,
         image: ready[index] === true ? publicImageSet(supabaseUrl, mediaId) : null,
       })),
+      reasons,
     );
   });
   const last = page.at(-1);

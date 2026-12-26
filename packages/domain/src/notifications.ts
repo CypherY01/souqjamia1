@@ -66,6 +66,10 @@ export const NOTIFICATION_EVENTS = {
   "moderation.unsuspended": { context: "account", email: "required" },
   "moderation.unbanned": { context: "account", email: "required" },
   "moderation.suspension_ended": { context: "account", email: "none" },
+  // Task 7.5 (DEC115 m): in-app only, fixed texts, with no reviewer and no hint of a report.
+  "moderation.content_unhidden": { context: "account", email: "none" },
+  "moderation.name_reset": { context: "account", email: "none" },
+  "moderation.avatar_removed": { context: "account", email: "none" },
 } as const satisfies Record<string, NotificationEventDefinition>;
 
 export type NotificationEventType = keyof typeof NOTIFICATION_EVENTS;

@@ -94,6 +94,9 @@ export const ReportDecision = [
   "dismiss",
   "warn",
   "hide_content",
+  // Task 7.5 (DEC115 l): for a report on a member only.
+  "reset_display_name",
+  "remove_avatar",
   "suspend_7d",
   "suspend_30d",
   "ban",

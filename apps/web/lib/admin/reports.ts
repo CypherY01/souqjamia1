@@ -106,7 +106,12 @@ export interface AdminReportDetail extends AdminReportSummary {
     state: AccountStateNow;
     suspended_until: string | null;
     deletion_requested: boolean;
+    /** Task 7.5 (DEC115 l): whether there is an avatar to remove, a name of the site already. */
+    has_avatar: boolean;
+    name_system: boolean;
   };
+  /** DEC115 r: a deal waits on the reported listing or request (nothing of it). */
+  pending_deal: boolean;
   evidence: EvidenceItem[];
   related: RelatedReport[];
 }
@@ -175,6 +180,9 @@ interface DetailRow {
   account_state: AccountStateNow;
   suspended_until: Date | null;
   deletion_requested: boolean;
+  pending_deal: boolean;
+  has_avatar: boolean;
+  name_system: boolean;
 }
 
 const SUMMARY_COLUMNS = `report_id, target_type, target_id, target_user_id, target_label, reason,
@@ -184,7 +192,7 @@ const DETAIL_COLUMNS = `report_id, target_type, target_id, target_user_id, targe
   target_user_staff, target_user_owner, target_label, target_now, reason, details, status,
   assigned_to, assigned_name, reporter_id, reporter_name, created_at, closed_at, version, decision,
   decision_reason, notice_reason, decided_by, decided_by_name, account_state, suspended_until,
-  deletion_requested`;
+  deletion_requested, pending_deal, has_avatar, name_system`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -367,7 +375,10 @@ export async function adminReportDetail(tx: Tx, id: string): Promise<AdminReport
       state: row.account_state,
       suspended_until: iso(row.suspended_until),
       deletion_requested: row.deletion_requested,
+      has_avatar: row.has_avatar,
+      name_system: row.name_system,
     },
+    pending_deal: row.pending_deal,
     evidence: evidence.rows.map((item) => ({
       id: item.evidence_id,
       captured_at: item.captured_at.toISOString(),

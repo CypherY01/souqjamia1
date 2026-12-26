@@ -12,7 +12,7 @@
 //   5. Confirmation off (DEC63): 200 with the session cookies, and a new guest binding for the
 //      CSRF token. An address in use: 422 email_registered (DEC64).
 //      Confirmation on: the same 202 whether the address is new or in use (TC01), never a cookie.
-import { checkPassword, parseDisplayName, parseEmail } from "@souq/domain";
+import { checkPassword, isReservedDisplayName, parseDisplayName, parseEmail } from "@souq/domain";
 import { z } from "zod";
 import type { AppDb } from "../db/app-client.ts";
 import type { ServerEnv } from "../env.ts";
@@ -78,6 +78,8 @@ export function signupFieldErrors(input: SignupBody): FieldError[] {
   const errors: FieldError[] = [];
   const name = parseDisplayName(input.name);
   if (!name.ok) errors.push({ field: "name", code: name.error });
+  // DEC115 n: no name that suggests the site or its administration.
+  else if (isReservedDisplayName(name.value)) errors.push({ field: "name", code: "reserved" });
   const email = parseEmail(input.email);
   if (!email.ok) errors.push({ field: "email", code: email.error });
   const password = checkPassword(input.password);

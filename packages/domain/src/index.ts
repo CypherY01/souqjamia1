@@ -81,14 +81,21 @@ export {
   ADMIN_REPORT_ASSIGNED,
   ADMIN_REPORT_STATUSES,
   BULK_CLOSE_TARGETS,
+  CONTENT_ACTIONS,
+  CONTENT_FILTERS,
+  CONTENT_TYPES,
+  contentAction,
   decisionFitsTarget,
   decisionOptions,
   defaultNoticeReason,
   isAccountDecision,
+  isContentType,
   isLift,
   isOpenReportStatus,
+  isProfileAction,
   isRestriction,
   noticeReasonsFor,
+  PROFILE_ACTIONS,
   REPORT_DECISIONS,
   SUSPEND_DAYS,
   suspensionExtends,
@@ -98,9 +105,15 @@ export {
   type AccountChoiceOption,
   type AccountStateNow,
   type AdminReportAssigned,
+  type ContentAction,
+  type ContentActionBlock,
+  type ContentActionContext,
+  type ContentFilter,
+  type ContentType,
   type DecisionBlock,
   type DecisionContext,
   type DecisionOption,
+  type ProfileAction,
 } from "./moderation.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
@@ -258,6 +271,7 @@ export {
   type DisplayNameError,
   type DisplayNameResult,
 } from "./account/display-name.ts";
+export { isReservedDisplayName, RESERVED_DISPLAY_NAMES } from "./account/reserved-names.ts";
 export { EMAIL_MAX, parseEmail, type EmailError, type EmailResult } from "./account/email.ts";
 export {
   checkPassword,

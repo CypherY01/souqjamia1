@@ -225,7 +225,10 @@ adminListings:
     operationId: api089ListListingsForModeration
     tags: [admin]
     summary: الإعلانات وحالة الإخفاء
-    x-spec-ids: [API089, FR54]
+    description: >-
+      المخفي الأحدث إخفاءً أولاً، وغيره الأحدث نشراً. لا يرى المشرف إعلانات مالك أو مشرف آخر
+      (DEC115 ب وج).
+    x-spec-ids: [API089, FR54, DEC115]
     x-access: staff
     parameters:
       - name: status
@@ -260,7 +263,7 @@ listingModeration:
     description: >-
       الإخفاء مستقل عن حالة الإعلان ويحفظها. يوقف العرض العام ويحذف النسخ العامة، والإظهار يعيد
       توليدها من النسخة الخاصة (SEC08، TC35).
-    x-spec-ids: [API090, FR54, BR27, TC35]
+    x-spec-ids: [API090, FR54, BR27, TC35, RL12, SEC09, DEC115]
     x-access: staff_reauth
     x-rate-limit: [RL12]
     security:
@@ -277,6 +280,8 @@ listingModeration:
     responses:
       '200':
         $ref: '../components/responses.yaml#/ModerationOk'
+      '400':
+        $ref: '../components/responses.yaml#/BadRequest'
       '401':
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':
@@ -285,6 +290,8 @@ listingModeration:
         $ref: '../components/responses.yaml#/NotFound'
       '409':
         $ref: '../components/responses.yaml#/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/Unprocessable'
       '429':
         $ref: '../components/responses.yaml#/TooManyRequests'
 
@@ -293,8 +300,8 @@ wantedModeration:
     operationId: api116ModerateWanted
     tags: [admin]
     summary: إخفاء طلب شراء أو إظهاره
-    x-spec-ids: [API116]
-    x-access: staff
+    x-spec-ids: [API116, RL12, SEC09, DEC115]
+    x-access: staff_reauth
     x-rate-limit: [RL12]
     security:
       - sessionCookie: []
@@ -310,6 +317,8 @@ wantedModeration:
     responses:
       '200':
         $ref: '../components/responses.yaml#/ModerationOk'
+      '400':
+        $ref: '../components/responses.yaml#/BadRequest'
       '401':
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':
@@ -318,6 +327,8 @@ wantedModeration:
         $ref: '../components/responses.yaml#/NotFound'
       '409':
         $ref: '../components/responses.yaml#/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/Unprocessable'
       '429':
         $ref: '../components/responses.yaml#/TooManyRequests'
 
@@ -327,8 +338,8 @@ reviewModeration:
     tags: [admin]
     summary: إخفاء تقييم أو إظهاره
     description: يُعاد حساب المتوسط والعدد من التقييمات الظاهرة فقط (TC51، TC80).
-    x-spec-ids: [API117, TC51, TC80]
-    x-access: staff
+    x-spec-ids: [API117, TC51, TC80, RL12, SEC09, DEC115]
+    x-access: staff_reauth
     x-rate-limit: [RL12]
     security:
       - sessionCookie: []
@@ -344,6 +355,8 @@ reviewModeration:
     responses:
       '200':
         $ref: '../components/responses.yaml#/ModerationOk'
+      '400':
+        $ref: '../components/responses.yaml#/BadRequest'
       '401':
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':
@@ -352,6 +365,8 @@ reviewModeration:
         $ref: '../components/responses.yaml#/NotFound'
       '409':
         $ref: '../components/responses.yaml#/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/Unprocessable'
       '429':
         $ref: '../components/responses.yaml#/TooManyRequests'
 
@@ -360,8 +375,8 @@ profileModeration:
     operationId: api118ModerateProfile
     tags: [admin]
     summary: إعادة تعيين اسم مسيء أو إزالة صورة شخصية
-    x-spec-ids: [API118]
-    x-access: staff
+    x-spec-ids: [API118, RL12, SEC09, DEC115]
+    x-access: staff_reauth
     x-rate-limit: [RL12]
     security:
       - sessionCookie: []
@@ -377,12 +392,18 @@ profileModeration:
     responses:
       '200':
         $ref: '../components/responses.yaml#/ModerationOk'
+      '400':
+        $ref: '../components/responses.yaml#/BadRequest'
       '401':
         $ref: '../components/responses.yaml#/Unauthorized'
       '403':
         $ref: '../components/responses.yaml#/Forbidden'
       '404':
         $ref: '../components/responses.yaml#/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/Unprocessable'
       '429':
         $ref: '../components/responses.yaml#/TooManyRequests'
 

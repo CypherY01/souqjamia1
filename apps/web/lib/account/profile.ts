@@ -21,7 +21,8 @@ export const ProfileBody = z.strictObject({
 export type ProfileBody = z.infer<typeof ProfileBody>;
 
 /**
- * Field rules past the structure: the name (parseDisplayName). The avatar's rules (TC75: owner,
+ * Field rules past the structure: the name (parseDisplayName). A reserved name or one moderation
+ * removed (DEC115 n and y) is refused only when the name changes, so app.update_profile() decides. The avatar's rules (TC75: owner,
  * purpose, ready, unattached) need the database, so app.update_profile() checks them (task 4.7).
  */
 export function profileFieldErrors(input: ProfileBody): FieldError[] {

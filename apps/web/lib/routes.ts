@@ -89,6 +89,10 @@ export const routes = {
     // Task 7.4 (DEC114): the members and one member's page.
     accounts: "/admin/accounts",
     account: (id: string) => `/admin/accounts/${encodeURIComponent(id)}`,
+    // Task 7.5 (DEC115): listings, requests and reviews, and one content's page.
+    content: "/admin/content",
+    contentItem: (type: string, id: string) =>
+      `/admin/content/${encodeURIComponent(type)}/${encodeURIComponent(id)}`,
   },
   api: {
     // API002 and API003 (task 3.3). POST only: no state change on GET (SEC05).
@@ -179,5 +183,11 @@ export const routes = {
     // Task 7.4: API087 and API088.
     adminAccounts: "/api/admin/accounts",
     adminAccountAction: (id: string) => `/api/admin/accounts/${encodeURIComponent(id)}/action`,
+    // Task 7.5: API089; API090, API116 and API117; API118.
+    adminListings: "/api/admin/listings",
+    adminContentModeration: (type: "listing" | "wanted" | "review", id: string) =>
+      `/api/admin/${type === "listing" ? "listings" : type === "review" ? "reviews" : "wanted"}/${encodeURIComponent(id)}/moderation`,
+    adminProfileModeration: (id: string) =>
+      `/api/admin/profiles/${encodeURIComponent(id)}/moderation`,
   },
 } as const;
