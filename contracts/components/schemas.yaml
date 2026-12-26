@@ -1,7 +1,7 @@
 # مخططات عقد المرحلة الأولى — سوق الجامعة
 # المصدر: docs/spec-v3-en.md (الفصلان 08 و09) بعد تعديلات docs/addendum-v3.1.md حتى DEC38.
 # كل مخطط مفتاح في أعلى الملف، ويُشار إليه بـ schemas.yaml#/<الاسم>.
-# الحقول التي يحددها الخادم (seller_id وbuyer_id والدور والحالة والشارة والتقييم) لا تُقبل من العميل (TC65).
+# الحقول التي يحددها الخادم (seller_id وbuyer_id والدور والحالة والتقييم) لا تُقبل من العميل (TC65).
 
 # ---------- أنواع أساسية ----------
 
@@ -196,7 +196,7 @@ ReportDecision:
 
 ModerationAction:
   type: string
-  enum: [warning, hide_content, unhide_content, suspend, unsuspend, ban, unban, revoke_badge, reset_display_name, remove_avatar]
+  enum: [warning, hide_content, unhide_content, suspend, unsuspend, ban, unban, reset_display_name, remove_avatar]
 
 Role:
   type: string
@@ -204,7 +204,7 @@ Role:
 
 MediaPurpose:
   type: string
-  enum: [listing, chat, avatar, student_card]
+  enum: [listing, chat, avatar]
 
 MediaStatus:
   type: string
@@ -226,17 +226,6 @@ MessageType:
 AccountStatus:
   type: string
   enum: [active, suspended, banned]
-
-StudentVerificationStatus:
-  type: string
-  enum: [pending, approved, rejected, expired, revoked]
-  description: >-
-    expired للطلب غير المراجع خلال 30 يوماً فقط. انتهاء الشارة بعد 12 شهراً يُحسب
-    من badge_expires_at ولا يغيّر الحالة (DEC45).
-
-StudentVerificationReason:
-  type: string
-  enum: [unclear_image, expired_card, not_student_card, name_mismatch, other]
 
 Locale:
   type: string
@@ -267,7 +256,7 @@ DisabledReason:
 
 NotificationContextType:
   type: string
-  enum: [conversation, offer, deal, review, report, listing, wanted, account, student_verification]
+  enum: [conversation, offer, deal, review, report, listing, wanted, account]
 
 # ---------- الأخطاء والصفحات ----------
 
@@ -388,7 +377,7 @@ RatingSummary:
 
 PublicProfileSummary:
   type: object
-  required: [id, display_name, joined_month, student_badge]
+  required: [id, display_name, joined_month]
   properties:
     id:
       $ref: '#/Uuid'
@@ -405,9 +394,6 @@ PublicProfileSummary:
     joined_month:
       type: string
       pattern: '^\d{4}-\d{2}$'
-    student_badge:
-      type: boolean
-      description: شارة «طالب موثّق» صالحة (DEC27). لا تمنح أي صلاحية.
 
 PublicProfile:
   allOf:
@@ -605,25 +591,12 @@ PreferencesPatch:
     expected_version:
       $ref: '#/ExpectedVersion'
 
-StudentBadgeState:
-  type: object
-  required: [status, badge_expires_at]
-  properties:
-    status:
-      anyOf:
-        - $ref: '#/StudentVerificationStatus'
-        - type: 'null'
-    badge_expires_at:
-      anyOf:
-        - $ref: '#/Timestamp'
-        - type: 'null'
-
 Me:
   type: object
   description: >-
     بيانات الحساب الخاصة. الحساب غير المؤكد أو المقيّد يحصل على الحقول نفسها ليعرض حالته،
     لكن capabilities تكون كلها false.
-  required: [id, email, email_confirmed, display_name, locale, account_status, roles, mfa_enrolled, terms_acknowledged, student_badge, preferences, capabilities, version]
+  required: [id, email, email_confirmed, display_name, locale, account_status, roles, mfa_enrolled, terms_acknowledged, preferences, capabilities, version]
   properties:
     id:
       $ref: '#/Uuid'
@@ -669,8 +642,6 @@ Me:
     terms_acknowledged:
       type: boolean
       description: إقرار بالنسخة الحالية من الشروط والخصوصية. بدونه لا كتابة في السوق (DEC36).
-    student_badge:
-      $ref: '#/StudentBadgeState'
     preferences:
       $ref: '#/Preferences'
     capabilities:
@@ -688,7 +659,7 @@ ProfilePatch:
   type: object
   additionalProperties: false
   required: [expected_version]
-  description: أي حقل غير مذكور هنا (الدور والشارة والتقييم) يُرفض (TC21، TC65).
+  description: أي حقل غير مذكور هنا (الدور والتقييم) يُرفض (TC21، TC65).
   properties:
     display_name:
       $ref: '#/DisplayName'
@@ -760,7 +731,7 @@ Catalog:
 
 ListingCard:
   type: object
-  required: [id, title, price_minor, is_negotiable, condition, category, primary_image, has_images, status, seller_student_badge, created_at]
+  required: [id, title, price_minor, is_negotiable, condition, category, primary_image, has_images, status, created_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -785,8 +756,6 @@ ListingCard:
         الصور قيد التجهيز.
     status:
       $ref: '#/ListingStatus'
-    seller_student_badge:
-      type: boolean
     is_favorite:
       type: boolean
       description: >-
@@ -985,7 +954,7 @@ FavoriteItem:
 
 WantedCard:
   type: object
-  required: [id, title, description, category, budget_minor, urgent, status, requester_student_badge, created_at]
+  required: [id, title, description, category, budget_minor, urgent, status, created_at]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1004,8 +973,6 @@ WantedCard:
       type: boolean
     status:
       $ref: '#/WantedStatus'
-    requester_student_badge:
-      type: boolean
     match:
       type: string
       enum: [exact, close]
@@ -1215,18 +1182,15 @@ MediaAccessInput:
   type: object
   additionalProperties: false
   description: >-
-    واحد بالضبط. conversation_id لصور المحادثة لطرفيها. verification_request_id لصور البطاقة
-    الجامعية للمالك والمشرف (DEC55). report_id لصور أدلة البلاغ للمالك والمشرف (DEC43).
+    واحد بالضبط. conversation_id لصور المحادثة لطرفيها.
+    report_id لصور أدلة البلاغ للمالك والمشرف (DEC43).
     listing_id لصورة إعلان في لوحة الإدارة، للمالك والمشرف، ويُسجَّل كل فتح (DEC115 م).
   oneOf:
     - required: [conversation_id]
-    - required: [verification_request_id]
     - required: [report_id]
     - required: [listing_id]
   properties:
     conversation_id:
-      $ref: '#/Uuid'
-    verification_request_id:
       $ref: '#/Uuid'
     report_id:
       $ref: '#/Uuid'
@@ -1997,126 +1961,6 @@ UnreadCount:
     count:
       type: integer
       minimum: 0
-
-# ---------- شارة الطالب (DEC27) ----------
-
-StudentVerificationInput:
-  type: object
-  additionalProperties: false
-  required: [media_ids]
-  properties:
-    media_ids:
-      type: array
-      minItems: 1
-      maxItems: 2
-      uniqueItems: true
-      description: صور بغرض student_card يملكها العضو.
-      items:
-        $ref: '#/Uuid'
-
-StudentVerificationRequest:
-  type: object
-  required: [id, status, submitted_at, decided_at, decision_reason, decision_note]
-  properties:
-    id:
-      $ref: '#/Uuid'
-    status:
-      $ref: '#/StudentVerificationStatus'
-    submitted_at:
-      $ref: '#/Timestamp'
-    decided_at:
-      anyOf:
-        - $ref: '#/Timestamp'
-        - type: 'null'
-    decision_reason:
-      anyOf:
-        - $ref: '#/StudentVerificationReason'
-        - type: 'null'
-    decision_note:
-      type: [string, 'null']
-
-MyStudentVerification:
-  type: object
-  required: [latest_request, badge_expires_at, can_submit, next_submission_at]
-  properties:
-    latest_request:
-      anyOf:
-        - $ref: '#/StudentVerificationRequest'
-        - type: 'null'
-    badge_expires_at:
-      anyOf:
-        - $ref: '#/Timestamp'
-        - type: 'null'
-    can_submit:
-      type: boolean
-    next_submission_at:
-      anyOf:
-        - $ref: '#/Timestamp'
-        - type: 'null'
-      description: بعد الرفض بـ 24 ساعة، أو عند فتح النافذة بعد 3 طلبات خلال 30 يوماً.
-
-AdminStudentVerification:
-  allOf:
-    - $ref: '#/StudentVerificationRequest'
-    - type: object
-      required: [user, reviewer_id, badge_expires_at, image_media_ids, images_deleted_at, version]
-      properties:
-        user:
-          $ref: '#/PublicProfileSummary'
-        reviewer_id:
-          anyOf:
-            - $ref: '#/Uuid'
-            - type: 'null'
-        badge_expires_at:
-          anyOf:
-            - $ref: '#/Timestamp'
-            - type: 'null'
-        image_media_ids:
-          type: array
-          maxItems: 2
-          description: فارغة بعد حذف الصور. فتح الصورة عبر API041 ويُسجَّل في التدقيق (TC86).
-          items:
-            $ref: '#/Uuid'
-        images_deleted_at:
-          anyOf:
-            - $ref: '#/Timestamp'
-            - type: 'null'
-        version:
-          type: integer
-
-VerificationDecisionInput:
-  type: object
-  additionalProperties: false
-  required: [decision, expected_version]
-  properties:
-    decision:
-      type: string
-      enum: [approve, reject]
-    reason:
-      $ref: '#/StudentVerificationReason'
-    note:
-      $ref: '#/DecisionNote'
-    expected_version:
-      $ref: '#/ExpectedVersion'
-  if:
-    properties:
-      decision:
-        const: reject
-  then:
-    required: [reason]
-    properties:
-      reason:
-        $ref: '#/StudentVerificationReason'
-
-VerificationRevokeInput:
-  type: object
-  additionalProperties: false
-  required: [reason, expected_version]
-  properties:
-    reason:
-      $ref: '#/AdminReason'
-    expected_version:
-      $ref: '#/ExpectedVersion'
 
 # ---------- الإدارة ----------
 

@@ -358,7 +358,7 @@ describe("item 2: hidden_from_public always matches account_control", () => {
   });
 });
 
-describe("TC65 and TC87 basis: a member cannot write identity tables", () => {
+describe("TC65 basis: a member cannot write identity tables", () => {
   it("is refused through the Data API", async () => {
     const member = await signUpMember();
     const attempts: [string, string, unknown][] = [

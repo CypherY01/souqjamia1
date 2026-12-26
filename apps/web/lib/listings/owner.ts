@@ -2,7 +2,6 @@
 // API034, API035 and API036, and the items of API033). Read through app.owner_listing(),
 // app.owner_listing_images() and app.my_listings() (DEC77: named columns, the seller only).
 //  - image is null until media.publish has made the public variants (SEC08, owner note 2).
-//  - seller_student_badge is false until the badge exists (task 7.6).
 //  - restorable_until: BR27's 90 days, computed by the database (app.listing_restorable_until).
 //  - API033's cursor is signed and bound to the tab: its keys are the tab's time as text (to the
 //    microsecond) and the id.
@@ -31,7 +30,6 @@ export interface OwnerListing {
   /** DEC97: false for a listing without images. */
   has_images: boolean;
   status: enums.ListingStatus;
-  seller_student_badge: boolean;
   created_at: string;
   description: string;
   images: OwnerImage[];
@@ -112,7 +110,6 @@ function toOwnerListing(
     primary_image: images[0]?.image ?? null,
     has_images: images.length > 0,
     status: row.status,
-    seller_student_badge: false,
     created_at: row.created_at.toISOString(),
     description: row.description,
     images,

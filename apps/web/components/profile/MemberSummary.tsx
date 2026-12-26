@@ -1,6 +1,6 @@
 // Task 4.7 (FR14, UC04, owner item i): the seller of a listing or the requester of a wanted
-// request: the avatar or initial, the name as the link to the public profile, the student badge
-// (7.6), the college, the join month and «بائع جديد» while there is no visible review (TC05);
+// request: the avatar or initial, the name as the link to the public profile,
+// the college, the join month and «بائع جديد» while there is no visible review (TC05);
 // task 6.2 adds the rating (average and count, DEC108 b).
 // Task 5.1 (DEC89): the other party of a conversation; while their profile is hidden, the name
 // without a link (linked false). No "use client": the server renders it.
@@ -11,7 +11,6 @@ import { routes } from "../../lib/routes";
 import { SafeText } from "../text/SafeText";
 import { Avatar } from "../ui/Avatar";
 import { RatingSummary } from "../reviews/RatingStars";
-import { StudentBadge } from "../ui/Badge";
 import styles from "./profile.module.css";
 
 interface MemberSummaryProps {
@@ -38,7 +37,6 @@ export function MemberSummary({ member, showRating = true, linked = true }: Memb
             name
           )}
         </p>
-        {member.student_badge && <StudentBadge info />}
         {member.college !== null && <p className={styles.meta}>{member.college.label_ar}</p>}
         <p className={styles.meta}>
           {t("profile.member.joined")} <bdi>{formatMonth(member.joined_month)}</bdi>

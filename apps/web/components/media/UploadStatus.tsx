@@ -3,8 +3,7 @@
 // Task 4.1 (FR80, SEC08, DEC83): one image's upload state, each one distinct: checking,
 // uploading, processing, ready (with its 60-second private preview), rejected with the safe
 // reason, failed (network, quota, service, slow) with a retry, and expired. The state is said in
-// text, never by color alone, and announced as it changes. A student card shows no preview after
-// upload (DEC83). The file name is the member's text (SafeText). Item ل (task m1): a slow one says
+// text, never by color alone, and announced as it changes. The file name is the member's text (SafeText). Item ل (task m1): a slow one says
 // to wait a minute and press «أعد المحاولة», which asks its state again (the screen's onRetry).
 import { t, formatWait, type MessageKey } from "@souq/i18n";
 import type { enums } from "@souq/domain";
@@ -25,7 +24,6 @@ export interface UploadStatusState {
 interface UploadStatusProps {
   readonly state: UploadStatusState;
   readonly fileName: string;
-  readonly purpose: enums.MediaPurpose;
   readonly onRetry?: () => void;
   readonly onRemove?: () => void;
   readonly removing?: boolean;
@@ -66,7 +64,6 @@ const BUSY: readonly UploadPhase[] = ["checking", "uploading", "processing"];
 export function UploadStatus({
   state,
   fileName,
-  purpose,
   onRetry,
   onRemove,
   removing = false,
@@ -91,9 +88,6 @@ export function UploadStatus({
         // server cache would keep a copy.
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.preview} src={state.previewUrl} alt={t("media.preview")} />
-      )}
-      {state.phase === "ready" && purpose === "student_card" && (
-        <p className={styles.note}>{t("media.cardPrivate")}</p>
       )}
       {state.phase === "rejected" && (
         <Alert

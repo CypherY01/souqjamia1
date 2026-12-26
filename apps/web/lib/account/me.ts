@@ -33,8 +33,6 @@ export interface Me {
   roles: enums.Role[];
   mfa_enrolled: boolean;
   terms_acknowledged: boolean;
-  /** Task 7.6 (DEC27, DEC45). */
-  student_badge: { status: null; badge_expires_at: null };
   preferences: {
     email_groups: {
       offers: boolean;
@@ -130,7 +128,6 @@ function toAccount(row: MeRow, supabaseUrl: string): Account {
     roles: state.roles,
     mfa_enrolled: row.mfa_enrolled,
     terms_acknowledged: row.terms_acknowledged,
-    student_badge: { status: null, badge_expires_at: null },
     preferences: {
       email_groups: {
         offers: row.email_offers,

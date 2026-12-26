@@ -40,7 +40,7 @@ type FavoriteRow = { listing_id: string; saved_at: Date; saved_key: string; avai
 );
 
 const COLUMNS = `listing_id, saved_at, saved_key, available, title, price_minor, is_negotiable,
-  condition::text as condition, ${REF_COLUMNS}, status::text as status, seller_student_badge,
+  condition::text as condition, ${REF_COLUMNS}, status::text as status,
   created_at, primary_media_id, primary_public_ready`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

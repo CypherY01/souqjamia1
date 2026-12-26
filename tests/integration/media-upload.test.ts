@@ -223,7 +223,7 @@ describe("API037: a five-minute, create-only upload to the quarantine bucket", (
     });
     expect(chat).toMatchObject({ status: 422, code: "VALIDATION_FAILED" });
     expect(chat.fieldErrors).toEqual([{ field: "context_id", code: "not_found" }]);
-    for (const purpose of ["listing", "avatar", "student_card"] as const) {
+    for (const purpose of ["listing", "avatar"] as const) {
       const withContext = await outcome(async () => {
         await authorize(db, a.identity, {
           purpose,
@@ -237,6 +237,36 @@ describe("API037: a five-minute, create-only upload to the quarantine bucket", (
       });
       expect(withContext.fieldErrors).toEqual([{ field: "context_id", code: "not_allowed" }]);
     }
+  });
+
+  it("DEC116 the purpose student_card is refused by the API and by the database, and stores nothing", async () => {
+    const member = await newMember();
+    const refused = await outcome(async () => {
+      await authorize(db, member.identity, {
+        purpose: "student_card",
+        bytes: 100,
+        mime: "image/png",
+        width: 10,
+        height: 10,
+      });
+      return new Response(null);
+    });
+    expect(refused).toMatchObject({ status: 422, code: "VALIDATION_FAILED" });
+    expect(refused.fieldErrors).toMatchObject([{ field: "purpose" }]);
+    const direct = await outcome(async () => {
+      await db.withActor(member.identity.claims, "dec116", (tx) =>
+        tx.query(
+          "select media_id from app.authorize_upload('student_card', 100, 'image/png', 10, 10, null)",
+        ),
+      );
+      return new Response(null);
+    });
+    expect(direct).toMatchObject({ status: 422, code: "VALIDATION_FAILED" });
+    expect(direct.fieldErrors).toEqual([{ field: "purpose", code: "not_allowed" }]);
+    const rows = await dbPool().query("select 1 from public.media_asset where owner_id = $1", [
+      member.id,
+    ]);
+    expect(rows.rowCount).toBe(0);
   });
 
   it("TC66 the 61st authorization within an hour is RATE_LIMITED (RL09)", async () => {

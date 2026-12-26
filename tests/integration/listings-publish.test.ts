@@ -114,7 +114,6 @@ describe("API034: a published listing, as its seller sees it", () => {
       is_negotiable: true,
       status: "active",
       primary_image: null,
-      seller_student_badge: false,
       moderation_hidden: false,
       version: 1,
       images: [
@@ -585,13 +584,8 @@ describe("TC25 TC65: who may publish, and what the client may not decide", () =>
     }
   });
 
-  it("TC65 seller_id, status and badge fields are rejected and the seller comes from the session", async () => {
-    for (const injected of [
-      { seller_id: b.id },
-      { status: "sold" },
-      { seller_student_badge: true },
-      { version: 7 },
-    ]) {
+  it("TC65 seller_id, status and version fields are rejected and the seller comes from the session", async () => {
+    for (const injected of [{ seller_id: b.id }, { status: "sold" }, { version: 7 }]) {
       const refused = await publishOutcome(db, a.identity, await listingInput([spare], injected));
       expect(refused).toMatchObject({
         status: 400,

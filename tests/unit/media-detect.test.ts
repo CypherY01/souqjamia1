@@ -6,7 +6,6 @@ import {
   IMAGE_MAX_BYTES,
   IMAGE_MAX_PIXELS,
   privateObjectKey,
-  variantsFor,
 } from "@souq/domain";
 import { detectImage } from "../../apps/worker/src/media/detect.ts";
 import {
@@ -54,7 +53,7 @@ describe("TC32: the type comes from the bytes", () => {
   });
 });
 
-describe("FR17, DEC08, DEC45, DEC83: the limits and variants", () => {
+describe("FR17, DEC08, DEC83: the limits and variants", () => {
   it("DEC83 5 MiB and 24,000,000 pixels, as the browser checks them first", () => {
     const ok = { bytes: IMAGE_MAX_BYTES, mime: "image/jpeg", width: 6000, height: 4000 };
     expect(IMAGE_MAX_PIXELS).toBe(24_000_000);
@@ -66,11 +65,7 @@ describe("FR17, DEC08, DEC45, DEC83: the limits and variants", () => {
     expect(declaredImageProblem({ ...ok, mime: "" })).toBe("unsupported_type");
   });
 
-  it("DEC45 a student card has the master only; the other purposes the three variants too", () => {
-    expect(variantsFor("student_card")).toEqual(["master"]);
-    for (const purpose of ["listing", "avatar", "chat"] as const) {
-      expect(variantsFor(purpose)).toEqual(["master", "w150", "w600", "w1200"]);
-    }
+  it("SEC08 a private file has a fixed key", () => {
     expect(privateObjectKey("abc", "w600")).toBe("abc/w600.webp");
   });
 });

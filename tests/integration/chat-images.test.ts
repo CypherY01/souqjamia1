@@ -414,8 +414,6 @@ describe("task 5.3: chat images (FR69, DEC21, DEC91)", () => {
       // TC41 context substitution: a party asks with another conversation they are in.
       [seller.identity, { conversation_id: other }],
       [buyer.identity, { conversation_id: randomUUID() }],
-      // DEC91 c: the card and evidence images come with tasks 7.6 and 7.2.
-      [buyer.identity, { verification_request_id: randomUUID() }],
       [buyer.identity, { report_id: randomUUID() }],
     ] as const) {
       expect(await access(identity, image, body)).toMatchObject({

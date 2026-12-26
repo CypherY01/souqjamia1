@@ -1,4 +1,4 @@
-// Task 4.1 (FR61, DEC08, DEC45, DEC83, SEC08, TC32): checks the real bytes of one upload and
+// Task 4.1 (FR61, DEC08, DEC83, SEC08, TC32): checks the real bytes of one upload and
 // makes its derivatives with sharp (libvips).
 //  1. The type from the first bytes (detect.ts) must equal the declared type (DEC83), and the
 //     image must not be animated.
@@ -7,18 +7,11 @@
 //     encoded again without any metadata: sharp drops EXIF, XMP, IPTC and the ICC profile unless
 //     asked to keep them, and converts to sRGB.
 //  4. A processed master in WebP quality 90 at full size, and the w150, w600 and w1200 variants in
-//     WebP quality 80 on the longest edge, never enlarged (item 5). A student card gets the master
-//     only (DEC45).
+//     WebP quality 80 on the longest edge, never enlarged (item 5).
 // A problem with the image itself is an ImageRejected with its safe reason. Anything else (a
 // timeout, the machine) is an ordinary error that the job retries (DEC83).
 import { createHash } from "node:crypto";
-import {
-  IMAGE_MAX_PIXELS,
-  VARIANT_EDGES,
-  variantsFor,
-  type enums,
-  type ImageMime,
-} from "@souq/domain";
+import { IMAGE_MAX_PIXELS, VARIANT_EDGES, enums, type ImageMime } from "@souq/domain";
 import sharp from "sharp";
 import { detectImage } from "./detect.ts";
 
@@ -59,7 +52,6 @@ export interface ProcessedFile {
 export interface ProcessInput {
   readonly bytes: Buffer;
   readonly declaredMime: string;
-  readonly purpose: enums.MediaPurpose;
   readonly timeoutMs?: number;
 }
 
@@ -102,7 +94,7 @@ export async function processImage(input: ProcessInput): Promise<ProcessedFile[]
   }
 
   const files: ProcessedFile[] = [];
-  for (const variant of variantsFor(input.purpose)) {
+  for (const variant of enums.MediaVariant) {
     const left = timeoutMs - (performance.now() - startedAt);
     if (left <= 0) throw new ProcessingTimeout();
     let pipeline = sharp(input.bytes, options)

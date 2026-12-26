@@ -5,8 +5,7 @@
 //  - API037: the declared values are checked here and again in the database. 201 with a
 //    create-only upload link to the quarantine bucket and the five-minute deadline.
 //  - API038: the owner announces the bytes. 202 with the state: the worker decides readiness.
-//  - API039: the owner's state, with a 60-second preview link once ready (none for a student
-//    card, DEC83).
+//  - API039: the owner's state, with a 60-second preview link once ready.
 //  - API040: removes an unattached upload. 204.
 // Another member's upload, an unknown id or a malformed one is NOT_FOUND (no disclosure).
 import { IMAGE_MAX_BYTES, IMAGE_MAX_PIXELS, IMAGE_MIME_TYPES, enums } from "@souq/domain";

@@ -20,7 +20,6 @@ export interface BlockedMember {
   avatar: ImageSet | null;
   college: { id: string; key: string; label_ar: string; label_en: string | null } | null;
   joined_month: string;
-  student_badge: boolean;
 }
 
 /** contracts BlockedUser, with DEC89's visibility for the page (a hidden member: name only). */
@@ -108,8 +107,6 @@ function itemOf(row: BlockRow, supabaseUrl: string): BlockItem {
               label_en: row.college_label_en,
             },
       joined_month: row.joined_month,
-      // Task 7.6 brings the student badge.
-      student_badge: false,
     },
     available: row.visible,
     created_at: row.blocked_at.toISOString(),

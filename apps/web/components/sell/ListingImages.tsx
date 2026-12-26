@@ -99,7 +99,6 @@ export function ListingImages({ images, error }: ListingImagesProps) {
                 <UploadStatus
                   state={item.state}
                   fileName={item.fileName}
-                  purpose="listing"
                   removing={item.removing}
                   expiredText={item.restored ? t("sell.images.expired") : undefined}
                   onRetry={

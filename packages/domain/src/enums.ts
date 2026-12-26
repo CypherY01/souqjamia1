@@ -111,7 +111,6 @@ export const ModerationAction = [
   "unsuspend",
   "ban",
   "unban",
-  "revoke_badge",
   "reset_display_name",
   "remove_avatar",
 ] as const;
@@ -131,7 +130,7 @@ export type Locale = (typeof Locale)[number];
 export const PolicyType = ["terms", "privacy"] as const;
 export type PolicyType = (typeof PolicyType)[number];
 
-export const MediaPurpose = ["listing", "chat", "avatar", "student_card"] as const;
+export const MediaPurpose = ["listing", "chat", "avatar"] as const;
 export type MediaPurpose = (typeof MediaPurpose)[number];
 
 export const MediaStatus = [
@@ -160,25 +159,6 @@ export const MediaRejectionReason = [
 ] as const;
 export type MediaRejectionReason = (typeof MediaRejectionReason)[number];
 
-/** expired means unreviewed for 30 days only (DEC45). */
-export const StudentVerificationStatus = [
-  "pending",
-  "approved",
-  "rejected",
-  "expired",
-  "revoked",
-] as const;
-export type StudentVerificationStatus = (typeof StudentVerificationStatus)[number];
-
-export const StudentVerificationReason = [
-  "unclear_image",
-  "expired_card",
-  "not_student_card",
-  "name_mismatch",
-  "other",
-] as const;
-export type StudentVerificationReason = (typeof StudentVerificationReason)[number];
-
 export const IdempotencyState = ["processing", "succeeded", "failed"] as const;
 export type IdempotencyState = (typeof IdempotencyState)[number];
 
@@ -191,7 +171,6 @@ export const NotificationContextType = [
   "listing",
   "wanted",
   "account",
-  "student_verification",
 ] as const;
 export type NotificationContextType = (typeof NotificationContextType)[number];
 

@@ -301,7 +301,6 @@ export {
   UPLOAD_TOKEN_LIFETIME_SECONDS,
   UPLOAD_WINDOW_SECONDS,
   VARIANT_EDGES,
-  variantsFor,
   type DeclaredImage,
   type ImageMime,
 } from "./media.ts";

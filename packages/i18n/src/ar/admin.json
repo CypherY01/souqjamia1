@@ -353,7 +353,6 @@
       "unban": "رفع الحظر",
       "hide_content": "إخفاء محتوى ({type})",
       "unhide_content": "إظهار محتوى ({type})",
-      "revoke_badge": "سحب شارة الطالب",
       "reset_display_name": "تغيير الاسم المعروض",
       "remove_avatar": "إزالة صورة الملف"
     },

@@ -1,4 +1,4 @@
-// Task 4.1 (FR17, DEC08, DEC45, DEC54, DEC83, SEC08, RL09, RET01): the image limits and names
+// Task 4.1 (FR17, DEC08, DEC54, DEC83, SEC08, RL09, RET01): the image limits and names
 // shared by the server, the worker and the browser. The database has the same values in
 // 20261123090000_media.sql, and tests/integration/media-upload.test.ts compares the two.
 import type { MediaPurpose, MediaRejectionReason, MediaVariant } from "./enums.ts";
@@ -12,7 +12,7 @@ export const IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as con
 export type ImageMime = (typeof IMAGE_MIME_TYPES)[number];
 
 /** Item 9: the purposes API037 accepts in task 4.1. chat comes with its conversations (5.3). */
-export const UPLOAD_PURPOSES: readonly MediaPurpose[] = ["listing", "avatar", "student_card"];
+export const UPLOAD_PURPOSES: readonly MediaPurpose[] = ["listing", "avatar"];
 
 /** SEC08, DEC83: the bytes must be announced (API038) within five minutes of the authorization. */
 export const UPLOAD_WINDOW_SECONDS = 5 * 60;
@@ -40,11 +40,6 @@ export const MEDIA_BUCKETS = {
 
 /** DEC08: the longest edge of each variant, never upscaled. */
 export const VARIANT_EDGES = { w150: 150, w600: 600, w1200: 1200 } as const;
-
-/** DEC45: a student card keeps one private master and no variants. */
-export function variantsFor(purpose: MediaPurpose): readonly MediaVariant[] {
-  return purpose === "student_card" ? ["master"] : ["master", "w150", "w600", "w1200"];
-}
 
 /** The fixed key of a private derivative in media-private, so a repeated job writes the same file. */
 export function privateObjectKey(mediaId: string, variant: MediaVariant): string {

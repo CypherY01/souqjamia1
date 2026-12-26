@@ -1,4 +1,4 @@
-// Task 4.1 (FR61, FR80, DEC08, DEC45, DEC71, DEC83, SEC08, TC32): one announced upload. API038
+// Task 4.1 (FR61, FR80, DEC08, DEC71, DEC83, SEC08, TC32): one announced upload. API038
 // (app.complete_upload) queues it once per image, after checking the stored object's size.
 //  1. app.media_begin_processing(): no row means nothing to do (deleted, already ready or
 //     rejected), a success (DEC71).
@@ -26,7 +26,6 @@ export const IMAGE_MAX_ATTEMPTS = 3;
 export const IMAGE_CONCURRENCY = 2;
 
 interface BeginRow {
-  media_purpose: enums.MediaPurpose;
   declared_mime: string;
   declared_bytes: number;
   checksum: Buffer;
@@ -57,7 +56,7 @@ export function createImageProcess(
       }
 
       const begun = await db.query<BeginRow>(
-        `select media_purpose, declared_mime, declared_bytes, checksum, object_name
+        `select declared_mime, declared_bytes, checksum, object_name
            from app.media_begin_processing($1)`,
         [media_id],
       );
@@ -77,7 +76,6 @@ export function createImageProcess(
         const files = await processImage({
           bytes: raw,
           declaredMime: row.declared_mime,
-          purpose: row.media_purpose,
         });
         signal.throwIfAborted();
         const keys = files.map((file) => privateObjectKey(media_id, file.variant));

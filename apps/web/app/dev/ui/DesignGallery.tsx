@@ -1,6 +1,6 @@
 // DEC103 (task m2): the design system in /dev/ui: the type scale, the button sizes and icon
 // buttons, the condition colors (item ق8, set A), the
-// Arabic file button, the thin strip and the student badge's info icon.
+// Arabic file button, and the thin strip.
 import { Bell, Heart, ImagePlus, MessageCircle, Send, Store } from "lucide-react";
 import { t } from "@souq/i18n";
 import { ConditionChip } from "../../../components/ui/Badge";

@@ -266,8 +266,7 @@ async function loadTools(stack: ReviewStack): Promise<Tools> {
   );
   return {
     toPng: (svg) => sharp(Buffer.from(svg)).png().toBuffer(),
-    process: (source) =>
-      processImage({ bytes: source, declaredMime: "image/png", purpose: "listing" }),
+    process: (source) => processImage({ bytes: source, declaredMime: "image/png" }),
     upload: (bucket, key, data) => storage.upload(bucket, key, data, "image/webp"),
   };
 }
@@ -579,7 +578,6 @@ async function reviewAvatarFiles(stack: ReviewStack) {
   const files = await processImage({
     bytes: source,
     declaredMime: "image/png",
-    purpose: "avatar",
   });
   return {
     source,

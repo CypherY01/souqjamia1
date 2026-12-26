@@ -1,6 +1,6 @@
 // «بطاقة الإعلان» (plan/screens.md, task 4.3): a 4:3 image or «الصور قيد التجهيز», the price or
 // «مجاني», the condition, «قابل للتفاوض», the title (the link to the listing, FR06), a relative
-// date (no meeting place since DEC96) and the student badge. Task 4.5: the favorite
+// date (no meeting place since DEC96). Task 4.5: the favorite
 // control over the image, outside the title link (it does not open the listing); none on the
 // member's own listing (DEC102: the server leaves is_favorite out there). DEC97: a listing
 // without images shows its category's icon (NoImage), never «الصور قيد التجهيز». The whole card
@@ -14,7 +14,7 @@ import type { FavoriteMode } from "../../lib/favorites/mode";
 import type { ListingCard as Card } from "../../lib/listings/public";
 import { routes } from "../../lib/routes";
 import { SafeText } from "../text/SafeText";
-import { Badge, ConditionChip, NegotiableBadge, StudentBadge } from "../ui/Badge";
+import { Badge, ConditionChip, NegotiableBadge } from "../ui/Badge";
 import { Price, RelativeDate } from "../ui/Display";
 import { FavoriteButton } from "./FavoriteButton";
 import { ImagesPending } from "./ImagesPending";
@@ -100,7 +100,6 @@ export function ListingCard({
           {card.status === "sold" && <Badge variant="neutral">{t("market.card.sold")}</Badge>}
           <ConditionChip condition={card.condition} />
           {card.is_negotiable && <NegotiableBadge />}
-          {card.seller_student_badge && <StudentBadge />}
         </p>
         <p className={styles.meta}>
           <RelativeDate value={card.created_at} now={now} />

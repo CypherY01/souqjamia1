@@ -4,7 +4,7 @@
 //     server would refuse is not sent at all. The server and the worker check again (SEC08).
 //  2. API037 for a five-minute, create-only upload link, then a PUT of the file to it.
 //  3. API038 with the file's SHA-256 and size, then API039 until the worker decides: ready (with a
-//     60-second preview, none for a student card) or rejected with a safe reason.
+//     60-second preview) or rejected with a safe reason.
 // Every outcome is a distinct state (FR80): rejected (the image), failed (the network, the
 // quota, the service), expired (the five minutes ran out), slow (no decision within a minute).
 // Retrying is a new upload: the screen removes the old one with removeUpload (API040). Item ل

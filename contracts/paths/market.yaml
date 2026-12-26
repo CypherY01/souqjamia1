@@ -126,7 +126,7 @@ listing:
       مقاساتها العامة فقط، وprimary_image فارغة قبل ذلك («الصور قيد التجهيز»). capabilities بأول سبب
       ينطبق: sign_in_required للزائر، ثم own_content لصاحب الإعلان، ثم account_restricted، ثم
       context_closed للمباع، ثم للعرض وحده free_item وnot_negotiable. وفي البائع: avatar فارغة حتى 4.7،
-      وstudent_badge خطأ حتى 7.6، وrating بالعدد صفر حتى 6.2.
+      وrating بالعدد صفر حتى 6.2.
     x-spec-ids: [API032, FR13, DEC84, TC05, TC31]
     x-access: public
     security: []

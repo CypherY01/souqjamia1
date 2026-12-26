@@ -91,10 +91,6 @@ async function save(member: Member, avatarId: string | null) {
 describe("API016: avatar_id (TC75, DEC88)", () => {
   it("TC75 avatar of the wrong purpose, another owner or an expired upload", async () => {
     const listingImage = await readyImage(db, owner.identity);
-    const card = await readyImage(db, owner.identity);
-    await dbPool().query("update public.media_asset set purpose = 'student_card' where id = $1", [
-      card,
-    ]);
     const othersAvatar = await readyAvatar(db, other.identity);
     const expired = await readyAvatar(db, owner.identity);
     await dbPool().query(
@@ -114,7 +110,7 @@ describe("API016: avatar_id (TC75, DEC88)", () => {
     const before = await profileVersion(owner.id);
     const avatarBefore = await currentAvatar(owner.id);
 
-    for (const id of [listingImage, card, othersAvatar, expired, rejected, randomUUID()]) {
+    for (const id of [listingImage, othersAvatar, expired, rejected, randomUUID()]) {
       expect(await save(owner, id)).toMatchObject({
         status: 422,
         code: "MEDIA_INVALID",

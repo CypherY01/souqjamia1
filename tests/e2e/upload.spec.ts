@@ -113,21 +113,3 @@ test("/dev/upload: a file over 5 MiB and a GIF are refused before any upload", a
   await expect(items.nth(1).getByRole("alert")).toContainText("نوع الملف غير مدعوم.");
   expect(requests).toEqual([]);
 });
-
-test("/dev/upload: DEC83 a student card shows no preview after upload", async ({
-  page,
-  playwright,
-  baseURL,
-}) => {
-  await openAsMember(page, playwright, baseURL, "upload-card");
-  const { region, input } = await pickerIn(page, "صورة البطاقة الجامعية");
-  await input.setInputFiles({
-    name: "بطاقة.png",
-    mimeType: "image/png",
-    buffer: await png(300, 200),
-  });
-  const item = region.getByRole("listitem");
-  await expect(item.getByText("جاهزة", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(item.getByText("صورة البطاقة لا تُعرض بعد رفعها، ويراها المشرف فقط.")).toBeVisible();
-  await expect(item.getByRole("img")).toHaveCount(0);
-});

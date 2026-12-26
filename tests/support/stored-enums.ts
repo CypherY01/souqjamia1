@@ -7,6 +7,8 @@ export interface StoredEnum {
   values: readonly string[];
   /** Path under components.schemas of the contract, or null when the contract lists no enum. */
   contract: readonly string[] | null;
+  /** Values left in the database type only: no code or contract names them (DEC116). */
+  unused?: readonly string[];
 }
 
 export const STORED_ENUMS: readonly StoredEnum[] = [
@@ -34,13 +36,23 @@ export const STORED_ENUMS: readonly StoredEnum[] = [
   { db: "report_reason", values: enums.ReportReason, contract: ["ReportReason"] },
   { db: "report_status", values: enums.ReportStatus, contract: ["ReportStatus"] },
   { db: "report_decision", values: enums.ReportDecision, contract: ["ReportDecision"] },
-  { db: "moderation_action", values: enums.ModerationAction, contract: ["ModerationAction"] },
+  {
+    db: "moderation_action",
+    values: enums.ModerationAction,
+    contract: ["ModerationAction"],
+    unused: ["revoke_badge"],
+  },
   { db: "app_role", values: enums.Role, contract: ["Role"] },
   { db: "account_status", values: enums.AccountStatus, contract: ["AccountStatus"] },
   { db: "app_locale", values: enums.Locale, contract: ["Locale"] },
   // The contract names these as object keys (terms and privacy), not as an enum.
   { db: "policy_type", values: enums.PolicyType, contract: null },
-  { db: "media_purpose", values: enums.MediaPurpose, contract: ["MediaPurpose"] },
+  {
+    db: "media_purpose",
+    values: enums.MediaPurpose,
+    contract: ["MediaPurpose"],
+    unused: ["student_card"],
+  },
   { db: "media_status", values: enums.MediaStatus, contract: ["MediaStatus"] },
   // Variants appear as object keys (w150, w600, w1200); master is never public.
   { db: "media_variant", values: enums.MediaVariant, contract: null },
@@ -50,21 +62,12 @@ export const STORED_ENUMS: readonly StoredEnum[] = [
     values: enums.MediaRejectionReason,
     contract: ["MediaRejectionReason"],
   },
-  {
-    db: "student_verification_status",
-    values: enums.StudentVerificationStatus,
-    contract: ["StudentVerificationStatus"],
-  },
-  {
-    db: "student_verification_reason",
-    values: enums.StudentVerificationReason,
-    contract: ["StudentVerificationReason"],
-  },
   { db: "idempotency_state", values: enums.IdempotencyState, contract: null },
   { db: "job_status", values: enums.JobStatus, contract: null },
   {
     db: "notification_context_type",
     values: enums.NotificationContextType,
     contract: ["NotificationContextType"],
+    unused: ["student_verification"],
   },
 ];

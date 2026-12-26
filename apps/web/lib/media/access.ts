@@ -10,7 +10,6 @@
 //    included, gets the same NOT_FOUND.
 //  - listing_id (task 7.5, SEC09, DEC115 m): an image of that listing for a staff member who may see
 //    it in the panel, as the evidence: audited each time (content.image_viewed).
-//  - verification_request_id (DEC55, task 7.6): NOT_FOUND until that task (DEC91 c).
 // The image id, its key and its link are never logged, notified, emailed or audited.
 // Framework-free, so integration tests run it as is.
 import { z } from "zod";
@@ -26,10 +25,9 @@ export interface MediaAccessContext extends GuardContext {
   signer: MediaSigner;
 }
 
-/** contracts MediaAccessInput: exactly one of the four. */
+/** contracts MediaAccessInput: exactly one of the three. */
 export const MediaAccessBody = z.strictObject({
   conversation_id: z.uuid().optional(),
-  verification_request_id: z.uuid().optional(),
   report_id: z.uuid().optional(),
   listing_id: z.uuid().optional(),
 });
@@ -50,22 +48,16 @@ export async function mediaAccess(
 ): Promise<MediaAccess> {
   const { identity, state } = await requireMember(ctx, { db: ctx.db });
   const input = await readJson(request, MediaAccessBody);
-  const given = [
-    input.conversation_id,
-    input.verification_request_id,
-    input.report_id,
-    input.listing_id,
-  ].filter((value) => value !== undefined);
+  const given = [input.conversation_id, input.report_id, input.listing_id].filter(
+    (value) => value !== undefined,
+  );
   if (given.length !== 1) {
     throw new ApiError("BAD_REQUEST", {
       fieldErrors: [{ field: "conversation_id", code: "one_of" }],
     });
   }
   const parsedId = mediaId.safeParse(id);
-  // DEC91 c: the student card images come with task 7.6.
-  if (!parsedId.success || input.verification_request_id !== undefined) {
-    throw new ApiError("NOT_FOUND");
-  }
+  if (!parsedId.success) throw new ApiError("NOT_FOUND");
   const staffId = input.report_id ?? input.listing_id;
   const conversationId = input.conversation_id;
 

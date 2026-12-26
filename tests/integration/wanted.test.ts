@@ -156,7 +156,6 @@ describe("API045: publish a wanted request (FR26, UC08, DEC18, RL05)", () => {
       reopen_available_until: null,
       moderation_hidden: false,
       version: 1,
-      requester_student_badge: false,
     });
     expect(Date.parse(wanted.expires_at) - Date.parse(wanted.created_at)).toBe(
       WANTED_INITIAL_DAYS * DAY,
@@ -744,7 +743,6 @@ describe("API042 to API044: what the public and the requester read (FR25, FR27)"
         "description",
         "id",
         "match",
-        "requester_student_badge",
         "status",
         "title",
         "urgent",
@@ -762,7 +760,7 @@ describe("API042 to API044: what the public and the requester read (FR25, FR27)"
       can_offer: true,
       disabled_reason: null,
     });
-    expect(member?.requester).toMatchObject({ id: owner.id, avatar: null, student_badge: false });
+    expect(member?.requester).toMatchObject({ id: owner.id, avatar: null });
   });
 
   it("DEC77 app.public_wanted(): a guest reads a public request with sign_in_required and nothing of a hidden one", async () => {

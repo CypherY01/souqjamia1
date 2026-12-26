@@ -18,7 +18,6 @@ const sample = {
     label_en: null,
   },
   joined_month: "2026-11",
-  student_badge: false,
   rating: { count: 0, average: null },
 };
 

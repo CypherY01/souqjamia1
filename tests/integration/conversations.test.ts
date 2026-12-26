@@ -156,7 +156,7 @@ describe("API051 starting a conversation (FR29, BR29, DEC10)", () => {
     expect(conversation).toMatchObject({
       role: "buyer",
       context: { type: "listing", id, title: "إعلان محادثة تجريبي", status: "active" },
-      other_party: { id: seller.id, display_name: "بائع محادثة تجريبي", student_badge: false },
+      other_party: { id: seller.id, display_name: "بائع محادثة تجريبي" },
       other_party_available: true,
       last_seq: 0,
       my_last_read_seq: 0,

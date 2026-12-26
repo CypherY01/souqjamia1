@@ -200,15 +200,15 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | --- | --- |
 | الدلاء الثلاثة | `quarantine` (خاص، 5 MiB، والأنواع الثلاثة بالترويسة)، و`media-private` (الأصل المعالج والمقاسات لكل الأغراض)، و`media-public` (عام، فارغ حتى 4.2 و4.7). لا سياسة على `storage.objects`، فالوصول بالروابط الموقّعة من الخادم فقط |
 | `public.media_asset` و`public.media_derivative` | RLS مفعّلة وبلا منح. القيم المعلنة على الصورة، والحقيقية على المقاسات. مفاتيح الملفات الخاصة ثابتة: `<media_id>/<variant>.webp` |
-| `app.authorize_upload(...)` | لـ `souq_web` (API037): يعيد فحص القيم، ثم حصتا RL09 (60 في الساعة و200 MiB في اليوم من الحجم المعلن)، ثم صف `pending` بمسار عشوائي ومهلة خمس دقائق. الغرض `chat` مرفوض حتى 5.3 |
+| `app.authorize_upload(...)` | لـ `souq_web` (API037): يعيد فحص القيم، ثم حصتا RL09 (60 في الساعة و200 MiB في اليوم من الحجم المعلن)، ثم صف `pending` بمسار عشوائي ومهلة خمس دقائق. الغرض `chat` مرفوض حتى 5.3، و`student_card` مرفوض (`not_allowed`، DEC116) |
 | `app.complete_upload(id, checksum, expected_size)` | لـ `souq_web` (API038): الملف في الحجر بالحجم المعلن وأُنشئ قبل المهلة، ثم `uploaded` ومهمة `image.process`. بعد المهلة `DEADLINE_PASSED` (DEC83) |
-| `app.upload_status(id)` | لـ `souq_web` (API039): صورة العضو نفسه فقط، ومفتاح معاينة `w600` بعد الجاهزية، ولا معاينة لصورة البطاقة (DEC83) |
+| `app.upload_status(id)` | لـ `souq_web` (API039): صورة العضو نفسه فقط، ومفتاح معاينة `w600` بعد الجاهزية |
 | `app.delete_upload(id)` | لـ `souq_web` (API040): غير المرتبطة فقط. المرتبطة (`expires_at` فارغ) `STATE_CONFLICT` |
-| `app.media_begin_processing` و`app.media_processed` و`app.media_rejected` | لـ `souq_worker` (`image.process`): كلها تفحص الحالة قبل الانتقال، فالتكرار لا يغيّر شيئاً (DEC71). مجموعة المقاسات تُفحص: الأصل وحده للبطاقة (DEC45)، والأربعة لغيرها |
+| `app.media_begin_processing` و`app.media_processed` و`app.media_rejected` | لـ `souq_worker` (`image.process`): كلها تفحص الحالة قبل الانتقال، فالتكرار لا يغيّر شيئاً (DEC71). مجموعة المقاسات الأربعة تُفحص |
 | `app.media_cleanup_claim(limit)` و`app.media_cleanup_done(raw, purged)` | لـ `souq_worker` (`media.cleanup`، كل ساعة، RET01): حذف المعلّق المنتهي وغير المرتبط بعد 24 ساعة، ثم الملفات الخام بعد ساعتين من الإذن (مدة رمز الرفع، DEC83)، وملفات الصور المحذوفة |
 | `app.rate_limit_take_amount(...)` | داخلية: حصة بكمية، مثل `app.rate_limit_take` لعملية واحدة |
 
-- **ربط الصورة في المهام القادمة** (4.2 و4.7 و5.3 و7.6): دالة الربط تتحقق من المالك والغرض والسياق وأن الحالة `ready`، ثم تجعل `expires_at` فارغاً. والفك يضع `detached_at` و`expires_at` بعد 24 ساعة. والنسخ إلى `media-public` بعد التزام النشر فقط، بصف `visibility = 'public'`، وإزالته عند الإخفاء والأرشفة.
+- **ربط الصورة في المهام القادمة** (4.2 و4.7 و5.3): دالة الربط تتحقق من المالك والغرض والسياق وأن الحالة `ready`، ثم تجعل `expires_at` فارغاً. والفك يضع `detached_at` و`expires_at` بعد 24 ساعة. والنسخ إلى `media-public` بعد التزام النشر فقط، بصف `visibility = 'public'`، وإزالته عند الإخفاء والأرشفة.
 - **الحدود في مكانين:** الهجرة و`packages/domain/src/media.ts`، واختبار التكامل يطابقهما.
 
 ## الإعلانات (المهمة 4.2)
@@ -237,7 +237,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | --- | --- |
 | فهارس السوق | جزئية على `status = 'active' and moderation_hidden_at is null`: `listing_market_newest` (`created_at desc, id desc`)، و`listing_market_price` (`price_minor, id`، للاتجاهين)، و`listing_market_category_newest`، و`listing_search_compact_trgm` (GIN على `replace(search_text, ' ', '')`) |
 | `app.market_listings(q, category, condition, sort, after_tier, after_value, after_id, limit)` | لـ `souq_web` (API031، والرئيسية، و`/market`). النشط فقط (المباع لا يظهر، DEC84)، بلا المخفي، وصاحبه غير مخفي ولا محذوف. `match_tier` 1 «مطابقة» (كل كلمة جزء من `search_text`، أو العبارة بلا مسافات جزء منه بلا مسافات) و2 «قريبة» (`<%` بحد 0.5 مضبوط على الدالة). الترتيب: المجموعة، ثم `sort`، ثم المعرّف. `force_custom_plan` حتى يرى المخطط المعاملات فتسقط فروع الفلتر الغائب. أخطاء الحقول `q` و`sort` و`limit`، و`INVALID_CURSOR` |
-| `app.public_listing(id)` و`app.public_listing_images(id)` | لـ `souq_web` (API032). النشط أو المباع، بلا المخفي والمؤرشف وإعلان الحساب المقيّد: وإلا لا صف (404 عامة). القدرات من هوية المعاملة بأول سبب: `sign_in_required` ثم `own_content` ثم `account_restricted` ثم `context_closed`، ثم للعرض `free_item` و`not_negotiable`. حقول البائع القادمة ثابتة: الشارة `false` حتى 7.6، والتقييمات صفر حتى 6.2 |
+| `app.public_listing(id)` و`app.public_listing_images(id)` | لـ `souq_web` (API032). النشط أو المباع، بلا المخفي والمؤرشف وإعلان الحساب المقيّد: وإلا لا صف (404 عامة). القدرات من هوية المعاملة بأول سبب: `sign_in_required` ثم `own_content` ثم `account_restricted` ثم `context_closed`، ثم للعرض `free_item` و`not_negotiable`. عمود الشارة `false` دائماً ولا يقرؤه الخادم (DEC116)، والتقييمات صفر حتى 6.2 |
 | `app.public_viewer()` و`app.public_listing_visible(id)` | داخليتان بلا منح: قارئ الصفحة العامة (الجلسة المنتهية أو المحدودة زائر، بلا خطأ)، وما يظهر للعامة من إعلان |
 
 - **`listing_search_compact_trgm`** ثلاثياته كثيفة (نص بلا مسافات)، فعلى سوق صغير يفضّل المخطط المسح أو فهرساً آخر. `search-quality.test.ts` يثبت أنه يخدم الشرط، لا أنه المختار دائماً.

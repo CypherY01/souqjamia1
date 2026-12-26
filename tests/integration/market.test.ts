@@ -149,7 +149,6 @@ describe("API031: filters, order and pages (FR06 to FR12, NFR14)", () => {
       category: { key: "electronics" },
       status: "active",
       primary_image: null,
-      seller_student_badge: false,
     });
     expect(page.nextCursor).toBeNull();
 
@@ -422,7 +421,6 @@ describe("API032: the listing page (FR13, UC04)", () => {
       avatar: null,
       college: null,
       joined_month: "month",
-      student_badge: false,
       rating: { count: 0, average: null },
     });
     expect(JSON.stringify(listing)).not.toMatch(/@example\.test/);

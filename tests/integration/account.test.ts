@@ -121,7 +121,6 @@ describe("API015 and app.me(): the private account fields (DEC58, DEC77)", () =>
       roles: [],
       mfa_enrolled: false,
       terms_acknowledged: true,
-      student_badge: { status: null, badge_expires_at: null },
       preferences: {
         email_groups: {
           offers: false,
@@ -278,12 +277,11 @@ describe("API016 and app.update_profile(): the permitted fields (FR49, TC21, TC6
     ).toMatchObject({ status: 401, code: "UNAUTHENTICATED" });
   });
 
-  it("TC65 Inject role and badge fields into the profile", async () => {
+  it("TC65 Inject role and rating fields into the profile", async () => {
     const { member, identity } = await newMember("اسم ثابت");
     const injections: Record<string, unknown>[] = [
       { role: "owner" },
       { roles: ["owner", "moderator"] },
-      { student_badge: true },
       { rating: { count: 99, average: 5 } },
       { account_status: "active" },
       { id: member.id },

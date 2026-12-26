@@ -76,7 +76,6 @@ describe("API017 and API019: the public profile (FR14, UC04)", () => {
     expect(profile).toMatchObject({
       id: seller.id,
       avatar: null,
-      student_badge: false,
       rating: { count: 0, average: null },
     });
     expect(profile?.joined_month).toMatch(/^\d{4}-\d{2}$/);
@@ -158,15 +157,7 @@ describe("API017 and API019: the public profile (FR14, UC04)", () => {
       expect(profile?.college).toMatchObject({ id: college, label_ar: label });
       // Public fields only: no email, locale, version or account state.
       expect(Object.keys(profile ?? {}).sort()).toEqual(
-        [
-          "avatar",
-          "college",
-          "display_name",
-          "id",
-          "joined_month",
-          "rating",
-          "student_badge",
-        ].sort(),
+        ["avatar", "college", "display_name", "id", "joined_month", "rating"].sort(),
       );
       expect(JSON.stringify(profile)).not.toContain("@");
     } finally {

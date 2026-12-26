@@ -3,8 +3,8 @@
 // cached in the process for 10 minutes, and exp). getClaims checks nothing else, so the claims
 // are checked here too. Any failure is a guest; the log line names the reason, never the token.
 //
-// Role, status and badge never come from the claims (app_metadata, user_metadata): the database
-// is the source (TC65, TC87).
+// Role and status never come from the claims (app_metadata, user_metadata): the database
+// is the source (TC65).
 //
 // DEC73: an ordinary session has the password method in amr. Any other session is limited: a
 // recovery link signs in with amr = otp only. Review this rule before adding a sign-in method

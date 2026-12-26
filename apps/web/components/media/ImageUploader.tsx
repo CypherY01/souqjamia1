@@ -124,7 +124,6 @@ export function ImageUploader({ purpose, idPrefix }: ImageUploaderProps) {
               <UploadStatus
                 state={item.state}
                 fileName={item.file.name}
-                purpose={purpose}
                 removing={item.removing}
                 onRetry={() => {
                   void retry(item);

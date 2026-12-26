@@ -609,45 +609,6 @@ UnreadCountOk:
           data:
             $ref: 'schemas.yaml#/UnreadCount'
 
-# ---------- شارة الطالب ----------
-
-MyStudentVerificationOk:
-  description: آخر طلب توثيق وحالة الشارة.
-  content:
-    application/json:
-      schema:
-        type: object
-        required: [data]
-        properties:
-          data:
-            $ref: 'schemas.yaml#/MyStudentVerification'
-
-AdminStudentVerificationOk:
-  description: طلب التوثيق كما يراه المشرف.
-  content:
-    application/json:
-      schema:
-        type: object
-        required: [data]
-        properties:
-          data:
-            $ref: 'schemas.yaml#/AdminStudentVerification'
-
-AdminStudentVerificationPage:
-  description: طابور طلبات التوثيق.
-  content:
-    application/json:
-      schema:
-        type: object
-        required: [data, meta]
-        properties:
-          data:
-            type: array
-            items:
-              $ref: 'schemas.yaml#/AdminStudentVerification'
-          meta:
-            $ref: 'schemas.yaml#/PageMeta'
-
 # ---------- الإدارة ----------
 
 AdminReportOk:

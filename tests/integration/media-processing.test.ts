@@ -1,5 +1,5 @@
 // Task 4.1 (plan/task-4.1.md): image.process with the real worker code, the real Storage and the
-// worker's role. FR61, FR80, DEC08, DEC45, DEC71, DEC83, SEC08, TC07, TC32.
+// worker's role. FR61, FR80, DEC08, DEC71, DEC83, SEC08, TC07, TC32.
 // Each test uploads through the real server code (API037, API038) and runs the job on demand.
 // Needs `pnpm db:start` (with Storage) and applied migrations; run with `pnpm test:integration`.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -76,7 +76,7 @@ async function processed(
   declared: {
     width?: number;
     height?: number;
-    purpose?: "listing" | "avatar" | "student_card";
+    purpose?: "listing" | "avatar";
   } = {},
 ) {
   const { id } = await uploadImage(db, identity, bytes, mime, declared);
@@ -153,21 +153,6 @@ describe("FR61, DEC08: a valid image becomes ready with its private derivatives"
     ) as { iat: number; exp: number; url: string };
     expect(payload.exp - payload.iat).toBeLessThanOrEqual(PRIVATE_LINK_SECONDS);
     expect(payload.url).toBe(`media-private/${privateObjectKey(id, "w600")}`);
-  });
-
-  it("DEC45 a student card keeps one private master and no variants, and no preview (DEC83)", async () => {
-    const { id, row } = await processed(await largeJpeg(), "image/jpeg", {
-      purpose: "student_card",
-      width: 1600,
-      height: 900,
-    });
-    expect(row).toMatchObject({ status: "ready" });
-    expect((await derivatives(id)).map((r) => [r.variant, r.visibility])).toEqual([
-      ["master", "private"],
-    ]);
-    expect(await objectExists("media-private", privateObjectKey(id, "w600"))).toBe(false);
-    const upload = await getUpload(id, uploadContext(db, identity));
-    expect(upload).toMatchObject({ purpose: "student_card", status: "ready", preview: null });
   });
 
   it("DEC54 an avatar gets the same variants as a listing image", async () => {

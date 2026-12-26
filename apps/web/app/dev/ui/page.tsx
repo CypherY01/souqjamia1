@@ -14,7 +14,7 @@ import { NotificationList } from "../../../components/notifications/Notification
 import { EmailPreferences } from "../../../components/notifications/EmailPreferences";
 import { SafeText } from "../../../components/text/SafeText";
 import { Alert } from "../../../components/ui/Alert";
-import { Badge, NegotiableBadge, StudentBadge } from "../../../components/ui/Badge";
+import { Badge, NegotiableBadge } from "../../../components/ui/Badge";
 import { Button, LinkButton } from "../../../components/ui/Button";
 import { SubmitButton } from "../../../components/ui/SubmitButton";
 import { Card } from "../../../components/ui/Card";
@@ -388,14 +388,9 @@ export default function DevUiPage() {
 
       <Section id="badges" title={t("dev.sections.badges")}>
         <div className={styles.row}>
-          <StudentBadge />
           <NegotiableBadge />
           <Badge variant="condition">{t("dev.fields.conditionLikeNew")}</Badge>
           <Badge variant="neutral">{t("dev.fields.categoryBooks")}</Badge>
-        </div>
-        {/* A <details> may not sit in a <p>. */}
-        <div>
-          <StudentBadge info />
         </div>
       </Section>
 
@@ -586,20 +581,8 @@ export default function DevUiPage() {
         </p>
         <div className={styles.states}>
           {uploadStates.map(({ id, state }) => (
-            <UploadStatus
-              key={id}
-              state={state}
-              fileName={t("dev.upload.sampleName")}
-              purpose="listing"
-              preview
-            />
+            <UploadStatus key={id} state={state} fileName={t("dev.upload.sampleName")} preview />
           ))}
-          <UploadStatus
-            state={{ ...uploadIdle, phase: "ready" }}
-            fileName={t("dev.upload.sampleName")}
-            purpose="student_card"
-            preview
-          />
         </div>
       </Section>
 

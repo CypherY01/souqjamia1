@@ -40,7 +40,7 @@ const textPairs: [string, string][] = [
   ["primary", "subtle-green"], // condition badge, success alert
   ["on-primary", "primary"],
   ["on-surface-dark", "surface-dark"], // footer
-  ["on-accent", "accent"], // student badge
+  ["on-accent", "accent"], // the admin menu's count
   ["text", "subtle-gold"],
   ["text", "subtle-green"],
   ["text-muted", "subtle-green"], // task 4.2: a selected choice card's hint

@@ -5,7 +5,7 @@
 //  - The cursor is signed and bound to the filters: its keys are the last card's match tier, its
 //    created_at as text (to the microsecond) and its id.
 //  - The requester's avatar (task 4.7, DEC88): its public URLs when its copies exist, else null
-//    (the initial fallback). Student badge false (7.6), rating count 0 (6.2).
+//    (the initial fallback). Rating count 0 (6.2).
 import {
   matchKindOf,
   parseWantedParams,
@@ -30,7 +30,6 @@ export interface WantedCard {
   budget_minor: number | null;
   urgent: boolean;
   status: enums.WantedStatus;
-  requester_student_badge: boolean;
   created_at: string;
   /** DEC87: with a query only. */
   match?: MatchKind;
@@ -75,7 +74,6 @@ export interface WantedCardColumns extends WantedRefColumns {
   budget_minor: number | null;
   urgent: boolean;
   status: enums.WantedStatus;
-  requester_student_badge: boolean;
   created_at: Date;
 }
 
@@ -100,7 +98,6 @@ interface DetailRow extends WantedRefColumns {
   requester_college_label_en: string | null;
   requester_joined_month: string;
   requester_avatar_media_id: string | null;
-  requester_student_badge: boolean;
   requester_rating_count: number;
   can_contact: boolean;
   can_offer: boolean;
@@ -108,7 +105,7 @@ interface DetailRow extends WantedRefColumns {
 }
 
 export const WANTED_CARD_COLUMNS = `wanted_id, title, description, ${REF_COLUMNS}, budget_minor,
-  urgent, status::text as status, requester_student_badge, created_at`;
+  urgent, status::text as status, created_at`;
 
 const CARD_COLUMNS = `${WANTED_CARD_COLUMNS}, created_key, match_tier`;
 
@@ -117,7 +114,7 @@ const DETAIL_COLUMNS = `wanted_id, title, description, ${REF_COLUMNS}, budget_mi
   status::text as status, created_at, requester_id, requester_display_name, requester_college_id,
   requester_college_key, requester_college_label_ar, requester_college_label_en,
   pg_catalog.to_char(requester_joined_at at time zone 'Asia/Riyadh', 'YYYY-MM') as requester_joined_month,
-  requester_avatar_media_id, requester_student_badge, requester_rating_count, can_contact, can_offer, disabled_reason`;
+  requester_avatar_media_id, requester_rating_count, can_contact, can_offer, disabled_reason`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -142,7 +139,6 @@ export function wantedCardOf(row: WantedCardColumns): WantedCard {
     budget_minor: row.budget_minor,
     urgent: row.urgent,
     status: row.status,
-    requester_student_badge: row.requester_student_badge,
     created_at: row.created_at.toISOString(),
   };
 }
@@ -263,7 +259,6 @@ export async function readPublicWanted(
     budget_minor: row.budget_minor,
     urgent: row.urgent,
     status: row.status,
-    requester_student_badge: row.requester_student_badge,
     created_at: row.created_at.toISOString(),
     requester: {
       id: row.requester_id,
@@ -282,7 +277,6 @@ export async function readPublicWanted(
               label_en: row.requester_college_label_en,
             },
       joined_month: row.requester_joined_month,
-      student_badge: row.requester_student_badge,
       rating: row.rating,
     },
     capabilities:

@@ -19,7 +19,6 @@ import { RatingSummary } from "../../../components/reviews/RatingStars";
 import { ReviewList } from "../../../components/reviews/ReviewList";
 import { InfoStrip } from "../../../components/ui/InfoStrip";
 import { Avatar } from "../../../components/ui/Avatar";
-import { StudentBadge } from "../../../components/ui/Badge";
 import { LinkButton } from "../../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../../components/ui/States";
 import { WantedCard } from "../../../components/wanted/WantedCard";
@@ -133,7 +132,6 @@ export default async function ProfilePage(props: Props) {
           <h1>
             <SafeText text={profile.display_name} newTabLabel={t("ui.newTab")} links={false} />
           </h1>
-          {profile.student_badge && <StudentBadge info />}
           <ul className={styles.facts} aria-label={t("profile.page.label")}>
             {profile.college !== null && <li>{profile.college.label_ar}</li>}
             <li>

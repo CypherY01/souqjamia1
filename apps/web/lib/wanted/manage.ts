@@ -114,7 +114,6 @@ function toOwnerWanted(
     budget_minor: row.budget_minor,
     urgent: row.urgent,
     status: row.status,
-    requester_student_badge: false,
     created_at: row.created_at.toISOString(),
     closed_reason: row.closed_reason,
     first_closed_at: row.first_closed_at?.toISOString() ?? null,

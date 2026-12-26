@@ -218,8 +218,6 @@ function dealOf(row: DealRow, readerId: string, supabaseUrl: string, reviews: De
               label_en: row.other_college_label_en,
             },
       joined_month: row.other_joined_month,
-      // Task 7.6 brings the student badge.
-      student_badge: false,
     },
     other_party_available: row.other_visible,
     my_review: reviews.mine,

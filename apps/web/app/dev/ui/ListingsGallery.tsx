@@ -66,7 +66,6 @@ function card(
     has_images: true,
     is_favorite: false,
     status: "active",
-    seller_student_badge: false,
     created_at: createdAt.toISOString(),
     ...overrides,
   };
@@ -94,12 +93,6 @@ export function ListingsGallery({ now }: { now: Date }) {
       hoursAgo(2),
     ),
     card(3, t("dev.listings.free"), { price_minor: 0 }, hoursAgo(5)),
-    card(
-      4,
-      t("dev.listings.student"),
-      { seller_student_badge: true, primary_image: GOLD },
-      hoursAgo(30),
-    ),
     card(5, t("dev.listings.sold"), { status: "sold", primary_image: DARK }, hoursAgo(200)),
     card(
       6,

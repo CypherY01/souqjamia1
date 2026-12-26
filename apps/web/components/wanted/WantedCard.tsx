@@ -8,7 +8,7 @@ import { t } from "@souq/i18n";
 import { routes } from "../../lib/routes";
 import type { WantedCard as Card } from "../../lib/wanted/public";
 import { SafeText } from "../text/SafeText";
-import { Badge, StudentBadge } from "../ui/Badge";
+import { Badge } from "../ui/Badge";
 import { Price, RelativeDate } from "../ui/Display";
 import styles from "./wanted.module.css";
 
@@ -51,7 +51,6 @@ export function WantedCard({ card, now, headingLevel = 3 }: WantedCardProps) {
           </Badge>
         )}
         <Badge variant="neutral">{card.category.label_ar}</Badge>
-        {card.requester_student_badge && <StudentBadge />}
       </p>
       <p className={styles.meta}>
         <RelativeDate value={card.created_at} now={now} />

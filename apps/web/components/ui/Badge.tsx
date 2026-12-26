@@ -1,39 +1,14 @@
 import type { ReactNode } from "react";
-import { Info, PackageCheck, Recycle, Sparkles, ThumbsUp, Wrench } from "lucide-react";
+import { PackageCheck, Recycle, Sparkles, ThumbsUp, Wrench } from "lucide-react";
 import type { enums } from "@souq/domain";
 import { t } from "@souq/i18n";
 import { cx } from "../../lib/cx";
 import styles from "./Badge.module.css";
 
-export type BadgeVariant = "student" | "negotiable" | "condition" | "neutral" | "urgent" | "danger";
+export type BadgeVariant = "negotiable" | "condition" | "neutral" | "urgent" | "danger";
 
 export function Badge({ variant, children }: { variant: BadgeVariant; children: ReactNode }) {
   return <span className={cx(styles.badge, styles[variant])}>{children}</span>;
-}
-
-/**
- * DEC27: the badge means a moderator reviewed a student card, nothing more. DEC103 (item ق4): with
- * `info` the explanation sits behind a small info icon next to it (a native disclosure: it opens
- * without JavaScript and by keyboard). Without it (cards, where the badge sits inside a link) the
- * explanation is read by screen readers only.
- */
-export function StudentBadge({ info = false }: { info?: boolean }) {
-  const hint = t("ui.badge.studentHint");
-  return (
-    <span className={styles.studentWrap}>
-      <Badge variant="student">{t("ui.badge.student")}</Badge>
-      {info ? (
-        <details className={styles.info}>
-          <summary className={styles.infoButton} aria-label={t("ui.badge.studentInfo")}>
-            <Info size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
-          </summary>
-          <span className={styles.infoText}>{hint}</span>
-        </details>
-      ) : (
-        <span className="visually-hidden">{hint}</span>
-      )}
-    </span>
-  );
 }
 
 export function NegotiableBadge() {

@@ -288,7 +288,6 @@ export function AvatarForm({ name, avatar, pending, version, blocked }: AvatarFo
           <UploadStatus
             state={upload.state}
             fileName={upload.file.name}
-            purpose="avatar"
             onRetry={() => {
               recheck();
             }}

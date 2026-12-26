@@ -318,8 +318,6 @@ function listItemOf(row: OfferListRow, supabaseUrl: string): OfferListItem {
               label_en: row.other_college_label_en,
             },
       joined_month: row.other_joined_month,
-      // Task 7.6 brings the student badge.
-      student_badge: false,
     },
   };
 }

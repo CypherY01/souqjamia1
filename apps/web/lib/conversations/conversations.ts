@@ -55,7 +55,6 @@ export interface PartySummary {
   avatar: ImageSet | null;
   college: CatalogRef | null;
   joined_month: string;
-  student_badge: boolean;
 }
 
 /** contracts ConversationSummary. */
@@ -227,8 +226,6 @@ function partyOf(row: SummaryRow, supabaseUrl: string): PartySummary {
             label_en: row.other_college_label_en,
           },
     joined_month: row.other_joined_month,
-    // Task 7.6 brings the student badge.
-    student_badge: false,
   };
 }
 

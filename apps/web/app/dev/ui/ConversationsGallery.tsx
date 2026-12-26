@@ -48,7 +48,6 @@ const party: PartySummary = {
     label_en: null,
   },
   joined_month: "2026-11",
-  student_badge: false,
 };
 
 const listingContext: ConversationContext = {
@@ -503,14 +502,13 @@ export function ConversationsGallery({ now }: { now: Date }) {
       <p>{t("dev.conversations.blockList")}</p>
       <BlocksList
         initialItems={[
-          { user: { ...party, student_badge: false }, available: true, created_at: GALLERY_NOW },
+          { user: party, available: true, created_at: GALLERY_NOW },
           {
             user: {
               ...party,
               id: "00000000-0000-4000-8000-000000000031",
               avatar: null,
               college: null,
-              student_badge: false,
             },
             available: false,
             created_at: GALLERY_NOW,

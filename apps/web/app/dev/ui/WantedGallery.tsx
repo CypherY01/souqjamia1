@@ -29,7 +29,6 @@ function card(n: number, title: string, overrides: Partial<Card>, createdAt: Dat
     budget_minor: null,
     urgent: false,
     status: "active",
-    requester_student_badge: false,
     created_at: createdAt.toISOString(),
     ...overrides,
   };

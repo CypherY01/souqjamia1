@@ -13,7 +13,7 @@
 //    the same transaction); a guest's answer has no such field, nor the member's own listing
 //    (DEC102).
 //  - The seller's avatar (task 4.7, DEC88): its public URLs when its copies exist, else null (the
-//    initial fallback). Student badge false (7.6), rating count 0 (6.2): «بائع جديد».
+//    initial fallback). Rating count 0 (6.2): «بائع جديد».
 import {
   matchKindOf,
   parseMarketParams,
@@ -42,7 +42,6 @@ export interface ListingCard {
   /** DEC97: false for a listing published without images (its category's icon is shown). */
   has_images: boolean;
   status: enums.ListingStatus;
-  seller_student_badge: boolean;
   created_at: string;
   /** Task 4.5: for a member only; left out for a guest. */
   is_favorite?: boolean;
@@ -57,7 +56,6 @@ export interface PublicProfile {
   avatar: ImageSet | null;
   college: CatalogRef | null;
   joined_month: string;
-  student_badge: boolean;
   rating: { count: number; average: number | null };
 }
 
@@ -112,7 +110,6 @@ export interface CardColumns extends RefColumns {
   is_negotiable: boolean;
   condition: enums.Condition;
   status: enums.ListingStatus;
-  seller_student_badge: boolean;
   created_at: Date;
   primary_media_id: string | null;
   primary_public_ready: boolean;
@@ -141,7 +138,6 @@ interface DetailRow extends RefColumns {
   seller_college_label_en: string | null;
   seller_joined_month: string;
   seller_avatar_media_id: string | null;
-  seller_student_badge: boolean;
   seller_rating_count: number;
   can_contact: boolean;
   can_offer: boolean;
@@ -158,7 +154,7 @@ export const REF_COLUMNS = `category_id, category_key::text as category_key, cat
   category_label_en`;
 
 const CARD_COLUMNS = `listing_id, title, price_minor, is_negotiable, condition::text as condition,
-  ${REF_COLUMNS}, status::text as status, seller_student_badge, created_at, created_key,
+  ${REF_COLUMNS}, status::text as status, created_at, created_key,
   primary_media_id, primary_public_ready, match_tier`;
 
 // joined_month in Riyadh time, as the account page shows dates (BR14).
@@ -167,7 +163,7 @@ const DETAIL_COLUMNS = `listing_id, title, description, price_minor, is_negotiab
   seller_id, seller_display_name, seller_college_id, seller_college_key, seller_college_label_ar,
   seller_college_label_en,
   pg_catalog.to_char(seller_joined_at at time zone 'Asia/Riyadh', 'YYYY-MM') as seller_joined_month,
-  seller_avatar_media_id, seller_student_badge, seller_rating_count, can_contact, can_offer, disabled_reason`;
+  seller_avatar_media_id, seller_rating_count, can_contact, can_offer, disabled_reason`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -197,7 +193,6 @@ export function cardOf(row: CardColumns, supabaseUrl: string): ListingCard {
         : null,
     has_images: row.primary_media_id !== null,
     status: row.status,
-    seller_student_badge: row.seller_student_badge,
     created_at: row.created_at.toISOString(),
   };
 }
@@ -357,7 +352,6 @@ export async function readPublicListing(
       primary?.public_ready === true ? publicImageSet(ctx.supabaseUrl, primary.media_id) : null,
     has_images: images.length > 0,
     status: row.status,
-    seller_student_badge: row.seller_student_badge,
     created_at: row.created_at.toISOString(),
     ...favoriteFieldOf(saved, id),
     description: row.description,
@@ -379,7 +373,6 @@ export async function readPublicListing(
               label_en: row.seller_college_label_en,
             },
       joined_month: row.seller_joined_month,
-      student_badge: row.seller_student_badge,
       rating,
     },
     sold_at: row.sold_at?.toISOString() ?? null,

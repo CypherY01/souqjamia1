@@ -13,12 +13,6 @@
   white-space: nowrap;
 }
 
-/* Gold is a background with dark text only (6.3:1). */
-.student {
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
 .negotiable {
   background-color: var(--color-subtle-gold);
   color: var(--color-text);
@@ -77,46 +71,6 @@
 .chip {
   background-color: var(--cond-bg);
   color: var(--cond-text);
-}
-
-.studentWrap {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-/* DEC103 (item ق4): the student badge's explanation behind an info icon. */
-.info {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.infoButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: var(--radius-pill);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  list-style: none;
-}
-
-.infoButton::-webkit-details-marker {
-  display: none;
-}
-
-.infoButton:hover {
-  color: var(--color-primary);
-}
-
-.infoText {
-  flex-basis: 100%;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
 }
 
 /* DEC103: the condition's icon on a choice card (the label beside it names it). */

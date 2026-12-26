@@ -57,7 +57,6 @@ interface ProfileRow {
   college_label_en: string | null;
   joined_month: string;
   avatar_media_id: string | null;
-  student_badge: boolean;
   rating_count: number;
   /** Task 6.2: from app.member_ratings() in the same transaction (TC80), not from SQL. */
   rating: Rating;
@@ -74,10 +73,10 @@ interface ListingRow extends CardColumns {
 const PROFILE_COLUMNS = `profile_id, display_name, college_id, college_key, college_label_ar,
   college_label_en,
   pg_catalog.to_char(joined_at at time zone 'Asia/Riyadh', 'YYYY-MM') as joined_month,
-  avatar_media_id, student_badge, rating_count, active_count, sold_count, wanted_count`;
+  avatar_media_id, rating_count, active_count, sold_count, wanted_count`;
 
 const LISTING_COLUMNS = `listing_id, title, price_minor, is_negotiable, condition::text as condition,
-  ${REF_COLUMNS}, status::text as status, seller_student_badge, created_at, sort_key,
+  ${REF_COLUMNS}, status::text as status, created_at, sort_key,
   primary_media_id, primary_public_ready`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -98,7 +97,6 @@ function profileOf(row: ProfileRow, supabaseUrl: string): PublicProfile {
     avatar: row.avatar_media_id === null ? null : publicImageSet(supabaseUrl, row.avatar_media_id),
     college,
     joined_month: row.joined_month,
-    student_badge: row.student_badge,
     // Task 6.2 (TC80, DEC108): from the public reviews; «بائع جديد» while there is none (TC05).
     rating: row.rating,
   };
