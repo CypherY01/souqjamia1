@@ -3,6 +3,7 @@
 //   pnpm review:shots http://localhost:3200
 //   pnpm review:shots http://localhost:3200 --only=admin   (task 7.3: the admin screens only)
 //   pnpm review:shots http://localhost:3200 --only=accounts (task 7.4: the members and /restricted)
+//   pnpm review:shots http://localhost:3200 --only=content (task 7.5: the content and its owner)
 // It writes full-length PNGs to review-shots/<date>/<screen>-<width>.png at the repository root
 // (in .gitignore, never committed), at 360, 768 and 1440 px.
 // Local only (scripts/review-target.ts): the site and both Supabase addresses must be localhost or
@@ -19,12 +20,15 @@ import {
   orderReviewTimes,
   REVIEW_BANNED,
   REVIEW_BUYER_EMAIL,
+  REVIEW_CONTENT_BUYER,
+  REVIEW_CONTENT_MEMBER,
   REVIEW_MODERATOR,
   REVIEW_SELLER_EMAIL,
   REVIEW_SUSPENDED,
   seedReviewAccounts,
   seedReviewAvatar,
   seedReviewCases,
+  seedReviewContent,
   seedReviewConversation,
   seedReviewDeals,
   seedReviewListings,
@@ -337,6 +341,136 @@ async function shootAccounts(
   }
 }
 
+/**
+ * Task 7.5 (DEC115), the owner's list: the content list (its three tabs and an empty one); a
+ * content's page visible, hidden, with an open case, a hidden review, and the barred moderator;
+ * the dialog (hiding with the pending deal's warning, showing again, the name, the avatar); what
+ * the member sees (their lists, the deal page of both parties, the notifications); «راجع في
+ * الإدارة» on a listing, a review and a profile; and the reserved name's message.
+ */
+async function shootContent(
+  page: Page,
+  browser: Browser,
+  baseURL: string,
+  dir: string,
+  stack: ReturnType<typeof readLocalStack>,
+  seller: string,
+): Promise<void> {
+  const content = await seedReviewContent(stack);
+  await shoot(page, dir, "content-listings", "/admin/content");
+  await shoot(page, dir, "content-wanted", "/admin/content?type=wanted");
+  await shoot(page, dir, "content-reviews", "/admin/content?type=review");
+  await withoutHiddenReviews(stack, () =>
+    shoot(page, dir, "content-empty", "/admin/content?type=review"),
+  );
+  await shoot(page, dir, "content-visible", `/admin/content/listing/${content.pending}`);
+  await shoot(page, dir, "content-hidden", `/admin/content/listing/${content.hiddenListing}`);
+  await shoot(page, dir, "content-reported", `/admin/content/listing/${content.reported}`);
+  await shoot(page, dir, "content-review", `/admin/content/review/${content.hiddenReview}`);
+  const form = (p: Page) => p.locator("[data-content-form], [data-account-form]");
+  const reasonText = "نص تجريبي للمراجعة.";
+  await shootAfter(
+    page,
+    dir,
+    "content-dialog-hide",
+    `/admin/content/listing/${content.pending}`,
+    async (p) => {
+      await openDecision(p);
+      await form(p).locator("select").selectOption("fraud");
+      await form(p).getByLabel("سبب الإجراء").fill(reasonText);
+    },
+  );
+  await shootAfter(
+    page,
+    dir,
+    "content-dialog-unhide",
+    `/admin/content/wanted/${content.hiddenWanted}`,
+    async (p) => {
+      await openDecision(p);
+      await form(p).getByLabel("سبب الإجراء").fill(reasonText);
+    },
+  );
+  for (const [name, choice] of [
+    ["content-dialog-name", /إعادة ضبط الاسم/],
+    ["content-dialog-avatar", /إزالة الصورة/],
+  ] as const) {
+    await shootAfter(page, dir, name, `/admin/accounts/${seller}`, async (p) => {
+      await openDecision(p);
+      const radio = form(p).getByRole("radio", { name: choice });
+      await radio.check();
+      await form(p).locator("select").selectOption("inappropriate_content");
+      await form(p).getByLabel("سبب الإجراء").fill(reasonText);
+      await radio.scrollIntoViewIfNeeded();
+    });
+  }
+  await shoot(page, dir, "content-member-page", `/admin/accounts/${content.member}`);
+  await shoot(page, dir, "staff-listing", `/listing/${content.pending}`);
+  await shoot(page, dir, "staff-reviews", `/profile/${seller}?tab=reviews`);
+  await shootAfter(page, dir, "staff-profile-menu", `/profile/${seller}`, (p) =>
+    openMenu(p, "[data-report-menu='header']"),
+  );
+  await shootAfter(page, dir, "reserved-name-profile", "/account/profile", async (p) => {
+    const field = p.getByLabel("الاسم المعروض");
+    await field.fill("إدارة الموقع");
+    await field.press("Enter");
+    await expect(p.getByText("هذا الاسم محجوز، اختر اسماً آخر.").first()).toBeVisible();
+  });
+  await asReviewMember(browser, baseURL, stack, REVIEW_CONTENT_MEMBER.email, async (p) => {
+    await shoot(p, dir, "member-listings", "/account/listings");
+    await shoot(p, dir, "member-wanted", "/account/wanted");
+    await shoot(p, dir, "member-edit", `/account/listings/${content.hiddenListing}/edit`);
+    await shoot(p, dir, "member-deal-author", `/account/deals/${content.deal}`);
+    await shoot(p, dir, "member-notifications", "/notifications");
+  });
+  await asReviewMember(browser, baseURL, stack, REVIEW_CONTENT_BUYER.email, (p) =>
+    shoot(p, dir, "member-deal-subject", `/account/deals/${content.deal}`),
+  );
+  await grantReviewModerator(stack, true);
+  try {
+    await asReviewMember(browser, baseURL, stack, REVIEW_MODERATOR.email, (p) =>
+      shoot(p, dir, "content-moderator-barred", `/admin/content/listing/${content.pending}`),
+    );
+  } finally {
+    await grantReviewModerator(stack, false);
+  }
+  const guest = await browser.newContext({ baseURL, locale: "ar" });
+  try {
+    await shootAfter(await guest.newPage(), dir, "reserved-name-signup", "/signup", async (p) => {
+      await p.locator("#signup-name").fill("إدارة الموقع");
+      await p.locator("main form button[type=submit]").click();
+      await expect(p.getByText("هذا الاسم محجوز، اختر اسماً آخر.").first()).toBeVisible();
+      await p.locator("#signup-name").scrollIntoViewIfNeeded();
+    });
+  } finally {
+    await guest.close();
+  }
+}
+
+/** The reviews tab with nothing hidden, for one shot; the hidden ones come back as they were. */
+async function withoutHiddenReviews(
+  stack: ReturnType<typeof readLocalStack>,
+  act: () => Promise<void>,
+): Promise<void> {
+  const rows = await queryAll<{ id: string; at: string }>(
+    stack.dbUrl,
+    `with old as (select id, moderation_hidden_at::text as at from public.review
+                   where moderation_hidden_at is not null)
+     update public.review r set moderation_hidden_at = null, version = r.version + 1
+       from old where r.id = old.id returning r.id::text as id, old.at`,
+    [],
+  );
+  try {
+    await act();
+  } finally {
+    await queryAll(
+      stack.dbUrl,
+      `update public.review r set moderation_hidden_at = x.at::timestamptz, version = r.version + 1
+         from unnest($1::uuid[], $2::text[]) as x(id, at) where r.id = x.id`,
+      [rows.map((row) => row.id), rows.map((row) => row.at)],
+    );
+  }
+}
+
 /** Owner review of 7.4 (item 5): the real widget is solved and lies inside the dialog's content. */
 async function widgetInside(page: Page): Promise<void> {
   const widget = page.locator("[data-turnstile]");
@@ -439,6 +573,12 @@ async function main(): Promise<void> {
     await logIn(page, password);
     if (only === "admin") {
       await shootAdmin(page, dir, stack);
+      await context.close();
+      console.log(`صور الشاشة في: ${dir}`);
+      return;
+    }
+    if (only === "content") {
+      await shootContent(page, browser, baseURL, dir, stack, people.seller);
       await context.close();
       console.log(`صور الشاشة في: ${dir}`);
       return;
@@ -565,6 +705,7 @@ async function main(): Promise<void> {
     await shootSellDetails(page, dir);
     await shootAdmin(page, dir, stack);
     await shootAccounts(page, browser, baseURL, dir, stack);
+    await shootContent(page, browser, baseURL, dir, stack, people.seller);
     await context.close();
   } finally {
     await browser.close();

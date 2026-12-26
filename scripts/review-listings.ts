@@ -2200,3 +2200,228 @@ export async function grantReviewModerator(
     await db.end();
   }
 }
+
+/** Task 7.5 (DEC115): the member whose content the review owner moderated. */
+export const REVIEW_CONTENT_MEMBER = {
+  email: "review-content@souqjamia1.test",
+  name: "صاحب محتوى تجريبي",
+} as const;
+export const REVIEW_CONTENT_BUYER = {
+  email: "review-content-buyer@souqjamia1.test",
+  name: "مشتري محتوى تجريبي",
+} as const;
+
+export interface SeededContent {
+  member: string;
+  /** A visible listing with a pending deal (DEC115 r). */
+  pending: string;
+  hiddenListing: string;
+  reported: string;
+  hiddenWanted: string;
+  hiddenReview: string;
+  /** The completed deal of the hidden review. */
+  deal: string;
+}
+
+/**
+ * Task 7.5: hidden content and what its owner sees. Hidden through app.hide_content with the review
+ * owner as the actor, so the log and the notices are the real ones. The member's content is made
+ * once (found again by its titles); a pending deal lives 7 days (DEC106), then pnpm db:reset brings it back.
+ */
+export async function seedReviewContent(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<SeededContent> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  const one = async (text: string, params: unknown[]): Promise<string> => {
+    const id = (await db.query<{ id: string }>(text, params)).rows[0]?.id;
+    if (id === undefined) throw new Error("بيانات المحتوى التجريبية ناقصة.");
+    return id;
+  };
+  try {
+    const who = REVIEW_CONTENT_MEMBER;
+    const member = await fakeMember(stack, db, who.email, who.name, deps);
+    const buyer = await fakeMember(
+      stack,
+      db,
+      REVIEW_CONTENT_BUYER.email,
+      REVIEW_CONTENT_BUYER.name,
+      deps,
+    );
+    const reporter = await fakeMember(
+      stack,
+      db,
+      REVIEW_CASE_REPORTERS[0].email,
+      REVIEW_CASE_REPORTERS[0].name,
+      deps,
+    );
+    const moderator = await fakeMember(
+      stack,
+      db,
+      REVIEW_MODERATOR.email,
+      REVIEW_MODERATOR.name,
+      deps,
+    );
+    const owner = await one("select id::text as id from auth.users where email = $1", [
+      REVIEW_BUYER_EMAIL,
+    ]);
+    const titles = {
+      pending: "سماعة تجريبية عليها صفقة معلّقة",
+      hidden: "شاحن تجريبي مخفي",
+      reported: "حقيبة تجريبية عليها بلاغ",
+      sold: "مصباح مكتب تجريبي مباع",
+      wanted: "أبحث عن طابعة تجريبية",
+    };
+    const present = await db.query("select 1 from public.listing where seller_id = $1 limit 1", [
+      member,
+    ]);
+    if (present.rowCount === 0) {
+      const tools = await loadTools(stack);
+      const category = await one(
+        "select id::text as id from public.category where key = 'electronics'",
+        [],
+      );
+      const ids: Record<string, string> = {};
+      for (const [index, key] of (["pending", "hidden", "reported", "sold"] as const).entries()) {
+        ids[key] = await insertReviewListing(db, tools, {
+          sellerId: member,
+          categoryId: category,
+          item: {
+            title: titles[key],
+            detail: "نص تجريبي لصفحة المحتوى في الإدارة.",
+            category: "electronics",
+            condition: "good",
+            priceMinor: 12_000,
+            negotiable: true,
+          },
+          svg: picture("electronics", index),
+          width: 800,
+          height: 600,
+          hoursAgo: 30 + index,
+        });
+      }
+      await db.query("begin");
+      try {
+        const wanted = await one(
+          `insert into public.wanted_request (requester_id, category_id, title, description,
+                                              budget_minor, urgent, expires_at)
+           values ($1, $2, $3, 'نص تجريبي لطلب شراء مخفي.', 20000, true, now() + interval '30 days')
+           returning id::text as id`,
+          [member, category, titles.wanted],
+        );
+        const deal = async (listing: string | undefined, title: string) => {
+          const conversation = await one(
+            `insert into public.conversation (listing_id, buyer_id, seller_id, context_snapshot,
+                                              last_seq, last_activity_at)
+             values ($1, $2, $3, jsonb_build_object('title', $4::text, 'price_minor', 12000,
+                     'is_negotiable', true, 'thumbnail_media_id', null), 1, now())
+             returning id::text as id`,
+            [listing, buyer, member, title],
+          );
+          await db.query(
+            "insert into public.conversation_member (conversation_id, user_id) values ($1, $2), ($1, $3)",
+            [conversation, buyer, member],
+          );
+          const message = await one(
+            `insert into public.message (conversation_id, message_seq, sender_id, type,
+                                         client_message_id)
+             values ($1, 1, $2, 'deal', gen_random_uuid()) returning id::text as id`,
+            [conversation, member],
+          );
+          return one(
+            `insert into public.deal (conversation_id, message_id, listing_id, seller_id, buyer_id,
+                                      seller_confirmed_at, expires_at)
+             values ($1, $2, $3, $4, $5, now(), now() + interval '7 days') returning id::text as id`,
+            [conversation, message, listing, member, buyer],
+          );
+        };
+        await deal(ids.pending, titles.pending);
+        const done = await deal(ids.sold, titles.sold);
+        await db.query(
+          `update public.deal set status = 'completed', buyer_confirmed_at = now(),
+                  completed_at = now(), version = version + 1 where id = $1`,
+          [done],
+        );
+        await db.query(
+          `update public.listing set status = 'sold', sold_at = now(), version = version + 1,
+                  updated_at = now() where id = $1`,
+          [ids.sold],
+        );
+        await insertReview(db, done, member, buyer, "buyer", 1, "تعليق غير لائق. (نص تجريبي)");
+        await insertReview(db, done, buyer, member, "seller", 4, "تعامل جيد. (تقييم تجريبي)");
+        const review = await one(
+          "select id::text as id from public.review where deal_id = $1 and author_id = $2",
+          [done, member],
+        );
+        for (const [type, id, reason, notice] of [
+          ["listing", ids.hidden, "الصورة لا تخص الغرض. (نص تجريبي)", "fraud"],
+          ["wanted", wanted, "كرر الطلب نفسه. (نص تجريبي)", "spam"],
+          ["review", review, "شتيمة في التعليق. (نص تجريبي)", "harassment"],
+        ] as const) {
+          await db.query(
+            "select app.hide_content($1, $2, $3, $4, $5::text::public.report_reason, null)",
+            [owner, type, id, reason, notice],
+          );
+        }
+        await db.query(
+          `select app.reset_display_name($1, $2, 'اسم غير لائق. (نص تجريبي)',
+                                         'inappropriate_content', null)`,
+          [owner, member],
+        );
+        for (const [by, type, target, reason, label] of [
+          [reporter, "listing", ids.reported, "fraud", titles.reported],
+          [moderator, "user", member, "harassment", who.name],
+        ] as const) {
+          await db.query(
+            `insert into public.report (reporter_id, target_type, target_id, target_user_id, reason,
+                                        details, target_label)
+             values ($1, $2::text::public.report_target_type, $3, $4,
+                     $5::text::public.report_reason, 'بلاغ مراجعة تجريبي', $6)`,
+            [by, type, target, member, reason, label],
+          );
+        }
+        await db.query("commit");
+      } catch (error) {
+        await db.query("rollback");
+        throw error;
+      }
+    }
+    // The latest hidden first in the list, above what the tests left in the local database.
+    for (const [table, column] of [
+      ["listing", "seller_id"],
+      ["wanted_request", "requester_id"],
+      ["review", "author_id"],
+    ] as const) {
+      await db.query(
+        `update public.${table} set moderation_hidden_at = now(), version = version + 1
+          where ${column} = $1 and moderation_hidden_at is not null`,
+        [member],
+      );
+    }
+    const listing = (title: string) =>
+      one("select id::text as id from public.listing where seller_id = $1 and title = $2", [
+        member,
+        title,
+      ]);
+    const review = await db.query<{ id: string; deal: string }>(
+      "select id::text as id, deal_id::text as deal from public.review where author_id = $1",
+      [member],
+    );
+    return {
+      member,
+      pending: await listing(titles.pending),
+      hiddenListing: await listing(titles.hidden),
+      reported: await listing(titles.reported),
+      hiddenWanted: await one(
+        "select id::text as id from public.wanted_request where requester_id = $1",
+        [member],
+      ),
+      hiddenReview: review.rows[0]?.id ?? "",
+      deal: review.rows[0]?.deal ?? "",
+    };
+  } finally {
+    await db.end();
+  }
+}

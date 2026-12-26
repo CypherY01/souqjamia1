@@ -552,6 +552,18 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **الأحداث:** `moderation.unsuspended` و`moderation.unbanned` (بريد مطلوب)، بنص ثابت بلا سبب ولا مراجع.
 - **أدوات الاختبار:** `tests/integration/admin-accounts.test.ts`؛ بيانات المراجعة `seedReviewAccounts` (بعد `seedReviewCases`) و`pnpm review:shots <url> --only=accounts`.
 
+## إشراف المحتوى والأسماء المحجوزة (المهمة 7.5، DEC115)
+
+- **من يرى ويتصرف:** `app.content_owner_visible(staff, owner)`: المالك كل المحتوى، والمشرف محتوى من لا دور له ومحتوى نفسه (قراءة فقط). التقييم بعد ظهوره فقط (DEC108 أ). غيره `NOT_FOUND` واحد. محتوى النفس `SELF_ACTION`، ومشرف له بلاغ مفتوح على صاحبه أو محتواه `FORBIDDEN`.
+- **الكتابة:** `app.moderate_content(type, id, action, reason, notice_reason, version)` (API090 وAPI116 وAPI117) فوق `app.hide_content` من 7.3 و`app.unhide_content` الداخلية. إخفاء محتوى عليه قضية مفتوحة يستطيع القارئ مراجعتها `STATE_CONFLICT`: القرار من القضية (DEC115 د). و`app.moderate_profile(id, action, reason, notice_reason, version)` (API118، بنسخة الملف لا الحساب) فوق `app.reset_display_name` و`app.remove_avatar` الداخليتين.
+- **الرفع:** يعود المحتوى بحالته الآن. العروض الملغاة لا تعود، والصفقة المعلّقة لم تُمس، والطلب المنتهي أثناء الإخفاء يعود مغلقاً. `app.running_hide(type, id)` هو الإخفاء القائم، ومنه السبب الذي يراه صاحبه.
+- **قرار إخفاء على محتوى مخفي (إصلاح):** `app.decide_report` يغلق القضية بالإخفاء القائم، بلا إجراء ثانٍ ولا إشعار ثانٍ. وقرارا القضية الجديدان `reset_display_name` و`remove_avatar` لقضية العضو فقط.
+- **التقييم المخفي (إصلاح):** `app.deal_reviews_for` لا يعطي من قُيّم النجوم ولا التعليق (`received_hidden`)، ويعطي الكاتب السبب (`mine_hidden_reason`).
+- **القراءات (DEC77):** `app.admin_contents` (API089 وتبويبات الصفحة)، و`app.admin_content` و`_reports` و`_history`، و`app.moderatable_targets(type, ids)` («راجع في الإدارة»؛ لا صف لمن لا دور له، وبلا جلسة إدارة)، و`app.my_hidden_content(type, ids)` (السبب لصاحبه). كل فتح يُدقَّق: `app.open_admin_content` (`content.viewed`) و`app.content_image_access` (`content.image_viewed`، لأن نسخ المخفي العامة أُزيلت).
+- **الأسماء:** `app.display_name_reserved(name)` القاعدة نفسها في `packages/domain/src/account/reserved-names.ts`، و`tests/integration/reserved-names.test.ts` يقارنهما: أي تغيير في واحد يكون في الاثنين، بهجرة جديدة. يرفضها مُطلق التسجيل و`app.update_profile` عند تغيير الاسم فقط، فالحسابات القائمة لا تتأثر. والاسم الذي أزالته الإدارة (`moderation_log.previous_name`، للإدارة فقط) لا يعود لصاحبه. المهمة 8.1 تحذفه مع بيانات الحساب.
+- **الأحداث:** `moderation.content_unhidden` و`moderation.name_reset` و`moderation.avatar_removed`، داخل الموقع فقط. `app.my_notifications` يعطي وجهة إشعار المحتوى (`notice_tab`، `notice_deal_id`).
+- **أدوات الاختبار:** `tests/integration/admin-content.test.ts`؛ بيانات المراجعة `seedReviewContent` و`pnpm review:shots <url> --only=content`.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.

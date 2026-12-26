@@ -189,7 +189,7 @@ ReporterOutcome:
 
 ReportDecision:
   type: string
-  enum: [dismiss, warn, hide_content, reset_display_name, remove_avatar, suspend_7d, suspend_30d, ban]
+  enum: [dismiss, warn, hide_content, suspend_7d, suspend_30d, ban, reset_display_name, remove_avatar]
   description: >-
     القيمة ban للمالك فقط (القسم 6.2). reset_display_name وremove_avatar لبلاغ عن عضو فقط
     (DEC115 ل).

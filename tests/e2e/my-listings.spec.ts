@@ -75,7 +75,7 @@ test("FR24 the tabs are plain links, and the hidden listing has no action", asyn
     "/account/listings?status=archived",
   );
   const hidden = card(page, `كرسي مخفي إدارياً ${word}`);
-  await expect(hidden.getByText("مخفي إدارياً", { exact: true })).toBeVisible();
+  await expect(hidden.getByText("مخفي من الإدارة", { exact: true })).toBeVisible();
   await expect(hidden.getByRole("button")).toHaveCount(0);
   await expect(hidden.getByRole("link")).toHaveCount(0);
   await expect(

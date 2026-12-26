@@ -431,6 +431,7 @@ describe("DEC108 a: a review shows once both reviewed or 14 days after completio
     const asSeller = await readDeal(ctx(p.seller.identity), completed.id);
     expect(asSeller.review_received).toBe(true);
     expect(asSeller.received_review).toEqual({
+      hidden: false,
       // Task 7.2 (DEC110 k): no id before it shows, so no «أبلغ» either.
       id: null,
       shown: false,
