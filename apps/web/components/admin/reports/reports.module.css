@@ -534,6 +534,11 @@
     margin: var(--space-1) var(--space-4) var(--space-4);
   }
 
+  /* Owner review of 7.5 (item 1): what follows the note («افتح القضية») has the same space. */
+  .panel > .note + * {
+    margin: 0 var(--space-4) var(--space-4);
+  }
+
   .panel .decisionForm {
     flex: 1 1 auto;
     gap: 0;

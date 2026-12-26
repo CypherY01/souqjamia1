@@ -226,9 +226,11 @@
 
 /* Task 7.2 (owner edit 1): «راسل البائع» and the profile's ⋮ (report) on one line. */
 /* Owner review of 7.2 (item 1): «راسل البائع» keeps its own size (as in 6.2), the ⋮ beside it. */
+/* Owner review of 7.5 (item 2): the usual space between sections before the tabs. */
 .contactRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  margin-block-end: var(--space-5);
 }

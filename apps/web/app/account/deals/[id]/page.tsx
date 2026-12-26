@@ -55,7 +55,7 @@ function MyReviewSection({ deal }: { deal: Deal }) {
         <h2 id="my-review">{t("reviews.mine.title")}</h2>
         {mine.hidden && (
           <p>
-            <Badge variant="neutral">{t("reviews.mine.hiddenBadge")}</Badge>
+            <Badge variant="urgent">{t("reviews.mine.hiddenBadge")}</Badge>
           </p>
         )}
         <RatingStars rating={mine.rating} />

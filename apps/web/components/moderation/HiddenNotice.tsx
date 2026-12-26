@@ -39,7 +39,7 @@ export function HiddenNotice({
 }) {
   return (
     <div className={className} data-moderation-hidden="">
-      <Badge variant="neutral">
+      <Badge variant="urgent">
         {type === "listing" ? t("myListings.card.hidden") : t("wanted.mine.card.hidden")}
       </Badge>
       <p className={noteClassName}>{hiddenText(type, reason, contactEmail)}</p>
