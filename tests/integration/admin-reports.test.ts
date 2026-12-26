@@ -884,6 +884,36 @@ describe("BR36 and DEC39: each decision's effect", () => {
     expect((await open(boss, l)).target_now).toBe("hidden");
   });
 
+  it("DEC115 d hiding content that is already hidden closes the case as actioned, with one notice to its owner", async () => {
+    const boss = await owner();
+    const second = await newMember("مالك ثانٍ تجريبي");
+    await makeOwner(second);
+    const seller = await newMember();
+    const reporter = await newMember();
+    const listing = await fixtureListing(seller.id, { title: "إعلان بلاغين تجريبي" });
+    const target = { target_type: "listing", target_id: listing, reason: "fraud" };
+    // The first reviewer's own report stays open when they decide the member's report.
+    const own = await report(boss, target);
+    const other = await report(reporter, target);
+    await decide(boss, other, "hide_content", "fraud");
+    expect(await statusOf(own)).toBe("received");
+    expect(await notificationsOf(seller.id, "moderation.content_hidden")).toBe(1);
+
+    const decided = await decide(second, own, "hide_content", "fraud");
+    expect(decided.status).toBe("actioned");
+    expect(await notificationsOf(seller.id, "moderation.content_hidden")).toBe(1);
+    expect(await notificationsOf(boss.id, "report.closed")).toBeGreaterThan(0);
+    expect(
+      Number(
+        await scalar<string>(
+          dbPool(),
+          "select count(*)::text from public.moderation_log where target_id = $1 and action = 'hide_content'",
+          [listing],
+        ),
+      ),
+    ).toBe(1);
+  });
+
   it("BR36 hiding a review removes it from the profile's reviews", async () => {
     const boss = await owner();
     const p = await pair();

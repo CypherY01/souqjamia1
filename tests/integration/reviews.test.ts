@@ -507,6 +507,26 @@ describe("DEC108 a: a review shows once both reviewed or 14 days after completio
     expect(await ratingOf(p.seller.id)).toEqual({ count: 0, average: null });
     expect((await profileReviews(db, p.seller.id))?.reviews).toEqual([]);
   });
+
+  it("DEC115 t the subject of a hidden review sees neither its stars nor its comment; the author still does", async () => {
+    const p = await pair();
+    const completed = await completedDeal(p);
+    const written = await review(p.buyer, completed.id, 1, "تعليق مسيء تجريبي");
+    await review(p.seller, completed.id, 5);
+    await dbPool().query(
+      `update public.review set moderation_hidden_at = now(), moderation_reason = 'other',
+              version = version + 1 where id = $1`,
+      [written.id],
+    );
+    const asSubject = await readDeal(ctx(p.seller.identity), completed.id);
+    expect(JSON.stringify(asSubject)).not.toContain("تعليق مسيء تجريبي");
+    expect(asSubject.received_review).toMatchObject({ id: null, rating: null, comment: null });
+    expect((await readDeal(ctx(p.buyer.identity), completed.id)).my_review).toMatchObject({
+      id: written.id,
+      rating: 1,
+      comment: "تعليق مسيء تجريبي",
+    });
+  });
 });
 
 describe("DEC108 d: the author of a shown review", () => {
