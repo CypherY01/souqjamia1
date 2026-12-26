@@ -4,7 +4,7 @@
 // Needs `pnpm db:start` and applied migrations; run with `pnpm test:integration`.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { ACCOUNT_CHOICE_INPUT, accountActionOptions, isLift } from "@souq/domain";
+import { ACCOUNT_CHOICE_INPUT, accountActionOptions, isLift, isProfileAction } from "@souq/domain";
 import { t } from "@souq/i18n";
 import {
   actOnAccount,
@@ -583,8 +583,12 @@ describe("API088: the limits of an action", () => {
           owner: staff === boss,
           account: state as keyof typeof states,
           suspendedUntil: current.suspended_until,
+          hasAvatar: false,
+          nameSystem: false,
           now: new Date(),
         })) {
+          // The name and the avatar are API118's (tests/integration/admin-content.test.ts).
+          if (isProfileAction(choice)) continue;
           const member = await newMember();
           await prepare(member.id);
           const code = await codeOf(() =>

@@ -404,4 +404,39 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
       "DEC77 app.admin_report_reviewers(): a third party without the owner role is FORBIDDEN",
     guest: "DEC77 app.admin_report_reviewers(): a guest is UNAUTHENTICATED",
   },
+  "app.admin_contents(text, text, listing_status, text, uuid, integer)": {
+    reads:
+      "API089 and the page's tabs: the listings, requests or shown reviews a staff member may see (task 7.5)",
+    thirdParty: "DEC77 app.admin_contents(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_contents(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_content(text, uuid)": {
+    reads:
+      "one listing, request or shown review for a staff member who may see its owner (task 7.5)",
+    thirdParty: "DEC77 app.admin_content(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_content(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_content_reports(text, uuid)": {
+    reads: "DEC115 d: the open cases on a content that the staff member may review (task 7.5)",
+    thirdParty: "DEC77 app.admin_content_reports(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_content_reports(): a guest is UNAUTHENTICATED",
+  },
+  "app.admin_content_history(text, uuid)": {
+    reads: "DEC115 z: the hidings of a content and their liftings (task 7.5)",
+    thirdParty: "DEC77 app.admin_content_history(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_content_history(): a guest is UNAUTHENTICATED",
+  },
+  "app.moderatable_targets(text, uuid[])": {
+    reads:
+      "DEC115 s: which targets the reader may act on as staff, for «راجع في الإدارة» (task 7.5)",
+    thirdParty: "DEC77 app.moderatable_targets(): a third party without a role reads no row",
+    guest: "DEC77 app.moderatable_targets(): a guest is UNAUTHENTICATED",
+  },
+  "app.my_hidden_content(text, uuid[])": {
+    reads:
+      "DEC115 w: the reason the session's member was told for their own hidden content (task 7.5)",
+    thirdParty:
+      "DEC77 app.my_hidden_content(): a third party reads no row of another member's content",
+    guest: "DEC77 app.my_hidden_content(): a guest is UNAUTHENTICATED",
+  },
 };

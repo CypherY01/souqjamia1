@@ -9,6 +9,7 @@ import {
   defaultNoticeReason,
   noticeReasonsFor,
   suspensionExtends,
+  contentAction,
   type DecisionContext,
 } from "@souq/domain";
 
@@ -22,6 +23,8 @@ function context(overrides: Partial<DecisionContext> = {}): DecisionContext {
     account: "active",
     suspendedUntil: null,
     memberDeleted: false,
+    hasAvatar: true,
+    nameSystem: false,
     now,
     ...overrides,
   };
@@ -127,19 +130,36 @@ describe("DEC114 n: the actions offered on an account", () => {
       owner: true,
       account: "active",
       suspendedUntil: null,
+      hasAvatar: true,
+      nameSystem: false,
       now,
       ...overrides,
     }).map((option) => `${option.choice}${option.blocked === null ? "" : `:${option.blocked}`}`);
 
   it("DEC114 n an active account: no lifting; a ban for the owner only", () => {
-    expect(offered()).toEqual(["warning", "suspend_7d", "suspend_30d", "ban"]);
-    expect(offered({ owner: false })).toEqual(["warning", "suspend_7d", "suspend_30d"]);
+    expect(offered()).toEqual([
+      "warning",
+      "reset_display_name",
+      "remove_avatar",
+      "suspend_7d",
+      "suspend_30d",
+      "ban",
+    ]);
+    expect(offered({ owner: false })).toEqual([
+      "warning",
+      "reset_display_name",
+      "remove_avatar",
+      "suspend_7d",
+      "suspend_30d",
+    ]);
   });
 
   it("DEC114 n a suspended account: the lifting first; DEC113 what does not extend is blocked", () => {
     expect(offered({ owner: false, account: "suspended", suspendedUntil: days(20) })).toEqual([
       "unsuspend",
       "warning",
+      "reset_display_name",
+      "remove_avatar",
       "suspend_7d:not_extending",
       "suspend_30d",
     ]);
@@ -149,14 +169,54 @@ describe("DEC114 n: the actions offered on an account", () => {
     expect(offered({ account: "banned" })).toEqual([
       "unban",
       "warning",
+      "reset_display_name",
+      "remove_avatar",
       "suspend_7d:banned",
       "suspend_30d:banned",
       "ban:banned",
     ]);
     expect(offered({ owner: false, account: "banned" })).toEqual([
       "warning",
+      "reset_display_name",
+      "remove_avatar",
       "suspend_7d:banned",
       "suspend_30d:banned",
     ]);
+  });
+});
+
+describe("DEC115 l and y: the two profile decisions", () => {
+  it("DEC115 l a case on a member offers them; no avatar or a name the site gave blocks one", () => {
+    expect(choices({ targetType: "user" })).toMatchObject({
+      reset_display_name: null,
+      remove_avatar: null,
+    });
+    expect(choices({ targetType: "user", hasAvatar: false, nameSystem: true })).toMatchObject({
+      reset_display_name: "system_name",
+      remove_avatar: "no_avatar",
+    });
+    expect(Object.keys(choices({ targetType: "listing" }))).not.toContain("remove_avatar");
+  });
+});
+
+describe("DEC115 c, d and h: the one action a content allows", () => {
+  const free = {
+    hidden: false,
+    isSelf: false,
+    reporterBlocked: false,
+    ownerDeleted: false,
+    openReports: 0,
+  };
+  it("hides a visible content and shows a hidden one again", () => {
+    expect(contentAction(free)).toEqual({ action: "hide", blocked: null });
+    expect(contentAction({ ...free, hidden: true })).toEqual({ action: "unhide", blocked: null });
+  });
+  it.each([
+    [{ isSelf: true }, "self"],
+    [{ reporterBlocked: true }, "reporter"],
+    [{ openReports: 2 }, "open_reports"],
+    [{ hidden: true, ownerDeleted: true }, "owner_deleted"],
+  ] as const)("%o is blocked with its reason", (change, blocked) => {
+    expect(contentAction({ ...free, ...change }).blocked).toBe(blocked);
   });
 });
