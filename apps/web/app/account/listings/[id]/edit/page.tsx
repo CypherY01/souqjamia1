@@ -10,12 +10,14 @@ import { notFound } from "next/navigation";
 import { canEditListing } from "@souq/domain";
 import { t } from "@souq/i18n";
 import { EditListingForm } from "../../../../../components/listings/EditListingForm";
+import { hiddenText } from "../../../../../components/moderation/HiddenNotice";
 import { Alert } from "../../../../../components/ui/Alert";
 import { LinkButton } from "../../../../../components/ui/Button";
 import { memberDenial } from "../../../../../lib/auth/guards";
 import { requireMemberPage } from "../../../../../lib/auth/page";
 import { loadCatalog } from "../../../../../lib/catalog";
 import { appDb } from "../../../../../lib/db/app-client";
+import { serverEnv } from "../../../../../lib/env";
 import { traceIdOf } from "../../../../../lib/http/trace";
 import { loadOwnerListing } from "../../../../../lib/listings/pages";
 import { routes } from "../../../../../lib/routes";
@@ -51,15 +53,13 @@ export default async function EditListingPage({ params }: Props) {
 
   if (!canEditListing(listing)) {
     const reason = listing.moderation_hidden
-      ? "hidden"
-      : listing.status === "sold"
-        ? "sold"
-        : "archived";
+      ? hiddenText("listing", listing.moderation_reason, serverEnv().CONTACT_EMAIL)
+      : t(`myListings.edit.notEditable.${listing.status === "sold" ? "sold" : "archived"}`);
     return (
       <div className={page.page}>
         <h1>{t("myListings.edit.title")}</h1>
         <Alert variant="info" title={t("myListings.edit.notEditableTitle")}>
-          <p>{t(`myListings.edit.notEditable.${reason}`)}</p>
+          <p>{reason}</p>
         </Alert>
         <p className={page.action}>
           <LinkButton href={routes.account.listings}>{t("myListings.edit.back")}</LinkButton>

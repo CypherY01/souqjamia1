@@ -25,9 +25,9 @@ import { api, type ApiFailure } from "../../lib/client/api";
 import { useHydrated } from "../../lib/client/use-hydrated";
 import type { OwnerListing } from "../../lib/listings/owner";
 import { routes } from "../../lib/routes";
+import { HiddenNotice } from "../moderation/HiddenNotice";
 import { SafeText } from "../text/SafeText";
 import { Alert } from "../ui/Alert";
-import { Badge } from "../ui/Badge";
 import { Button, buttonClassName, LinkButton } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { DateText, Price } from "../ui/Display";
@@ -42,6 +42,8 @@ interface MyListingsProps {
   initialCursor: string | null;
   /** The server's time of the page, as ISO text. */
   now: string;
+  /** CONTACT_EMAIL, for a hidden one (DEC115 w). */
+  contactEmail: string;
 }
 
 type LoadState = { kind: "idle" } | { kind: "loading" } | { kind: "failed" };
@@ -104,6 +106,7 @@ function when(item: OwnerListing): { label: string; value: string } {
 }
 
 interface ItemProps {
+  contactEmail: string;
   item: OwnerListing;
   now: number;
   busy: boolean;
@@ -112,7 +115,7 @@ interface ItemProps {
   index: number;
 }
 
-function Item({ item, now, busy, failure, onAction, index }: ItemProps) {
+function Item({ contactEmail, item, now, busy, failure, onAction, index }: ItemProps) {
   const actions = allowedListingActions(item, now);
   const editable = canEditListing(item);
   const time = when(item);
@@ -154,10 +157,13 @@ function Item({ item, now, busy, failure, onAction, index }: ItemProps) {
             {time.label} <DateText value={time.value} />
           </p>
           {item.moderation_hidden && (
-            <div className={styles.hidden}>
-              <Badge variant="neutral">{t("myListings.card.hidden")}</Badge>
-              <p className={styles.note}>{t("myListings.card.hiddenBody")}</p>
-            </div>
+            <HiddenNotice
+              type="listing"
+              reason={item.moderation_reason}
+              contactEmail={contactEmail}
+              className={styles.hidden}
+              noteClassName={styles.note}
+            />
           )}
           {item.status === "archived" && !item.moderation_hidden && (
             <ArchiveNote item={item} now={now} />
@@ -282,7 +288,13 @@ function Item({ item, now, busy, failure, onAction, index }: ItemProps) {
   );
 }
 
-export function MyListings({ tab, initialItems, initialCursor, now }: MyListingsProps) {
+export function MyListings({
+  tab,
+  initialItems,
+  initialCursor,
+  now,
+  contactEmail,
+}: MyListingsProps) {
   const [items, setItems] = useState(initialItems);
   const [cursor, setCursor] = useState(initialCursor);
   const [load, setLoad] = useState<LoadState>({ kind: "idle" });
@@ -359,6 +371,7 @@ export function MyListings({ tab, initialItems, initialCursor, now }: MyListings
         <ul className={styles.list}>
           {items.map((item, index) => (
             <Item
+              contactEmail={contactEmail}
               key={item.id}
               item={item}
               now={time}

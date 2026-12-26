@@ -11,6 +11,7 @@ import { SafeText } from "../text/SafeText";
 import { Avatar } from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
 import { DateText } from "../ui/Display";
+import { AdminReviewLink } from "../reports/AdminReviewLink";
 import { ReportButton } from "../reports/ReportButton";
 import type { FavoriteMode } from "../../lib/favorites/mode";
 import { RatingStars } from "./RatingStars";
@@ -34,11 +35,25 @@ function Author({ review }: { review: PublicReview }) {
   );
 }
 
+function reviewName(review: PublicReview): string {
+  return review.author.state === "deleted" || review.author.display_name === null
+    ? t("reviews.author.deleted")
+    : review.author.display_name;
+}
+
+function reviewReportName(review: PublicReview): string {
+  return review.author.state === "deleted" || review.author.display_name === null
+    ? t("reports.button.reviewFormer")
+    : t("reports.button.reviewName", { name: review.author.display_name });
+}
+
 /** Task 7.2 (DEC110 k): «أبلغ» in each review's footer, never on the reader's own review. */
 export interface ReviewReport {
   mode: FavoriteMode;
   viewerId: string | null;
   returnTo: string;
+  /** Task 7.5 (DEC115 s): the reviews a staff reader opens in the panel instead. */
+  moderatable?: ReadonlySet<string>;
 }
 
 export function ReviewList({
@@ -74,18 +89,22 @@ export function ReviewList({
             <p className={styles.muted}>
               <DateText value={review.created_at} />
             </p>
+            {report?.moderatable?.has(review.id) === true && (
+              <AdminReviewLink
+                type="review"
+                id={review.id}
+                accessibleName={t("reports.button.adminOf", { name: reviewName(review) })}
+              />
+            )}
             {report !== undefined &&
+              report.moderatable?.has(review.id) !== true &&
               (review.author.id === null || review.author.id !== report.viewerId) && (
                 <ReportButton
                   targetType="review"
                   targetId={review.id}
                   mode={report.mode}
                   returnTo={report.returnTo}
-                  accessibleName={
-                    review.author.state === "deleted" || review.author.display_name === null
-                      ? t("reports.button.reviewFormer")
-                      : t("reports.button.reviewName", { name: review.author.display_name })
-                  }
+                  accessibleName={reviewReportName(review)}
                 />
               )}
           </div>

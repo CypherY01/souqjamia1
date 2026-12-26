@@ -42,6 +42,7 @@ import { Checkbox, Select } from "../../ui/Field";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { TextArea } from "../../ui/TextArea";
 import { ActionFrame, adminReasonError, focusField, ReauthStep } from "../ActionFrame";
+import { PendingDealNote } from "../PendingDealNote";
 import styles from "./reports.module.css";
 
 type Decision = enums.ReportDecision;
@@ -318,6 +319,8 @@ export function DecisionForm({
     suspendedUntil: account.suspended_until === null ? null : new Date(account.suspended_until),
     // DEC114 k: only a finally deleted member (no name any more); a pending deletion does not stop it.
     memberDeleted: detail.target_user_id !== null && detail.target_user_name === null,
+    hasAvatar: account.has_avatar,
+    nameSystem: account.name_system,
     now: new Date(now),
   });
   const choices = options.map((option) => ({
@@ -329,6 +332,8 @@ export function DecisionForm({
       : { disabledReason: t(`admin.decision.blocked.${option.blocked}`) }),
   }));
   const others = detail.open_on_target - 1;
+  // DEC115 d: content hidden already: the case closes with it, and nothing new is told.
+  const alreadyHidden = decision === "hide_content" && detail.target_now === "hidden";
   const closesOthers = BULK_CLOSE_TARGETS.includes(detail.target_type) && others > 0;
 
   async function send(body: Record<string, unknown>): Promise<void> {
@@ -451,7 +456,12 @@ export function DecisionForm({
             {t("admin.decision.closesOthers", { count: String(others) })}
           </p>
         )}
-        {decision !== "" && decision !== "dismiss" && (
+        {alreadyHidden && <p className={styles.note}>{t("admin.decision.alreadyHidden")}</p>}
+        {decision === "hide_content" &&
+          !alreadyHidden &&
+          detail.pending_deal &&
+          detail.target_user_id !== null && <PendingDealNote memberId={detail.target_user_id} />}
+        {decision !== "" && decision !== "dismiss" && !alreadyHidden && (
           <Select
             id={`${prefix}-notice`}
             label={t("admin.decision.notice")}

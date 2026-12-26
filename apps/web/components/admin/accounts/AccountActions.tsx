@@ -7,6 +7,7 @@
 //  - The member's reason (its name only is sent) for a warning, a suspension and a ban, none
 //    chosen at the start; hidden for a lifting (DEC114 e). The staff's own reason is always
 //    required and never reaches the member. A ban asks for an explicit confirmation.
+//  - «إعادة ضبط الاسم» and «إزالة الصورة» (task 7.5, API118) are choices of the same form.
 //  - STATE_CONFLICT says the account changed, reads the page again and keeps what was typed.
 //  - Oneself, or a moderator with an open report on the member (DEC114 w and z): the reason in
 //    words instead of the form.
@@ -17,6 +18,7 @@ import {
   ADMIN_REASON_MAX,
   accountActionOptions,
   isLift,
+  isProfileAction,
   noticeReasonsFor,
   parseAdminReason,
   type AccountChoice,
@@ -128,6 +130,8 @@ export function AccountActionForm({
     owner,
     account: detail.account_status,
     suspendedUntil: suspendedUntil === null ? null : new Date(suspendedUntil),
+    hasAvatar: detail.has_avatar,
+    nameSystem: detail.name_system,
     now: new Date(now),
   });
   // After a conflict the page reads the account again: a choice no longer offered is dropped.
@@ -135,9 +139,9 @@ export function AccountActionForm({
     options.find((option) => option.choice === picked && option.blocked === null)?.choice ?? "";
   const needsNotice = choice !== "" && !isLift(choice);
 
-  async function send(body: Record<string, unknown>): Promise<void> {
+  async function send(path: string, body: Record<string, unknown>): Promise<void> {
     setSending(true);
-    const result = await api.request(routes.api.adminAccountAction(detail.id), { body });
+    const result = await api.request(path, { body });
     setSending(false);
     if (result.ok) {
       setPicked("");
@@ -148,7 +152,7 @@ export function AccountActionForm({
       return;
     }
     if (result.code === "REAUTH_REQUIRED") {
-      setReauth(() => () => send(body));
+      setReauth(() => () => send(path, body));
       return;
     }
     if (result.code === "ADMIN_SESSION_EXPIRED") {
@@ -198,7 +202,17 @@ export function AccountActionForm({
     }
     setErrors({});
     if (preview) return;
-    void send({
+    // Task 7.5 (DEC115 e): the name and the avatar are API118's, with the profile's version.
+    if (isProfileAction(choice)) {
+      void send(routes.api.adminProfileModeration(detail.id), {
+        action: choice,
+        reason: parsed.value,
+        notice_reason: notice,
+        expected_version: detail.profile_version,
+      });
+      return;
+    }
+    void send(routes.api.adminAccountAction(detail.id), {
       ...ACCOUNT_CHOICE_INPUT[choice],
       reason: parsed.value,
       ...(needsNotice ? { notice_reason: notice } : {}),

@@ -1,7 +1,7 @@
 "use client";
 // Task 7.1 (DEC109 h): the admin panel's sections. Only the sections that exist: «الرئيسية»,
-// «البلاغات» with its open count (task 7.3), «الأعضاء» (task 7.4), and «الأدوار» for the owner role (API100 to API102).
-// Each later task adds its own (7.5 to 7.9).
+// «البلاغات» with its open count (task 7.3), «الأعضاء» (task 7.4), «المحتوى» (task 7.5), and «الأدوار»
+// for the owner role (API100 to API102). Each later task adds its own (7.6 to 7.9).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { t } from "@souq/i18n";
@@ -19,6 +19,7 @@ export function AdminNav({ owner, openReports }: { owner: boolean; openReports: 
       section: true,
     },
     { href: routes.admin.accounts, label: t("admin.nav.accounts"), count: null, section: true },
+    { href: routes.admin.content, label: t("admin.nav.content"), count: null, section: true },
     ...(owner
       ? [{ href: routes.admin.roles, label: t("admin.nav.roles"), count: null, section: false }]
       : []),

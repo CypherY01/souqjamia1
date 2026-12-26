@@ -163,6 +163,19 @@ function HistoryItem({ item }: { item: AccountHistoryItem }) {
           {t(`reports.reason.${item.notice_reason}.label`)}
         </p>
       )}
+      {item.previous_name !== null && (
+        <p>
+          <span className={caseStyles.muted}>{t("admin.account.previousName")}</span>{" "}
+          <Plain text={item.previous_name} />
+        </p>
+      )}
+      {item.target_type !== "user" && (
+        <p>
+          <a href={routes.admin.contentItem(item.target_type, item.target_id)}>
+            {t("admin.account.openContent")}
+          </a>
+        </p>
+      )}
       {item.own_report ? (
         <p className={caseStyles.muted}>{t("admin.account.ownReport")}</p>
       ) : (

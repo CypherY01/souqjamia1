@@ -10,8 +10,10 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { t } from "@souq/i18n";
 import { ContactButton } from "../../../components/conversations/ContactButton";
+import { AdminReviewLink } from "../../../components/reports/AdminReviewLink";
 import { ReportButton } from "../../../components/reports/ReportButton";
 import reportStyles from "../../../components/reports/reports.module.css";
+import { pageModeratable } from "../../../lib/admin/content-pages";
 import { pageSession } from "../../../lib/auth/page";
 import { favoriteModeOf } from "../../../lib/favorites/mode";
 import { SafeText } from "../../../components/text/SafeText";
@@ -81,12 +83,17 @@ export default async function WantedItemPage({ params }: Props) {
       {/* Task 7.2 (DEC110 k): «أبلغ عن الطلب», a small line of its own, not for the owner. */}
       {wanted.capabilities.disabled_reason !== "own_content" && (
         <div className={reportStyles.row}>
-          <ReportButton
-            targetType="wanted"
-            targetId={wanted.id}
-            mode={favoriteModeOf(await pageSession())}
-            returnTo={routes.wantedItem(wanted.id)}
-          />
+          {/* Task 7.5 (DEC115 s): the panel instead, for a staff member who may act. */}
+          {(await pageModeratable("wanted", [wanted.id])).has(wanted.id) ? (
+            <AdminReviewLink type="wanted" id={wanted.id} />
+          ) : (
+            <ReportButton
+              targetType="wanted"
+              targetId={wanted.id}
+              mode={favoriteModeOf(await pageSession())}
+              returnTo={routes.wantedItem(wanted.id)}
+            />
+          )}
         </div>
       )}
       {wanted.capabilities.disabled_reason === "own_content" && (

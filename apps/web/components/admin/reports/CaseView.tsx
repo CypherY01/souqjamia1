@@ -5,6 +5,7 @@
 // SafeText without links; the reported message is marked by a frame and the words «المبلّغ عنها»
 // (never color alone). No "use client".
 import type { ReactNode } from "react";
+import { isContentType } from "@souq/domain";
 import { formatDateTime, formatMoney, formatPrice, t } from "@souq/i18n";
 import type { AdminReportDetail, EvidenceItem } from "../../../lib/admin/reports";
 import { routes } from "../../../lib/routes";
@@ -115,6 +116,14 @@ export function CaseReport({ detail }: { detail: AdminReportDetail }) {
           </a>
         </p>
       )}
+      {/* Task 7.5: the content now, with its hidings (a hidden one has no public page). */}
+      {isContentType(detail.target_type) && (
+        <p>
+          <a href={routes.admin.contentItem(detail.target_type, detail.target_id)}>
+            {t("admin.case.openContent")}
+          </a>
+        </p>
+      )}
     </section>
   );
 }
@@ -144,7 +153,7 @@ function Images({ detail, ids }: { detail: AdminReportDetail; ids: string[] }) {
   return (
     <div className={styles.evidenceImages}>
       {ids.map((id, index) => (
-        <EvidenceImage key={id} reportId={detail.id} mediaId={id} n={index + 1} />
+        <EvidenceImage key={id} access={{ report_id: detail.id }} mediaId={id} n={index + 1} />
       ))}
     </div>
   );

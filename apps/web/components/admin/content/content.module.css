@@ -1,0 +1,186 @@
+/* Task 7.5 (DEC115): the content list and a content's page, inside the admin panel. Tokens only,
+   logical properties only (RTL). Mobile first (360, 768, 1440). */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.listHead {
+  display: none;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.row:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.row:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-inline-size: 0;
+}
+
+.titleText {
+  min-inline-size: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.stars {
+  flex: none;
+  font-weight: 700;
+}
+
+.reviews .titleText {
+  font-weight: 400;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+
+.quiet {
+  color: var(--color-text-muted);
+}
+
+.areaHidden {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.areaOwner {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 1440: rows with columns; the words before a value stay for screen readers only. */
+@media (min-width: 80rem) {
+  .listHead,
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 6rem minmax(0, 2fr) 11rem;
+    grid-template-areas: "content owner state hidden date";
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .reviews .listHead,
+  .reviews .row {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 2fr) minmax(0, 2fr) 11rem;
+    grid-template-areas: "content owner hidden date";
+  }
+
+  .listHead {
+    padding-inline: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .rows {
+    gap: var(--space-2);
+  }
+
+  .row {
+    padding-block: var(--space-2);
+  }
+
+  .line {
+    display: contents;
+  }
+
+  .areaContent {
+    grid-area: content;
+  }
+
+  .areaOwner {
+    grid-area: owner;
+    font-size: var(--text-sm);
+  }
+
+  .areaState {
+    grid-area: state;
+  }
+
+  .areaHidden {
+    grid-area: hidden;
+    font-size: var(--text-sm);
+  }
+
+  .areaDate {
+    grid-area: date;
+    font-size: var(--text-sm);
+  }
+
+  .label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- One content ---------- */
+
+.body {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.thumb {
+  display: block;
+  inline-size: 7.5rem;
+  block-size: 5.625rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-control);
+  object-fit: cover;
+}
+
+.cases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}

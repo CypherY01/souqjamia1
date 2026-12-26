@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { canEditWanted } from "@souq/domain";
 import { t } from "@souq/i18n";
+import { hiddenText } from "../../../../components/moderation/HiddenNotice";
 import { Alert } from "../../../../components/ui/Alert";
 import { LinkButton } from "../../../../components/ui/Button";
 import { WantedForm } from "../../../../components/wanted/WantedForm";
@@ -16,6 +17,7 @@ import { memberDenial } from "../../../../lib/auth/guards";
 import { requireMemberPage } from "../../../../lib/auth/page";
 import { loadCatalog } from "../../../../lib/catalog";
 import { appDb } from "../../../../lib/db/app-client";
+import { serverEnv } from "../../../../lib/env";
 import { traceIdOf } from "../../../../lib/http/trace";
 import { routes } from "../../../../lib/routes";
 import { loadOwnerWanted } from "../../../../lib/wanted/pages";
@@ -51,7 +53,11 @@ export default async function EditWantedPage({ params }: Props) {
       <div className={styles.narrow}>
         <h1>{t("wanted.form.editTitle")}</h1>
         <Alert variant="info" title={t("wanted.form.notEditableTitle")}>
-          <p>{t("wanted.form.notEditableBody")}</p>
+          <p>
+            {wanted.moderation_hidden
+              ? hiddenText("wanted", wanted.moderation_reason, serverEnv().CONTACT_EMAIL)
+              : t("wanted.form.notEditableBody")}
+          </p>
         </Alert>
         <p>
           <LinkButton href={routes.account.wanted} variant="secondary">

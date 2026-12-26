@@ -16,6 +16,7 @@ import styles from "../../../components/wanted/wanted.module.css";
 import { memberDenial } from "../../../lib/auth/guards";
 import { requireMemberPage } from "../../../lib/auth/page";
 import { pageNow } from "../../../lib/listings/pages";
+import { serverEnv } from "../../../lib/env";
 import { routes } from "../../../lib/routes";
 import { loadMyWantedPage } from "../../../lib/wanted/pages";
 
@@ -101,6 +102,7 @@ export default async function MyWantedPage({
               initialItems={result.page.items}
               initialCursor={result.page.nextCursor}
               now={pageNow().toISOString()}
+              contactEmail={serverEnv().CONTACT_EMAIL}
             />
           ))}
         {result.kind === "invalid" && (

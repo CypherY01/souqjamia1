@@ -45,6 +45,7 @@ function owned(card: Card, overrides: Partial<OwnerWanted>, now: Date): OwnerWan
     expires_at: new Date(now.getTime() + 40 * 86_400_000).toISOString(),
     reopen_available_until: null,
     moderation_hidden: false,
+    moderation_reason: null,
     version: 1,
     updated_at: card.created_at,
     ...overrides,
@@ -85,7 +86,11 @@ export function WantedGallery({ now }: { now: Date }) {
       },
       now,
     ),
-    owned(card(11, t("dev.wanted.none"), {}, daysAgo(4)), { moderation_hidden: true }, now),
+    owned(
+      card(11, t("dev.wanted.none"), {}, daysAgo(4)),
+      { moderation_hidden: true, moderation_reason: "fraud" },
+      now,
+    ),
   ];
 
   return (
@@ -117,7 +122,13 @@ export function WantedGallery({ now }: { now: Date }) {
         }}
       />
       <h3>{t("dev.wanted.mine")}</h3>
-      <MyWanted tab="active" initialItems={mine} initialCursor={null} now={now.toISOString()} />
+      <MyWanted
+        tab="active"
+        initialItems={mine}
+        initialCursor={null}
+        now={now.toISOString()}
+        contactEmail="contact@souqjamia1.test"
+      />
     </>
   );
 }

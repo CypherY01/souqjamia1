@@ -1,7 +1,7 @@
 "use client";
 // Task 7.3 (SEC09, DEC110 t, DEC112 y): one evidence image. Never loaded by itself: each opening is
 // audited (report.evidence_viewed), so the reviewer presses «افتح الصورة n» and API041 with the
-// case's report_id gives a 60-second link, shown in place. A refusal says so with a retry.
+// case's report_id (task 7.5: the hidden listing's listing_id) gives a 60-second link, shown in place. A refusal says so with a retry.
 import { useState } from "react";
 import { t } from "@souq/i18n";
 import { api } from "../../../lib/client/api";
@@ -11,12 +11,13 @@ import { Button } from "../../ui/Button";
 import styles from "./reports.module.css";
 
 export function EvidenceImage({
-  reportId,
+  access,
   mediaId,
   n,
   preview = false,
 }: {
-  reportId: string;
+  /** What gives access to it (API041). */
+  access: { report_id: string } | { listing_id: string };
   mediaId: string;
   n: number;
   /** The /dev/ui gallery: no request. */
@@ -32,7 +33,7 @@ export function EvidenceImage({
     setBusy(true);
     setFailed(false);
     const result = await api.request<{ url: string }>(routes.api.mediaAccess(mediaId), {
-      body: { report_id: reportId },
+      body: access,
     });
     setBusy(false);
     if (result.ok) setUrl(result.data.url);

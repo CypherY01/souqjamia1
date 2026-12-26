@@ -11,6 +11,7 @@ import { MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { enums } from "@souq/domain";
+import { t } from "@souq/i18n";
 import type { FavoriteMode } from "../../lib/favorites/mode";
 import { cx } from "../../lib/cx";
 import { routes } from "../../lib/routes";
@@ -32,6 +33,8 @@ export interface ReportMenuProps {
   returnTo: string;
   /** DEC110 l: the member «احظر هذا العضو أيضاً» blocks; null: none. */
   blockUserId?: string | null;
+  /** Task 7.5 (DEC115 s): the target's admin page, in place of the report, for its staff. */
+  adminHref?: string | null;
   preview?: boolean;
 }
 
@@ -44,6 +47,7 @@ export function ReportMenu({
   mode,
   returnTo,
   blockUserId = null,
+  adminHref = null,
   preview = false,
 }: ReportMenuProps) {
   const menuRef = useRef<HTMLDetailsElement>(null);
@@ -100,7 +104,11 @@ export function ReportMenu({
           message ? styles.messageMenuPanel : cx(conversationStyles.menuPanel, styles.headerPanel)
         }
       >
-        {mode === "guest" ? (
+        {adminHref !== null ? (
+          <Link className={item} href={adminHref} prefetch={false} data-admin-review="user">
+            {t("reports.button.admin")}
+          </Link>
+        ) : mode === "guest" ? (
           <Link
             className={item}
             href={`${routes.login}?${new URLSearchParams({ next: returnTo }).toString()}`}

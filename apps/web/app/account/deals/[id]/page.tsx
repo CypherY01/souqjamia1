@@ -10,9 +10,11 @@
 // cannot write yet sees why. Distinct states: the deal, not found, a failed read with a retry; the
 // loading state is the account's loading.tsx.
 import type { Metadata } from "next";
-import { dealBadge } from "@souq/domain";
+import { dealBadge, type enums } from "@souq/domain";
 import { formatDate, formatDateTime, t } from "@souq/i18n";
 import { MemberSummary } from "../../../../components/profile/MemberSummary";
+import { isolatedContact } from "../../../../components/moderation/HiddenNotice";
+import { AdminReviewLink } from "../../../../components/reports/AdminReviewLink";
 import { ReportButton } from "../../../../components/reports/ReportButton";
 import { RatingStars } from "../../../../components/reviews/RatingStars";
 import { ReviewForm } from "../../../../components/reviews/ReviewForm";
@@ -24,15 +26,25 @@ import { LinkButton } from "../../../../components/ui/Button";
 import { ErrorState } from "../../../../components/ui/States";
 import offerStyles from "../../../../components/conversations/offers.module.css";
 import styles from "../../../../components/wanted/wanted.module.css";
+import { pageModeratable } from "../../../../lib/admin/content-pages";
 import { memberDenial } from "../../../../lib/auth/guards";
 import { requireMemberPage } from "../../../../lib/auth/page";
 import type { Deal } from "../../../../lib/deals/deals";
 import { loadDealPage } from "../../../../lib/deals/pages";
+import { serverEnv } from "../../../../lib/env";
 import { routes } from "../../../../lib/routes";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: t("reviews.deal.title") };
+
+/** DEC115 t: the reason its author was told, and the contact address. */
+function hiddenReviewText(reason: enums.ReportReason | null): string {
+  const contact = isolatedContact(serverEnv().CONTACT_EMAIL);
+  return reason === null
+    ? t("reviews.mine.hiddenNoReason", { contact })
+    : t("reviews.mine.hidden", { reason: t(`reports.reason.${reason}.label`), contact });
+}
 
 function MyReviewSection({ deal }: { deal: Deal }) {
   const newTab = t("ui.newTab");
@@ -41,6 +53,11 @@ function MyReviewSection({ deal }: { deal: Deal }) {
     return (
       <section className={reviewStyles.section} aria-labelledby="my-review" data-my-review="">
         <h2 id="my-review">{t("reviews.mine.title")}</h2>
+        {mine.hidden && (
+          <p>
+            <Badge variant="neutral">{t("reviews.mine.hiddenBadge")}</Badge>
+          </p>
+        )}
         <RatingStars rating={mine.rating} />
         {mine.comment !== null && (
           <p className={reviewStyles.comment}>
@@ -48,9 +65,11 @@ function MyReviewSection({ deal }: { deal: Deal }) {
           </p>
         )}
         <p className={reviewStyles.muted} data-review-shown={mine.shown ? "true" : "false"}>
-          {mine.shown
-            ? t("reviews.mine.shown")
-            : t("reviews.mine.pending", { date: formatDate(mine.shows_at) })}
+          {mine.hidden
+            ? hiddenReviewText(mine.hidden_reason)
+            : mine.shown
+              ? t("reviews.mine.shown")
+              : t("reviews.mine.pending", { date: formatDate(mine.shows_at) })}
         </p>
       </section>
     );
@@ -71,7 +90,7 @@ function MyReviewSection({ deal }: { deal: Deal }) {
   return <p className={reviewStyles.muted}>{t("reviews.closed")}</p>;
 }
 
-function ReceivedSection({ deal }: { deal: Deal }) {
+function ReceivedSection({ deal, moderatable }: { deal: Deal; moderatable: boolean }) {
   if (deal.status !== "completed") return null;
   const received = deal.received_review;
   const newTab = t("ui.newTab");
@@ -83,7 +102,9 @@ function ReceivedSection({ deal }: { deal: Deal }) {
     >
       <h2 id="received-review">{t("reviews.received.title")}</h2>
       {received === null && <p className={reviewStyles.muted}>{t("reviews.received.none")}</p>}
-      {received !== null && (!received.shown || received.rating === null) && (
+      {/* Task 7.5 (DEC115 t): hidden by moderation: no stars, no comment, no reason. */}
+      {received?.hidden === true && <p data-review-hidden="">{t("reviews.received.hidden")}</p>}
+      {received !== null && !received.hidden && (!received.shown || received.rating === null) && (
         <p>{t("reviews.received.waiting", { date: formatDate(received.shows_at) })}</p>
       )}
       {received?.shown === true && received.rating !== null && (
@@ -95,17 +116,26 @@ function ReceivedSection({ deal }: { deal: Deal }) {
             </p>
           )}
           {/* Task 7.2 (DEC110 k): «أبلغ» on the received review once shown. */}
-          {received.id !== null && (
-            <ReportButton
-              targetType="review"
-              targetId={received.id}
-              mode="member"
-              returnTo={routes.account.deal(deal.id)}
-              accessibleName={t("reports.button.reviewName", {
-                name: deal.other_party.display_name,
-              })}
-            />
-          )}
+          {received.id !== null &&
+            (moderatable ? (
+              <AdminReviewLink
+                type="review"
+                id={received.id}
+                accessibleName={t("reports.button.adminOf", {
+                  name: deal.other_party.display_name,
+                })}
+              />
+            ) : (
+              <ReportButton
+                targetType="review"
+                targetId={received.id}
+                mode="member"
+                returnTo={routes.account.deal(deal.id)}
+                accessibleName={t("reports.button.reviewName", {
+                  name: deal.other_party.display_name,
+                })}
+              />
+            ))}
         </>
       )}
     </section>
@@ -176,6 +206,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   const { deal } = result;
   const newTab = t("ui.newTab");
   const badge = dealBadge(deal.status, deal.cancel_reason);
+  const receivedId = deal.received_review?.id ?? null;
   return (
     <div className={styles.narrow}>
       {back}
@@ -208,7 +239,12 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
         </p>
       </div>
       <MyReviewSection deal={deal} />
-      <ReceivedSection deal={deal} />
+      <ReceivedSection
+        deal={deal}
+        moderatable={
+          receivedId !== null && (await pageModeratable("review", [receivedId])).has(receivedId)
+        }
+      />
     </div>
   );
 }

@@ -27,8 +27,10 @@ import { InfoStrip } from "../../../components/ui/InfoStrip";
 import { LinkButton } from "../../../components/ui/Button";
 import { DateText, Price } from "../../../components/ui/Display";
 import { FavoriteButton } from "../../../components/listings/FavoriteButton";
+import { AdminReviewLink } from "../../../components/reports/AdminReviewLink";
 import { ReportButton } from "../../../components/reports/ReportButton";
 import reportStyles from "../../../components/reports/reports.module.css";
+import { pageModeratable } from "../../../lib/admin/content-pages";
 import { loadPublicListing, pageFavoriteMode } from "../../../lib/listings/pages";
 import { routes } from "../../../lib/routes";
 import styles from "./page.module.css";
@@ -171,12 +173,17 @@ export default async function ListingPage({ params }: Props) {
             {/* Task 7.2 (DEC110 k): «أبلغ عن الإعلان», a small line of its own, not for the owner. */}
             {!own && (
               <div className={reportStyles.row}>
-                <ReportButton
-                  targetType="listing"
-                  targetId={listing.id}
-                  mode={await pageFavoriteMode()}
-                  returnTo={routes.listing(listing.id)}
-                />
+                {/* Task 7.5 (DEC115 s): the panel instead, for a staff member who may act. */}
+                {(await pageModeratable("listing", [listing.id])).has(listing.id) ? (
+                  <AdminReviewLink type="listing" id={listing.id} />
+                ) : (
+                  <ReportButton
+                    targetType="listing"
+                    targetId={listing.id}
+                    mode={await pageFavoriteMode()}
+                    returnTo={routes.listing(listing.id)}
+                  />
+                )}
               </div>
             )}
           </div>

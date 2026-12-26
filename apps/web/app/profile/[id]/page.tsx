@@ -26,6 +26,7 @@ import { WantedCard } from "../../../components/wanted/WantedCard";
 import { pageFavoriteMode, pageNow } from "../../../lib/listings/pages";
 import { ProfileContactButton } from "../../../components/profile/ProfileContactButton";
 import { ReportMenu } from "../../../components/reports/ReportMenu";
+import { pageModeratable } from "../../../lib/admin/content-pages";
 import { loadProfileContact, loadProfilePage, profileTabOf } from "../../../lib/profile/pages";
 import type { ProfileTab } from "../../../lib/profile/public";
 import { routes } from "../../../lib/routes";
@@ -108,6 +109,15 @@ export default async function ProfilePage(props: Props) {
   const favoriteMode = await pageFavoriteMode();
   // DEC104 (task m2): «راسل البائع» for anyone but the profile's owner.
   const contact = own ? ({ kind: "none" } as const) : await loadProfileContact(profile.id);
+  // Task 7.5 (DEC115 s): for a staff member only, what they may act on in the panel.
+  const adminMember =
+    !own && (await pageModeratable("user", [profile.id])).has(profile.id)
+      ? routes.admin.account(profile.id)
+      : null;
+  const adminReviews = await pageModeratable(
+    "review",
+    reviews === null ? [] : reviews.reviews.map((review) => review.id),
+  );
   const count: Record<ProfileTab, number | null> = {
     listings: counts.active,
     sold: counts.sold,
@@ -152,6 +162,7 @@ export default async function ProfilePage(props: Props) {
             mode={favoriteMode}
             returnTo={tabHref(profile.id, tab)}
             blockUserId={profile.id}
+            adminHref={adminMember}
           />
         </div>
       )}
@@ -237,6 +248,7 @@ export default async function ProfilePage(props: Props) {
                   mode: favoriteMode,
                   viewerId: result.viewerId,
                   returnTo: tabHref(profile.id, "reviews"),
+                  moderatable: adminReviews,
                 }}
               />
               {reviews.nextCursor !== null && (

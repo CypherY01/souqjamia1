@@ -23,6 +23,7 @@ import { api, type ApiFailure } from "../../lib/client/api";
 import { useHydrated } from "../../lib/client/use-hydrated";
 import { routes } from "../../lib/routes";
 import type { OwnerWanted } from "../../lib/wanted/manage";
+import { HiddenNotice } from "../moderation/HiddenNotice";
 import { SafeText } from "../text/SafeText";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
@@ -38,6 +39,8 @@ interface MyWantedProps {
   initialCursor: string | null;
   /** The server's time of the page, as ISO text. */
   now: string;
+  /** CONTACT_EMAIL, for a hidden one (DEC115 w). */
+  contactEmail: string;
 }
 
 type LoadState = { kind: "idle" } | { kind: "loading" } | { kind: "failed" };
@@ -139,6 +142,7 @@ function Confirm({ action, item, busy, now, onAction }: ConfirmProps) {
 }
 
 interface ItemProps {
+  contactEmail: string;
   item: OwnerWanted;
   now: number;
   busy: boolean;
@@ -147,7 +151,7 @@ interface ItemProps {
   index: number;
 }
 
-function Item({ item, now, busy, failure, onAction, index }: ItemProps) {
+function Item({ contactEmail, item, now, busy, failure, onAction, index }: ItemProps) {
   const actions = allowedWantedActions(item, now);
   const title = item.title;
   return (
@@ -184,10 +188,13 @@ function Item({ item, now, busy, failure, onAction, index }: ItemProps) {
           )
         )}
         {item.moderation_hidden ? (
-          <div className={styles.hidden}>
-            <Badge variant="neutral">{t("wanted.mine.card.hidden")}</Badge>
-            <p className={styles.note}>{t("wanted.mine.card.hiddenBody")}</p>
-          </div>
+          <HiddenNotice
+            type="wanted"
+            reason={item.moderation_reason}
+            contactEmail={contactEmail}
+            className={styles.hidden}
+            noteClassName={styles.note}
+          />
         ) : (
           <ReopenNote item={item} now={now} />
         )}
@@ -240,7 +247,7 @@ function Item({ item, now, busy, failure, onAction, index }: ItemProps) {
   );
 }
 
-export function MyWanted({ tab, initialItems, initialCursor, now }: MyWantedProps) {
+export function MyWanted({ tab, initialItems, initialCursor, now, contactEmail }: MyWantedProps) {
   const [items, setItems] = useState(initialItems);
   const [cursor, setCursor] = useState(initialCursor);
   const [load, setLoad] = useState<LoadState>({ kind: "idle" });
@@ -316,6 +323,7 @@ export function MyWanted({ tab, initialItems, initialCursor, now }: MyWantedProp
         <ul className={styles.list}>
           {items.map((item, index) => (
             <Item
+              contactEmail={contactEmail}
               key={item.id}
               item={item}
               now={time}

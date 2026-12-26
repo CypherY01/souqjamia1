@@ -16,6 +16,7 @@ import { EmptyState, ErrorState } from "../../../components/ui/States";
 import { memberDenial } from "../../../lib/auth/guards";
 import { requireMemberPage } from "../../../lib/auth/page";
 import { loadMyListingsPage, pageNow } from "../../../lib/listings/pages";
+import { serverEnv } from "../../../lib/env";
 import { routes } from "../../../lib/routes";
 import page from "./page.module.css";
 
@@ -98,6 +99,7 @@ export default async function MyListingsPage({
               initialItems={result.page.items}
               initialCursor={result.page.nextCursor}
               now={pageNow().toISOString()}
+              contactEmail={serverEnv().CONTACT_EMAIL}
             />
           ))}
         {result.kind === "invalid" && (

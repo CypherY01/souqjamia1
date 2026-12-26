@@ -31,6 +31,20 @@ import { QueueList } from "../../../components/admin/reports/QueueList";
 import type { AccountHistoryItem, AdminAccountDetail } from "../../../lib/admin/accounts";
 import type { AdminReportDetail, AdminReportSummary } from "../../../lib/admin/reports";
 import type { RoleGrant } from "../../../lib/admin/roles";
+import {
+  ContentActionForm,
+  ContentActions,
+} from "../../../components/admin/content/ContentActions";
+import { ContentList } from "../../../components/admin/content/ContentList";
+import {
+  ContentBody,
+  ContentFacts,
+  ContentHead,
+  ContentHistory,
+  ContentReports,
+} from "../../../components/admin/content/ContentView";
+import type { ContentAction } from "@souq/domain";
+import type { AdminContentDetail, AdminContentRow } from "../../../lib/admin/content";
 import styles from "./page.module.css";
 
 const OWNER_ID = "00000000-0000-4000-8000-0000000000c1";
@@ -123,10 +137,13 @@ const detail: AdminReportDetail = {
   notice_reason: null,
   decided_by: null,
   decided_by_name: null,
+  pending_deal: false,
   account: {
     state: "suspended",
     suspended_until: "2027-01-13T12:00:00Z",
     deletion_requested: false,
+    has_avatar: true,
+    name_system: false,
   },
   evidence: [
     {
@@ -171,11 +188,25 @@ const closed: AdminReportDetail = {
 const active: AdminReportDetail = {
   ...detail,
   target_type: "listing",
-  account: { state: "active", suspended_until: null, deletion_requested: false },
+  target_now: "visible",
+  pending_deal: true,
+  account: {
+    state: "active",
+    suspended_until: null,
+    deletion_requested: false,
+    has_avatar: false,
+    name_system: true,
+  },
 };
 const banned: AdminReportDetail = {
   ...detail,
-  account: { state: "banned", suspended_until: null, deletion_requested: false },
+  account: {
+    state: "banned",
+    suspended_until: null,
+    deletion_requested: false,
+    has_avatar: true,
+    name_system: false,
+  },
 };
 
 function decisionForm(value: AdminReportDetail, owner: boolean) {
@@ -196,6 +227,8 @@ const suspendAction: AccountHistoryItem = {
   id: "00000000-0000-4000-8000-000000000101",
   action: "suspend",
   target_type: "user",
+  target_id: MEMBER_ID,
+  previous_name: null,
   suspend_days: 30,
   ends_at: "2027-01-13T12:00:00Z",
   reversed_at: null,
@@ -216,6 +249,9 @@ const member: AdminAccountDetail = {
   roles: [],
   joined_at: "2026-10-02T09:00:00Z",
   version: 4,
+  profile_version: 2,
+  name_system: false,
+  has_avatar: true,
   avatar: null,
   public_page: false,
   active_listings: 3,
@@ -267,6 +303,92 @@ const bannedMember: AdminAccountDetail = {
   account_status: "banned",
   suspended_until: null,
 };
+
+// Task 7.5 (DEC115): a listing with a pending deal, a hidden review, and an open case.
+const contentDetail: AdminContentDetail = {
+  type: "listing",
+  id: "00000000-0000-4000-8000-0000000000c1",
+  owner_id: MEMBER_ID,
+  owner_name: "عضو تجريبي 1",
+  owner_deleted: false,
+  title: "آلة حاسبة علمية مستعملة",
+  body: "تعمل جيداً مع الغطاء الأصلي.",
+  price_minor: 12_000,
+  is_negotiable: true,
+  condition: "good",
+  urgent: null,
+  category_label_ar: "إلكترونيات",
+  rating: null,
+  subject_id: null,
+  subject_name: null,
+  status: "active",
+  created_at: "2026-12-20T09:00:00Z",
+  hidden_at: null,
+  notice_reason: null,
+  version: 3,
+  public_page: true,
+  images: [],
+  is_self: false,
+  reporter_blocked: false,
+  pending_deal: true,
+  reports: [],
+  history: [
+    {
+      id: "00000000-0000-4000-8000-000000000201",
+      action: "hide_content",
+      reversed_at: "2026-12-22T12:00:00Z",
+      notice_reason: "fraud",
+      reason: "السعر لا يطابق الوصف.",
+      actor_name: "مشرف تجريبي",
+      own_report: false,
+      report_id: null,
+      created_at: "2026-12-21T12:00:00Z",
+    },
+  ],
+};
+const hiddenReview: AdminContentDetail = {
+  ...contentDetail,
+  type: "review",
+  id: "00000000-0000-4000-8000-0000000000c2",
+  title: null,
+  body: "تعليق تجريبي.",
+  price_minor: null,
+  is_negotiable: null,
+  condition: null,
+  category_label_ar: null,
+  rating: 1,
+  subject_id: OWNER_ID,
+  subject_name: "بائع تجريبي",
+  status: null,
+  hidden_at: "2026-12-23T12:00:00Z",
+  notice_reason: "harassment",
+  public_page: false,
+  pending_deal: false,
+};
+const reportedContent: AdminContentDetail = {
+  ...contentDetail,
+  reports: [
+    { id: summary.id, reason: "fraud", status: "received", created_at: summary.created_at },
+  ],
+};
+const contentRow: AdminContentRow = {
+  id: contentDetail.id,
+  type: "listing",
+  title: contentDetail.title,
+  rating: null,
+  price_minor: 12_000,
+  status: "active",
+  hidden_at: null,
+  notice_reason: null,
+  owner_id: MEMBER_ID,
+  owner_name: "عضو تجريبي 1",
+  created_at: contentDetail.created_at,
+  version: 3,
+};
+
+function contentForm(value: AdminContentDetail, action: ContentAction) {
+  return <ContentActionForm detail={value} action={action} siteKey="" preview inDialog={false} />;
+}
 
 function accountForm(value: AdminAccountDetail, owner: boolean) {
   return (
@@ -328,6 +450,45 @@ export function AdminGallery() {
       {accountForm(member, true)}
       <p>{t("dev.admin.accountBanned")}</p>
       {accountForm(bannedMember, true)}
+      <p>{t("dev.admin.contents")}</p>
+      <ContentList
+        items={[
+          contentRow,
+          {
+            ...contentRow,
+            id: "00000000-0000-4000-8000-0000000000c3",
+            hidden_at: "2026-12-23T12:00:00Z",
+            notice_reason: "fraud",
+          },
+        ]}
+      />
+      <ContentList
+        items={[
+          {
+            ...contentRow,
+            type: "review",
+            id: hiddenReview.id,
+            title: hiddenReview.body,
+            rating: 1,
+            price_minor: null,
+            status: null,
+            hidden_at: hiddenReview.hidden_at,
+            notice_reason: "harassment",
+          },
+        ]}
+      />
+      <p>{t("dev.admin.content")}</p>
+      <ContentHead detail={hiddenReview} />
+      <ContentFacts detail={contentDetail} />
+      <ContentBody detail={contentDetail} />
+      <ContentReports detail={contentDetail} />
+      <ContentHistory detail={contentDetail} />
+      <p>{t("dev.admin.contentHide")}</p>
+      {contentForm(contentDetail, "hide")}
+      <p>{t("dev.admin.contentUnhide")}</p>
+      {contentForm(hiddenReview, "unhide")}
+      <p>{t("dev.admin.contentBlocked")}</p>
+      <ContentActions detail={reportedContent} siteKey="" />
       <p>{t("dev.admin.accountReporter")}</p>
       <AccountActions
         detail={{ ...activeMember, reporter_blocked: true }}

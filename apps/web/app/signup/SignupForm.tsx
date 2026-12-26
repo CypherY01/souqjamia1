@@ -10,7 +10,7 @@
 //   422  field errors; versions that changed meanwhile fetch API114 again and clear both boxes.
 //   403  CAPTCHA_FAILED resets the widget. 429 shows the wait, 503 and the network a retry.
 import { useRef, useState, type SubmitEvent } from "react";
-import { checkPassword, parseDisplayName, parseEmail } from "@souq/domain";
+import { checkPassword, isReservedDisplayName, parseDisplayName, parseEmail } from "@souq/domain";
 import { t } from "@souq/i18n";
 import { FailureAlert, fieldMessage } from "../../components/auth/messages";
 import { ResendForm } from "../../components/auth/ResendForm";
@@ -63,6 +63,7 @@ function localErrors(form: FormData): FieldErrors {
   const errors: FieldErrors = {};
   const name = parseDisplayName(formText(form, "name"));
   if (!name.ok) errors.name = fieldMessage("name", name.error);
+  else if (isReservedDisplayName(name.value)) errors.name = fieldMessage("name", "reserved");
   const email = parseEmail(formText(form, "email"));
   if (!email.ok) errors.email = fieldMessage("email", email.error);
   const password = checkPassword(formText(form, "password"));

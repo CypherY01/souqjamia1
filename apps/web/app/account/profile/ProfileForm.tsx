@@ -11,7 +11,7 @@
 //   422  the field error under its field. 429: the DEC78 wait. Anything else: the failure alert.
 import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
-import { parseDisplayName } from "@souq/domain";
+import { isReservedDisplayName, parseDisplayName } from "@souq/domain";
 import { formatWait, t } from "@souq/i18n";
 import { FailureAlert, fieldMessage } from "../../../components/auth/messages";
 import { Alert } from "../../../components/ui/Alert";
@@ -92,6 +92,11 @@ export function ProfileForm({ initial, colleges, blocked }: ProfileFormProps) {
     const name = parseDisplayName(typeof nameValue === "string" ? nameValue : "");
     if (!name.ok) {
       showFieldErrors({ display_name: fieldMessage("display_name", name.error) });
+      return;
+    }
+    // DEC115 n: only a name that changes; the member keeps the one they have.
+    if (name.value !== saved.displayName && isReservedDisplayName(name.value)) {
+      showFieldErrors({ display_name: fieldMessage("display_name", "reserved") });
       return;
     }
     setErrors({});
