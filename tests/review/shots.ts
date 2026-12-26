@@ -410,7 +410,7 @@ async function shootContent(
     openMenu(p, "[data-report-menu='header']"),
   );
   await shootAfter(page, dir, "reserved-name-profile", "/account/profile", async (p) => {
-    const field = p.getByLabel("الاسم المعروض");
+    const field = p.locator("input[name='display_name']");
     await field.fill("إدارة الموقع");
     await field.press("Enter");
     await expect(p.getByText("هذا الاسم محجوز، اختر اسماً آخر.").first()).toBeVisible();
@@ -451,12 +451,12 @@ async function withoutHiddenReviews(
   stack: ReturnType<typeof readLocalStack>,
   act: () => Promise<void>,
 ): Promise<void> {
-  const rows = await queryAll<{ id: string; at: string }>(
+  const rows = await queryAll<{ id: string; at: string; reason: string }>(
     stack.dbUrl,
-    `with old as (select id, moderation_hidden_at::text as at from public.review
+    `with old as (select id, moderation_hidden_at::text as at, moderation_reason as reason from public.review
                    where moderation_hidden_at is not null)
-     update public.review r set moderation_hidden_at = null, version = r.version + 1
-       from old where r.id = old.id returning r.id::text as id, old.at`,
+     update public.review r set moderation_hidden_at = null, moderation_reason = null, version = r.version + 1
+       from old where r.id = old.id returning r.id::text as id, old.at, old.reason`,
     [],
   );
   try {
@@ -464,9 +464,10 @@ async function withoutHiddenReviews(
   } finally {
     await queryAll(
       stack.dbUrl,
-      `update public.review r set moderation_hidden_at = x.at::timestamptz, version = r.version + 1
-         from unnest($1::uuid[], $2::text[]) as x(id, at) where r.id = x.id`,
-      [rows.map((row) => row.id), rows.map((row) => row.at)],
+      `update public.review r set moderation_hidden_at = x.at::timestamptz, moderation_reason = x.reason,
+              version = r.version + 1
+         from unnest($1::uuid[], $2::text[], $3::text[]) as x(id, at, reason) where r.id = x.id`,
+      [rows.map((row) => row.id), rows.map((row) => row.at), rows.map((row) => row.reason)],
     );
   }
 }
