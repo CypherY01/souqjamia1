@@ -4,6 +4,7 @@
 //   pnpm review:shots http://localhost:3200 --only=admin   (task 7.3: the admin screens only)
 //   pnpm review:shots http://localhost:3200 --only=accounts (task 7.4: the members and /restricted)
 //   pnpm review:shots http://localhost:3200 --only=content (task 7.5: the content and its owner)
+//   pnpm review:shots http://localhost:3200 --only=m3     (task m3: the panel, review-shots/m3-real)
 // It writes full-length PNGs to review-shots/<date>/<screen>-<width>.png at the repository root
 // (in .gitignore, never committed), at 360, 768 and 1440 px.
 // Local only (scripts/review-target.ts): the site and both Supabase addresses must be localhost or
@@ -20,6 +21,7 @@ import {
   orderReviewTimes,
   REVIEW_BANNED,
   REVIEW_BUYER_EMAIL,
+  REVIEW_CASE_REPORTERS,
   REVIEW_CONTENT_BUYER,
   REVIEW_CONTENT_MEMBER,
   REVIEW_MODERATOR,
@@ -221,6 +223,217 @@ async function shootAdmin(
     });
   } finally {
     await page.unroute("**/api/admin/reports/*/decision");
+  }
+}
+
+/**
+ * Task m3 (DEC117): the panel's real pages under the names of the approved design
+ * (review-shots/m3-design/<width>/<name>.png), in review-shots/m3-real/<width>/, so the two folders
+ * compare file by file; the states the design did not show follow with their own names. The design
+ * was drawn with a moderator, so 01 to 17 are shot while one is active; 20 to 22 with the owner alone.
+ */
+async function shootM3(
+  page: Page,
+  browser: Browser,
+  baseURL: string,
+  stack: ReturnType<typeof readLocalStack>,
+  seller: string,
+): Promise<string> {
+  const dir = join(REPO_ROOT, "review-shots", "m3-real");
+  const cases = await seedReviewCases(stack, true);
+  if (cases === null) throw new Error("لم تُضف قضايا المراجعة.");
+  const members = await seedReviewAccounts(stack);
+  const content = await seedReviewContent(stack);
+  const take = async (
+    target: Page,
+    name: string,
+    path: string,
+    act?: (page: Page) => Promise<void>,
+    widths: readonly { width: number; height: number }[] = WIDTHS,
+  ): Promise<void> => {
+    for (const size of widths) {
+      const folder = join(dir, String(size.width));
+      mkdirSync(folder, { recursive: true });
+      const phone = size.width === 360;
+      const view = phone ? { width: 360, height: 740 } : size;
+      await target.setViewportSize(view);
+      await target.goto(path, { waitUntil: "load" });
+      await target.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
+      await target.evaluate(() => document.fonts.ready);
+      // A phone's scrollbar takes no width: the site's stable gutter would make the page 345 px here.
+      if (phone) {
+        await target.evaluate(() => {
+          document.documentElement.style.scrollbarGutter = "auto";
+        });
+      }
+      await act?.(target);
+      const page = await target.evaluate(() => ({
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        height: document.documentElement.scrollHeight,
+        rows: new Set(
+          [...document.querySelectorAll("[data-admin-nav] li")].map((item) =>
+            Math.round(item.getBoundingClientRect().top),
+          ),
+        ).size,
+      }));
+      if (page.over > 0)
+        console.error(`${name}-${String(size.width)}: عرض زائد ${String(page.over)}px`);
+      if (phone && page.rows > 1) console.error(`${name}-360: الشريط السفلي في أكثر من صف`);
+      const file = join(folder, `${name}.png`);
+      await target.screenshot({ path: file, fullPage: !phone && act === undefined });
+      if (phone && act === undefined && page.height > view.height + 8) {
+        await target.setViewportSize({ width: 360, height: page.height });
+        await target.screenshot({ path: join(folder, `${name}-full.png`) });
+      }
+    }
+  };
+  const narrow = WIDTHS.filter((size) => size.width !== 1440);
+  const showWelcome = (target: Page) =>
+    target.context().clearCookies({ name: "souq-admin-welcome" });
+  const find = encodeURIComponent("مراجعة تجريبي");
+  const accountForm = (target: Page) => target.locator("[data-account-form]");
+
+  await showWelcome(page);
+  await withOpenReports(stack, "review", async () => {
+    await grantReviewModerator(stack, true);
+    try {
+      await take(page, "01-home", "/admin");
+      await take(page, "03-reports", "/admin/reports");
+      await take(page, "04-case", `/admin/reports/${cases.message}`);
+      await take(
+        page,
+        "05-case-decision",
+        `/admin/reports/${cases.message}`,
+        async (target) => {
+          await openDecision(target);
+          await target
+            .locator("[data-decision-form]")
+            .getByRole("radio", { name: /إيقاف 7 أيام/ })
+            .check();
+        },
+        narrow,
+      );
+      await take(page, "06-members", "/admin/accounts");
+      await take(page, "07-member", `/admin/accounts/${members.history}`);
+      await take(
+        page,
+        "08-member-action",
+        `/admin/accounts/${members.history}`,
+        async (target) => {
+          await openDecision(target);
+          await accountForm(target)
+            .getByRole("radio", { name: /إيقاف 7 أيام/ })
+            .check();
+        },
+        narrow,
+      );
+      await take(page, "09-member-banned", `/admin/accounts/${members.banned}`);
+      await take(page, "10-content", "/admin/content");
+      await take(page, "11-content-item", `/admin/content/listing/${content.hiddenListing}`);
+      await take(page, "12-roles", "/admin/roles");
+      await take(page, "13-add-1-search", `/admin/roles/add?q=${find}`);
+      const chosen = `/admin/roles/add?q=${find}&member=${seller}`;
+      await take(page, "14-add-2-permissions", chosen);
+      await take(page, "15-add-3-confirm", `${chosen}&step=3`);
+      await take(page, "16-permissions", "/admin/permissions");
+      await asReviewMember(browser, baseURL, stack, REVIEW_MODERATOR.email, async (target) => {
+        await take(target, "02-home-moderator", "/admin");
+        await take(target, "17-permissions-moderator", "/admin/permissions");
+      });
+    } finally {
+      await grantReviewModerator(stack, false);
+    }
+    // DEC117 m: the owner is the only reviewer.
+    await take(page, "20-home-single-reviewer", "/admin");
+    await take(page, "21-reports-single-reviewer", "/admin/reports");
+    await take(page, "22-case-single-reviewer", `/admin/reports/${cases.message}`);
+  });
+  // DEC117 s: nothing waits.
+  await withOpenReports(stack, "none", () => take(page, "23-home-no-reports", "/admin"));
+
+  const fillBan = async (target: Page) => {
+    await openDecision(target);
+    const form = accountForm(target);
+    await form.getByRole("radio", { name: /حظر نهائي/ }).check();
+    await form.getByLabel("السبب الذي يصل للعضو").selectOption("harassment");
+    await form.getByLabel("سبب الإجراء").fill("كرّر المخالفة بعد التحذير");
+    await form.getByLabel("أؤكد حظر هذا الحساب نهائياً.").check();
+  };
+  await take(page, "24-ban-confirm", `/admin/accounts/${members.history}`, async (target) => {
+    await fillBan(target);
+    await accountForm(target).getByLabel("أؤكد حظر هذا الحساب نهائياً.").scrollIntoViewIfNeeded();
+  });
+  // The password step: a stub answers REAUTH_REQUIRED, so no action is made.
+  await page.route("**/api/admin/accounts/*/action", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        code: "REAUTH_REQUIRED",
+        message: "REAUTH_REQUIRED",
+        trace_id: "review",
+      }),
+    }),
+  );
+  try {
+    await take(page, "25-password-step", `/admin/accounts/${members.history}`, async (target) => {
+      await fillBan(target);
+      await accountForm(target).getByRole("button", { name: "احظر الحساب نهائياً" }).click();
+      await expect(target.locator("[data-reauth-step]")).toBeVisible();
+      await widgetInside(target);
+    });
+  } finally {
+    await page.unroute("**/api/admin/accounts/*/action");
+  }
+  // Last: the owner's admin session ends (30 idle minutes) and the panel asks for the password.
+  await queryAll(
+    stack.dbUrl,
+    `update app.admin_session set last_seen_at = now() - interval '31 minutes'
+      where user_id = (select id from auth.users where email = $1)`,
+    [REVIEW_BUYER_EMAIL],
+  );
+  await take(page, "26-session-expired", "/admin", async (target) => {
+    await expect(
+      target.locator('[data-turnstile] input[name="cf-turnstile-response"]'),
+    ).toHaveValue(/.+/, { timeout: 30_000 });
+  });
+  return dir;
+}
+
+/**
+ * The open reports for the shots inside: only the review cases ("review"; the local database keeps
+ * those of old test runs), or none. The others are closed meanwhile and come back as they were.
+ */
+async function withOpenReports(
+  stack: ReturnType<typeof readLocalStack>,
+  keep: "review" | "none",
+  act: () => Promise<void>,
+): Promise<void> {
+  const rows = await queryAll<{ id: string; status: string; at: string }>(
+    stack.dbUrl,
+    `with old as (
+       select r.id, r.status::text as status, r.updated_at::text as at from public.report r
+        where r.closed_at is null
+          and ($1 = 'none' or r.reporter_id not in (select id from auth.users where email = any($2::text[])))
+        for update)
+     update public.report r
+        set status = 'dismissed', closed_at = now(), decision = 'dismiss',
+            decision_reason = 'review shots', decided_by = r.reporter_id
+       from old where r.id = old.id
+     returning r.id::text as id, old.status, old.at`,
+    [keep, REVIEW_CASE_REPORTERS.map((item) => item.email)],
+  );
+  try {
+    await act();
+  } finally {
+    await queryAll(
+      stack.dbUrl,
+      `update public.report r
+          set status = x.status::public.report_status, closed_at = null, decision = null,
+              decision_reason = null, decided_by = null, updated_at = x.at::timestamptz
+         from unnest($1::uuid[], $2::text[], $3::text[]) as x(id, status, at) where r.id = x.id`,
+      [rows.map((row) => row.id), rows.map((row) => row.status), rows.map((row) => row.at)],
+    );
   }
 }
 
@@ -576,6 +789,12 @@ async function main(): Promise<void> {
       await shootAdmin(page, dir, stack);
       await context.close();
       console.log(`صور الشاشة في: ${dir}`);
+      return;
+    }
+    if (only === "m3") {
+      const folder = await shootM3(page, browser, baseURL, stack, people.seller);
+      await context.close();
+      console.log(`صور الشاشة في: ${folder}`);
       return;
     }
     if (only === "content") {

@@ -98,10 +98,10 @@ test("DEC115 b the list's tabs and filter, and a content's page: layout and axe 
   await expect(row).toContainText("احتيال أو نصب");
   await rtlAndAxe(page);
   const types = page.getByRole("navigation", { name: "نوع المحتوى" });
-  await types.getByRole("link", { name: "طلبات" }).click();
+  await types.getByRole("link", { name: /^طلبات \(\d+\)$/ }).click();
   await expect(page.locator(`[data-admin-content="${wanted}"]`)).toBeVisible();
-  await types.getByRole("link", { name: "تقييمات" }).click();
-  await expect(types.getByRole("link", { name: "تقييمات" })).toHaveAttribute(
+  await types.getByRole("link", { name: /^تقييمات \(\d+\)$/ }).click();
+  await expect(types.getByRole("link", { name: /^تقييمات \(\d+\)$/ })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -131,14 +131,14 @@ test("BR27 hide, then show again: the reason is required, its owner reads it, no
   await page.getByRole("link", { name: "راجع في الإدارة" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/content/listing/${listing}$`));
   let dialog = await openForm(page);
-  await dialog.getByRole("button", { name: "أخفِ المحتوى" }).click();
+  await dialog.getByRole("button", { name: "أخفِ الإعلان" }).click();
   await expect(
     dialog.getByRole("alert").filter({ hasText: "اختر السبب الذي يصل لصاحب المحتوى." }),
   ).toBeVisible();
   await dialog.locator("select").selectOption("fraud");
   await dialog.getByLabel("سبب الإجراء").fill("سر الإدارة هنا.");
   await rtlAndAxe(page);
-  await dialog.getByRole("button", { name: "أخفِ المحتوى" }).click();
+  await dialog.getByRole("button", { name: "أخفِ الإعلان" }).click();
   await expect(page.getByText("نُفّذ الإجراء.")).toBeVisible();
   await expect(page.locator("[data-admin-content-page='hidden']")).toBeVisible();
 
@@ -157,7 +157,7 @@ test("BR27 hide, then show again: the reason is required, its owner reads it, no
   dialog = await openForm(page);
   await expect(dialog.locator("select")).toHaveCount(0);
   await dialog.getByLabel("سبب الإجراء").fill("راجعناه.");
-  await dialog.getByRole("button", { name: "ارفع الإخفاء" }).click();
+  await dialog.getByRole("button", { name: "أظهر الإعلان" }).click();
   await expect(page.locator("[data-admin-content-page='visible']")).toBeVisible();
   await mine.goto("/account/listings");
   await expect(mine.locator("[data-moderation-hidden]")).toHaveCount(0);
@@ -206,7 +206,7 @@ test("DEC115 d and r an open case takes the form's place; a pending deal shows i
   // The dialog was open before the report came: 409, the text says so, then the case's link.
   await dialog.locator("select").selectOption("fraud");
   await dialog.getByLabel("سبب الإجراء").fill("نص.");
-  await dialog.getByRole("button", { name: "أخفِ المحتوى" }).click();
+  await dialog.getByRole("button", { name: "أخفِ الإعلان" }).click();
   await expect(page.locator("[data-content-no-action='open_reports']")).toBeVisible();
   await expect(page.getByRole("link", { name: "افتح القضية" })).toHaveAttribute(
     "href",

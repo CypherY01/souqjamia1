@@ -140,16 +140,13 @@ test("DEC114 a to d the search and a member's page: layout, states and axe at ea
   await expect(page.locator("[data-account-state='suspended']")).toBeVisible();
   await expect(page.locator("main [data-account-badge='suspended']")).toHaveText("موقوف");
   await expect(page.getByText(member.email)).toBeVisible();
+  // DEC117 n: the suspension once, in the head.
+  await expect(page.getByText("موقوف الآن حتى")).toHaveCount(1);
   if (test.info().project.name.includes("1440")) {
     const panel = page.locator("[data-decision-panel] [data-account-form]");
     await expect(panel).toBeVisible();
-    // Owner review (item 2): the end of the suspension is in the head only.
-    await expect(panel.locator("[data-account-current]")).toHaveText(
-      "الإيقاف الجديد يُقبل إن انتهى بعد الموعد الحالي.",
-    );
   } else {
     const dialog = await openForm(page);
-    await expect(dialog.locator("[data-account-current='full']")).toContainText("موقوف الآن حتى");
     await dialog.getByRole("button", { name: "إلغاء" }).click();
   }
   await rtlAndAxe(page);
@@ -194,6 +191,32 @@ test("DEC114 n suspend, then the lifting is the first choice; nothing is chosen 
   await dialog.getByLabel("سبب الإجراء").fill("اعتذر العضو.");
   await dialog.getByRole("button", { name: "نفّذ الإجراء" }).click();
   await expect(page.locator("[data-admin-member]")).toHaveAttribute("data-admin-member", "active");
+});
+
+test("DEC117 g and n a banned account: the alert in the danger color, lifting first, no ban", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  only360();
+  const { owner, member } = await setUp(page, playwright, baseURL);
+  await restrict(member, owner.id, "ban", "fraud");
+  await page.goto(`/admin/accounts/${member.id}`);
+  const alert = page.locator("[data-account-state='banned']");
+  await expect(alert).toHaveText("حساب العضو محظور نهائياً.");
+  const badge = page.locator("main [data-account-badge='banned']");
+  const color = await badge.evaluate((node) => getComputedStyle(node).color);
+  await expect(alert).toHaveCSS("color", color);
+  await expect(alert).toHaveCSS("border-top-color", color);
+  await rtlAndAxe(page);
+  const dialog = await openForm(page);
+  await expect(dialog.getByRole("radio").first()).toHaveAccessibleName(/رفع الحظر/);
+  await expect(dialog.getByRole("radio", { name: /إيقاف|حظر نهائي/ })).toHaveCount(0);
+  // The sheet fills the phone's width from the bottom.
+  const box = await dialog.boundingBox();
+  expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(800);
+  expect(box?.width).toBeGreaterThanOrEqual(345);
+  await rtlAndAxe(page);
 });
 
 test("DEC114 l «إلغاء» in the password step goes back to the form as it was typed", async ({
@@ -263,7 +286,7 @@ test("DEC114 z a moderator with an open report sees why in words, not the action
   await expect(page.getByText(member.email)).toHaveCount(0);
   // The other member's case is linked; the moderator's own is not.
   await expect(page.getByRole("heading", { name: "بلاغات مفتوحة: 1" })).toBeVisible();
-  await expect(page.locator(`a[href="/admin/reports/${reports[0] ?? ""}"]`)).toHaveText(
+  await expect(page.locator(`a[href="/admin/reports/${reports[0] ?? ""}"]`)).toContainText(
     "مكرر أو مزعج",
   );
   await expect(page.locator(`a[href="/admin/reports/${reports[1] ?? ""}"]`)).toHaveCount(0);

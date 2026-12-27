@@ -93,7 +93,9 @@ test("DEC112 l the queue and a case: layout, menu count and axe at each width", 
 }) => {
   const { id } = await setUp(page, playwright, baseURL);
   await page.goto("/admin");
-  await expect(page.locator("[data-home-open-reports]")).toBeVisible();
+  await expect(page.locator("[data-home-stat='reports']")).toBeVisible();
+  // The oldest waiting first on the home page (this case is far in the past).
+  await expect(page.locator("[data-home-oldest]").getByRole("listitem").first()).toBeVisible();
   const nav = page.getByRole("navigation", { name: "أقسام لوحة الإدارة" });
   await nav.getByRole("link", { name: /البلاغات/ }).click();
   await expect(page).toHaveURL(/\/admin\/reports$/);
@@ -115,6 +117,9 @@ test("DEC112 l the queue and a case: layout, menu count and axe at each width", 
   } else {
     await expect(page.locator("[data-decide-open]")).toBeVisible();
   }
+  // DEC117 a: on a phone the page's action takes the place of the sections' bar.
+  if (test.info().project.name === "mobile-360") await expect(nav).toBeHidden();
+  else await expect(nav).toBeVisible();
   await rtlAndAxe(page);
 });
 
@@ -132,7 +137,15 @@ test("DEC112 y a warning from the dialog closes the case and shows the decision"
   // Nothing chosen: the footer says so.
   await dialog.getByRole("button", { name: "نفّذ القرار" }).click();
   await expect(dialog.getByRole("alert").filter({ hasText: "اختر القرار." })).toBeVisible();
+  // DEC117 f: nothing chosen, no effect shown; then the chosen one's only.
+  await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(dialog.getByText("يصل العضو إشعار بالسبب فقط.")).toHaveCount(0);
   await dialog.getByRole("radio", { name: /تحذير العضو/ }).check();
+  await expect(dialog.getByText("يصل العضو إشعار بالسبب فقط.")).toBeVisible();
+  await expect(dialog.getByText("يُغلق الحساب نهائياً", { exact: false })).toHaveCount(0);
+  // DEC117 h: a ready example, then typed over.
+  await dialog.getByRole("button", { name: "إلحاح بعد الرفض" }).click();
+  await expect(dialog.getByLabel("سبب القرار")).toHaveValue("إلحاح بعد الرفض");
   // DEC112 h: the member's reason starts with the reporter's.
   await expect(dialog.getByLabel("السبب الذي يصل للعضو")).toHaveValue("spam");
   await dialog.getByLabel("سبب القرار").fill("أول مخالفة، تحذير يكفي.");
@@ -164,7 +177,6 @@ test("DEC113 a suspended member's case shows the suspension and disables the 7-d
   await expect(page.locator("[data-account-state='suspended']")).toBeVisible();
   await page.locator("[data-decide-open]").click();
   const dialog = page.locator("[data-decision-dialog]");
-  await expect(dialog.locator("[data-decision-current='suspended']")).toBeVisible();
   const seven = dialog.getByRole("radio", { name: /إيقاف 7 أيام/ });
   await expect(seven).toBeDisabled();
   await expect(dialog.getByText("الإيقاف الحالي ينتهي بعد هذا، فلا يمدّده.")).toBeVisible();

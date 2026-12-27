@@ -2185,7 +2185,7 @@ export async function grantReviewModerator(
     if (present) {
       await db.query(
         `insert into public.role_grant (user_id, role, granted_by, reason)
-         select m.id, 'moderator', o.id, 'review shots'
+         select m.id, 'moderator', o.id, 'يساعد في مراجعة البلاغات'
            from auth.users m, auth.users o where m.email = $1 and o.email = $2`,
         [REVIEW_MODERATOR.email, REVIEW_BUYER_EMAIL],
       );
