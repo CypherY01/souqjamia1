@@ -33,12 +33,3 @@ export function canManageRoles(roles: readonly Role[]): boolean {
 export function isStaff(roles: readonly Role[]): boolean {
   return roles.length > 0;
 }
-
-/** A member id from a profile link (/profile/<id>, as shared) or the bare id, else null. */
-export function memberIdFrom(input: string): string | null {
-  const match =
-    /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:[?#].*)?$/i.exec(
-      input.trim(),
-    );
-  return match?.[1] === undefined ? null : match[1].toLowerCase();
-}

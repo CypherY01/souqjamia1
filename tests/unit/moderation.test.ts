@@ -86,11 +86,11 @@ describe("DEC113: a suspension of a suspended account only extends it", () => {
     ).not.toContain("ban");
   });
 
-  it("DEC113 a banned account takes no suspension and no second ban", () => {
+  it("DEC117 g a banned account: no suspension and no second ban are offered", () => {
     const result = choices({ account: "banned" });
-    expect(result.suspend_7d).toBe("banned");
-    expect(result.suspend_30d).toBe("banned");
-    expect(result.ban).toBe("banned");
+    for (const decision of ["suspend_7d", "suspend_30d", "ban"]) {
+      expect(Object.keys(result)).not.toContain(decision);
+    }
     expect(result.warn).toBeNull();
     expect(result.dismiss).toBeNull();
     expect(result.hide_content).toBeNull();
@@ -165,22 +165,17 @@ describe("DEC114 n: the actions offered on an account", () => {
     ]);
   });
 
-  it("DEC114 n a banned account: the lifting first and for the owner only, no other restriction", () => {
+  it("DEC114 n, DEC117 g a banned account: the lifting first and for the owner only, no restriction offered", () => {
     expect(offered({ account: "banned" })).toEqual([
       "unban",
       "warning",
       "reset_display_name",
       "remove_avatar",
-      "suspend_7d:banned",
-      "suspend_30d:banned",
-      "ban:banned",
     ]);
     expect(offered({ owner: false, account: "banned" })).toEqual([
       "warning",
       "reset_display_name",
       "remove_avatar",
-      "suspend_7d:banned",
-      "suspend_30d:banned",
     ]);
   });
 });

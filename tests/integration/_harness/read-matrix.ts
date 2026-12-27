@@ -352,6 +352,12 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
     thirdParty: "DEC77 app.admin_report_counts(): a third party without a role is FORBIDDEN",
     guest: "DEC77 app.admin_report_counts(): a guest is UNAUTHENTICATED",
   },
+  "app.admin_home_counts()": {
+    reads:
+      "the panel's numbers, each what the staff member may open, and whether an active moderator exists (task m3)",
+    thirdParty: "DEC77 app.admin_home_counts(): a third party without a role is FORBIDDEN",
+    guest: "DEC77 app.admin_home_counts(): a guest is UNAUTHENTICATED",
+  },
   "app.admin_report(uuid)": {
     reads:
       "API084: one case with the reporter's name and the member's account now, for a staff member who may review it (task 7.3)",

@@ -5,11 +5,8 @@ import {
   canManageRoles,
   GRANTABLE_ROLES,
   isStaff,
-  memberIdFrom,
   parseAdminReason,
 } from "@souq/domain";
-
-const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
 describe("DEC109: role rules", () => {
   it("AdminReason: NFC and trimmed, 1 to 2000 code points", () => {
@@ -35,16 +32,5 @@ describe("DEC109: role rules", () => {
 
   it("DEC109 e the moderator role is the only one granted through the API", () => {
     expect(GRANTABLE_ROLES).toEqual(["moderator"]);
-  });
-
-  it("a member id comes from a profile link or the bare id", () => {
-    expect(memberIdFrom(ID)).toBe(ID);
-    expect(memberIdFrom(`http://localhost:3000/profile/${ID}`)).toBe(ID);
-    expect(memberIdFrom(`https://souqjamia1.com/profile/${ID.toUpperCase()}/?tab=reviews`)).toBe(
-      ID,
-    );
-    expect(memberIdFrom(`  /profile/${ID}#top  `)).toBe(ID);
-    expect(memberIdFrom("https://souqjamia1.com/profile/abc")).toBeNull();
-    expect(memberIdFrom("")).toBeNull();
   });
 });

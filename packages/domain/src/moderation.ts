@@ -67,8 +67,6 @@ export function suspensionExtends(currentUntil: Date, days: number, now: Date): 
 
 /** Why a decision is shown but cannot be chosen (the dialog writes the reason beside it). */
 export type DecisionBlock =
-  /** DEC113: the account is banned: no suspension and no second ban. */
-  | "banned"
   /** DEC113: the account is suspended until later than this suspension would end. */
   | "not_extending"
   /** The member's account was deleted: nothing acts on it any more. */
@@ -101,14 +99,16 @@ export interface DecisionContext {
 
 /**
  * DEC112 c and d, DEC113: the decisions the dialog shows, in order. Left out: hide_content for a
- * type it does not fit, ban for a moderator. Shown but blocked, with the reason: a suspension that
- * does not extend the current one, a suspension or a ban of a banned account, an account decision
- * for a deleted member.
+ * type it does not fit, ban for a moderator, a suspension or a ban of a banned account (DEC117 g;
+ * the server refuses them, DEC113). Shown but blocked, with the reason: a suspension that does not
+ * extend the current one, an account decision for a deleted member.
  */
 export function decisionOptions(context: DecisionContext): DecisionOption[] {
   return REPORT_DECISIONS.filter(
     (decision) =>
-      decisionFitsTarget(context.targetType, decision) && (decision !== "ban" || context.owner),
+      decisionFitsTarget(context.targetType, decision) &&
+      (decision !== "ban" || context.owner) &&
+      (context.account !== "banned" || !isRestriction(decision)),
   ).map((decision) => ({ decision, blocked: decisionBlock(context, decision) }));
 }
 
@@ -117,7 +117,6 @@ function decisionBlock(context: DecisionContext, decision: ReportDecision): Deci
   if (context.memberDeleted) return "deleted";
   if (isProfileAction(decision)) return profileBlock(context, decision);
   if (!isRestriction(decision)) return null;
-  if (context.account === "banned") return "banned";
   const days = SUSPEND_DAYS[decision];
   if (
     days !== undefined &&
@@ -220,14 +219,16 @@ export interface AccountChoiceOption {
 
 /**
  * DEC114 n: the choices in order, the lifting of the running restriction first. Left out: a
- * lifting of what does not run, a ban and its lifting for a moderator. Shown but blocked, with the
- * reason: a suspension that does not extend the current one, a restriction of a banned account
- * (DEC113).
+ * lifting of what does not run, a ban and its lifting for a moderator, and a restriction of a
+ * banned account (DEC117 g). Shown but blocked, with the reason: a suspension that does not extend
+ * the current one (DEC113).
  */
 export function accountActionOptions(context: AccountChoiceContext): AccountChoiceOption[] {
   return ACCOUNT_CHOICES.filter((choice) => {
     if (choice === "unsuspend") return context.account === "suspended";
     if (choice === "unban") return context.owner && context.account === "banned";
+    const restriction = choice === "ban" || choice === "suspend_7d" || choice === "suspend_30d";
+    if (restriction && context.account === "banned") return false;
     return choice !== "ban" || context.owner;
   }).map((choice) => ({ choice, blocked: choiceBlock(context, choice) }));
 }
@@ -238,7 +239,6 @@ function choiceBlock(
 ): AccountChoiceOption["blocked"] {
   if (isProfileAction(choice)) return profileBlock(context, choice);
   if (choice === "warning" || isLift(choice)) return null;
-  if (context.account === "banned") return "banned";
   const days = ACCOUNT_CHOICE_INPUT[choice].suspend_days;
   return days !== undefined &&
     context.account === "suspended" &&

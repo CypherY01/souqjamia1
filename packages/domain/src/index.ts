@@ -115,6 +115,12 @@ export {
   type DecisionOption,
   type ProfileAction,
 } from "./moderation.ts";
+export {
+  moderatorBlock,
+  STAFF_PERMISSIONS,
+  type ModeratorBlock,
+  type StaffPermission,
+} from "./staff-permissions.ts";
 export { normalizeDigits } from "./digits.ts";
 export {
   allowedOfferActions,
@@ -311,7 +317,6 @@ export {
   canManageRoles,
   GRANTABLE_ROLES,
   isStaff,
-  memberIdFrom,
   parseAdminReason,
   type AdminReasonResult,
 } from "./roles.ts";
