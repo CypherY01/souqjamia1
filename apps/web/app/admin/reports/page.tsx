@@ -1,21 +1,21 @@
 // /admin/reports «البلاغات» (task 7.3, FR54, FR67, API083, DEC112 d and l, owner edit 2): the queue
 // of the session's staff member, read on the server through app.admin_reports() (DEC77) in a live
-// admin session. The open cases oldest first by default; filters as links (?status=, ?assigned=)
-// that work without JavaScript; «البلاغات الأقدم» as a link to the next page. The owner sees one
+// admin session. The open cases oldest first by default; one row of filters as links (?status=,
+// ?assigned=, DEC117 h) that work without JavaScript, those on assignment only while an active
+// moderator exists (DEC117 m); «البلاغات الأقدم» as a link to the next page. The owner sees one
 // line «قضايا تحتاج مراجعاً آخر: N», without detail. Distinct states: the list, an empty queue or
 // filter, a bad link and a failed read with a retry; the panel's gate when the session ends.
 import type { Metadata } from "next";
 import { ADMIN_REPORT_ASSIGNED, ADMIN_REPORT_STATUSES } from "@souq/domain";
 import { t } from "@souq/i18n";
+import { FilterChips } from "../../../components/admin/FilterChips";
 import { QueueList } from "../../../components/admin/reports/QueueList";
 import styles from "../../../components/admin/reports/reports.module.css";
-import reportStyles from "../../../components/reports/reports.module.css";
-import wantedStyles from "../../../components/wanted/wanted.module.css";
 import { LinkButton } from "../../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../../components/ui/States";
+import { loadAdminHomeCounts } from "../../../lib/admin/home-pages";
 import { adminMetadata, requireStaffPage } from "../../../lib/admin/pages";
 import { loadAdminQueue } from "../../../lib/admin/report-pages";
-import { cx } from "../../../lib/cx";
 import { routes } from "../../../lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -55,20 +55,39 @@ export default async function AdminReportsPage({
   }
   const status = ADMIN_REPORT_STATUSES.find((value) => value === params.get("status")) ?? null;
   const assigned = ADMIN_REPORT_ASSIGNED.find((value) => value === params.get("assigned")) ?? "any";
-  const result = await loadAdminQueue(state.auth, params);
+  const [result, home] = await Promise.all([
+    loadAdminQueue(state.auth, params),
+    loadAdminHomeCounts(state.auth),
+  ]);
   const filtered = status !== null || assigned !== "any";
-  const statusFilters = [null, ...ADMIN_REPORT_STATUSES] as const;
+  const assignment = home?.moderatorActive ?? false;
+  const chips = [
+    {
+      key: "open",
+      label:
+        result.kind === "ok"
+          ? t("admin.cases.filter.openCount", { count: String(result.counts.open) })
+          : t("admin.cases.filter.open"),
+      href: hrefOf(null, "any"),
+      current: !filtered,
+    },
+    ...(assignment ? (["me", "unassigned"] as const) : []).map((value) => ({
+      key: value,
+      label: t(`admin.cases.filter.${value}`),
+      href: hrefOf(null, value),
+      current: status === null && assigned === value,
+    })),
+    ...(["actioned", "dismissed"] as const).map((value) => ({
+      key: value,
+      label: t(`admin.cases.filter.${value}`),
+      href: hrefOf(value, "any"),
+      current: status === value,
+    })),
+  ];
 
   return (
     <div className={styles.page}>
       <h1>{t("admin.cases.title")}</h1>
-      {result.kind === "ok" && (
-        <div className={styles.lines}>
-          <p data-open-count={result.counts.open}>
-            {t("admin.cases.openCount", { count: String(result.counts.open) })}
-          </p>
-        </div>
-      )}
       {result.kind === "ok" &&
         result.counts.needsReviewer !== null &&
         result.counts.needsReviewer > 0 && (
@@ -79,42 +98,7 @@ export default async function AdminReportsPage({
             {t("admin.cases.needsReviewerHint")}
           </p>
         )}
-      <nav aria-label={t("admin.cases.filter.statusLabel")} className={styles.filterGroup}>
-        <p className={styles.filterLabel} aria-hidden="true">
-          {t("admin.cases.filter.statusLabel")}
-        </p>
-        <ul className={reportStyles.filters}>
-          {statusFilters.map((value) => (
-            <li key={value ?? "open"}>
-              <a
-                className={cx(wantedStyles.tab, reportStyles.filter)}
-                href={hrefOf(value, assigned)}
-                aria-current={value === status ? "page" : undefined}
-              >
-                {t(`admin.cases.filter.${value ?? "open"}`)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <nav aria-label={t("admin.cases.filter.assignedLabel")} className={styles.filterGroup}>
-        <p className={styles.filterLabel} aria-hidden="true">
-          {t("admin.cases.filter.assignedLabel")}
-        </p>
-        <ul className={reportStyles.filters}>
-          {ADMIN_REPORT_ASSIGNED.map((value) => (
-            <li key={value}>
-              <a
-                className={cx(wantedStyles.tab, reportStyles.filter)}
-                href={hrefOf(status, value)}
-                aria-current={value === assigned ? "page" : undefined}
-              >
-                {t(`admin.cases.filter.${value}`)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <FilterChips label={t("admin.cases.filter.label")} items={chips} />
       <section aria-label={t("admin.cases.title")}>
         {result.kind === "ok" &&
           (result.page.items.length === 0 ? (
@@ -128,6 +112,7 @@ export default async function AdminReportsPage({
                 items={result.page.items}
                 now={new Date()}
                 closed={status === "actioned" || status === "dismissed"}
+                assignment={assignment}
               />
               {result.page.nextCursor !== null && (
                 <p>

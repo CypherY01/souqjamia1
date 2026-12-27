@@ -42,6 +42,7 @@ const textPairs: [string, string][] = [
   ["on-surface-dark", "surface-dark"], // footer
   ["on-accent", "accent"], // the admin menu's count
   ["text", "subtle-gold"],
+  ["primary", "subtle-gold"], // task m3: the link in the admin welcome card
   ["text", "subtle-green"],
   ["text-muted", "subtle-green"], // task 4.2: a selected choice card's hint
   ["text", "warning-bg"],
@@ -80,6 +81,7 @@ const boundaryPairs: [string, string][] = [
   ["primary", "page"],
   ["primary", "subtle-green"], // task 4.2: a selected choice card, the current step
   ["on-surface-dark", "surface-dark"], // focus ring in the footer
+  ["on-primary", "primary"], // task m3: focus ring in the admin header
   ["primary", "surface-muted"], // focus ring in the chat area
   ["danger", "surface-muted"], // owner review 2 of m2: a chat thumbnail that failed
   ["control-border", "surface-muted"], // a chat thumbnail's frame

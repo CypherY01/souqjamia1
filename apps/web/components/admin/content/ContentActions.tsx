@@ -11,7 +11,6 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, type SubmitEvent } from "react";
 import {
-  ADMIN_REASON_MAX,
   contentAction,
   noticeReasonsFor,
   parseAdminReason,
@@ -27,12 +26,12 @@ import { FailureAlert } from "../../auth/messages";
 import reportStyles from "../../reports/reports.module.css";
 import { Alert } from "../../ui/Alert";
 import { Button, LinkButton } from "../../ui/Button";
-import dialogStyles from "../../ui/Dialog.module.css";
 import { Select } from "../../ui/Field";
 import { SubmitButton } from "../../ui/SubmitButton";
-import { TextArea } from "../../ui/TextArea";
 import { ActionFrame, adminReasonError, focusField, ReauthStep } from "../ActionFrame";
 import { PendingDealNote } from "../PendingDealNote";
+import { ReasonField } from "../ReasonField";
+import adminStyles from "../admin.module.css";
 import styles from "../reports/reports.module.css";
 import contentStyles from "./content.module.css";
 
@@ -52,20 +51,11 @@ export function ContentActions({ detail, siteKey }: ContentActionsProps) {
     ownerDeleted: detail.owner_deleted,
     openReports: detail.reports.length,
   });
-  const label = t(`admin.contentAction.${action}`);
+  const label = t(`admin.contentAction.${action}.${detail.type}`);
   // The frame stays while a block shows, so the last action's success message stays too.
   return (
     <>
-      <ActionFrame
-        open={blocked === null}
-        label={label}
-        dialogTitle={
-          action === "hide"
-            ? t("admin.contentAction.hideTitle")
-            : t("admin.contentAction.unhideTitle")
-        }
-        doneText={t("admin.contentAction.done")}
-      >
+      <ActionFrame open={blocked === null} label={label} doneText={t("admin.contentAction.done")}>
         {(controls) => (
           <ContentActionForm
             key={action}
@@ -223,7 +213,7 @@ export function ContentActionForm({
       data-content-form={action}
     >
       <div className={cx(styles.decisionFields, inDialog && reportStyles.scroll)}>
-        <p>
+        <p className={styles.muted}>
           {hide
             ? t(`admin.contentAction.effect.${detail.type}`)
             : t(`admin.contentAction.unhideEffect.${detail.type}`)}
@@ -233,7 +223,6 @@ export function ContentActionForm({
           <Select
             id={`${prefix}-notice`}
             label={t("admin.decision.notice")}
-            hint={t("admin.contentAction.noticeHint")}
             placeholder={t("admin.contentAction.noticePlaceholder")}
             error={errors.notice}
             value={notice}
@@ -247,16 +236,15 @@ export function ContentActionForm({
             }))}
           />
         )}
-        <TextArea
+        <ReasonField
           id={`${prefix}-reason`}
           label={t("admin.accountAction.reason")}
-          hint={t("admin.contentAction.reasonHint")}
-          maxChars={ADMIN_REASON_MAX}
-          rows={3}
           value={reason}
-          onChange={(event) => {
-            setReason(event.target.value);
-          }}
+          onChange={setReason}
+          examples={(hide
+            ? (["fake", "advance", "misleading"] as const)
+            : (["mistake", "fixed"] as const)
+          ).map((key) => t(`admin.examples.content.${key}`))}
           error={errors.reason}
         />
       </div>
@@ -274,12 +262,12 @@ export function ContentActionForm({
               <p>{problem.text}</p>
             </Alert>
           ))}
-        <div className={dialogStyles.actions}>
-          <SubmitButton loading={sending} loadingLabel={t("admin.decision.submitting")}>
-            {t(`admin.contentAction.${action}`)}
+        <div className={adminStyles.footRow}>
+          <SubmitButton size="lg" loading={sending} loadingLabel={t("admin.decision.submitting")}>
+            {t(`admin.contentAction.${action}.${detail.type}`)}
           </SubmitButton>
           {inDialog && (
-            <Button variant="ghost" onClick={onCancel}>
+            <Button variant="secondary" size="lg" onClick={onCancel}>
               {t("admin.decision.cancel")}
             </Button>
           )}

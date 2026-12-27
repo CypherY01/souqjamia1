@@ -17,7 +17,14 @@ function Plain({ text }: { text: string }) {
   return <SafeText text={text} newTabLabel={t("ui.newTab")} links={false} />;
 }
 
-export function ContentList({ items }: { items: AdminContentRow[] }) {
+export function ContentList({
+  items,
+  hiddenOnly = false,
+}: {
+  items: AdminContentRow[];
+  /** DEC117: under the filter «المخفي» the reason alone, not «مخفي» on every row. */
+  hiddenOnly?: boolean;
+}) {
   const review = items[0]?.type === "review";
   return (
     <div className={cx(styles.list, review && styles.reviews)}>
@@ -61,7 +68,7 @@ export function ContentList({ items }: { items: AdminContentRow[] }) {
                   <span className={styles.areaHidden}>
                     {item.hidden_at === null ? (
                       <span className={styles.quiet}>{t("admin.contents.visibleBadge")}</span>
-                    ) : (
+                    ) : hiddenOnly && item.notice_reason !== null ? null : (
                       <Badge variant="urgent">{t("admin.contents.hiddenBadge")}</Badge>
                     )}
                     {item.notice_reason !== null && (

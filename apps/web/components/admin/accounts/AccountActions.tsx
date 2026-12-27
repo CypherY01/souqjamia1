@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type SubmitEvent } from "react";
 import {
   ACCOUNT_CHOICE_INPUT,
-  ADMIN_REASON_MAX,
   accountActionOptions,
   isLift,
   isProfileAction,
@@ -24,7 +23,7 @@ import {
   type AccountChoice,
   type enums,
 } from "@souq/domain";
-import { formatDateTime, t } from "@souq/i18n";
+import { t } from "@souq/i18n";
 import type { AdminAccountDetail } from "../../../lib/admin/accounts";
 import { api, type ApiFailure } from "../../../lib/client/api";
 import { cx } from "../../../lib/cx";
@@ -34,15 +33,22 @@ import reportStyles from "../../reports/reports.module.css";
 import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { ChoiceCards } from "../../ui/ChoiceCards";
-import dialogStyles from "../../ui/Dialog.module.css";
 import { Checkbox, Select } from "../../ui/Field";
 import { SubmitButton } from "../../ui/SubmitButton";
-import { TextArea } from "../../ui/TextArea";
 import { ActionFrame, adminReasonError, focusField, ReauthStep } from "../ActionFrame";
+import { ReasonField } from "../ReasonField";
+import adminStyles from "../admin.module.css";
 import styles from "../reports/reports.module.css";
 
 type Reason = enums.ReportReason;
 type Action = () => Promise<void>;
+
+/** DEC117 h: the ready reasons that fit the account's state now. */
+const EXAMPLES = {
+  active: ["repeated", "advance"],
+  suspended: ["ended", "repeated", "advance"],
+  banned: ["mistake", "appeal"],
+} as const;
 
 export interface AccountActionsProps {
   detail: AdminAccountDetail;
@@ -71,7 +77,7 @@ export function AccountActions({ detail, owner, now, siteKey }: AccountActionsPr
     <ActionFrame
       open
       label={t("admin.accountAction.open")}
-      dialogTitle={t("admin.accountAction.title")}
+      panelTitle={t("admin.accountAction.title")}
       doneText={t("admin.accountAction.done")}
     >
       {(controls) => (
@@ -247,22 +253,6 @@ export function AccountActionForm({
       data-account-form=""
     >
       <div className={cx(styles.decisionFields, inDialog && reportStyles.scroll)}>
-        {/* Owner review of 7.4 (item 2): beside the panel (1440) the page's head already says the
-            suspension and its end; the dialog covers it, so there the whole line stays. */}
-        {detail.account_status === "suspended" &&
-          suspendedUntil !== null &&
-          (inDialog ? (
-            <p className={styles.accountLine} data-account-current="full">
-              {t("admin.decision.current.suspended", { date: formatDateTime(suspendedUntil) })}
-            </p>
-          ) : (
-            <p className={styles.shortLine} data-account-current="short">
-              {t("admin.accountAction.suspendedShort")}
-            </p>
-          ))}
-        {detail.account_status === "banned" && (
-          <p className={styles.accountLine}>{t("admin.decision.current.banned")}</p>
-        )}
         <ChoiceCards
           name={`${prefix}-choice`}
           legend={t("admin.accountAction.legend")}
@@ -281,12 +271,12 @@ export function AccountActionForm({
           }}
           error={errors.choice}
           compact
+          chosenHintOnly
         />
         {needsNotice && (
           <Select
             id={`${prefix}-notice`}
             label={t("admin.decision.notice")}
-            hint={t("admin.accountAction.noticeHint")}
             placeholder={t("admin.accountAction.noticePlaceholder")}
             error={errors.notice}
             value={notice}
@@ -300,16 +290,14 @@ export function AccountActionForm({
             }))}
           />
         )}
-        <TextArea
+        <ReasonField
           id={`${prefix}-reason`}
           label={t("admin.accountAction.reason")}
-          hint={t("admin.accountAction.reasonHint")}
-          maxChars={ADMIN_REASON_MAX}
-          rows={3}
           value={reason}
-          onChange={(event) => {
-            setReason(event.target.value);
-          }}
+          onChange={setReason}
+          examples={EXAMPLES[detail.account_status].map((key) =>
+            t(`admin.examples.account.${key}`),
+          )}
           error={errors.reason}
         />
         {choice === "ban" && (
@@ -339,8 +327,9 @@ export function AccountActionForm({
               <p>{problem.text}</p>
             </Alert>
           ))}
-        <div className={dialogStyles.actions}>
+        <div className={adminStyles.footRow}>
           <SubmitButton
+            size="lg"
             variant={choice === "ban" ? "danger" : "primary"}
             loading={sending}
             loadingLabel={t("admin.decision.submitting")}
@@ -348,7 +337,7 @@ export function AccountActionForm({
             {choice === "ban" ? t("admin.decision.submitBan") : t("admin.accountAction.submit")}
           </SubmitButton>
           {inDialog && (
-            <Button variant="ghost" onClick={onCancel}>
+            <Button variant="secondary" size="lg" onClick={onCancel}>
               {t("admin.decision.cancel")}
             </Button>
           )}

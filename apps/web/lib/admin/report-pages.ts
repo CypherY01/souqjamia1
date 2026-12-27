@@ -2,7 +2,6 @@
 // menu's and the home page's numbers), with each page's states. The admin session was touched by
 // requireStaffPage first (lib/admin/pages.ts); every read here runs as the staff member (DEC77).
 import { headers } from "next/headers";
-import { cache } from "react";
 import { log } from "@souq/log";
 import type { SessionAuth } from "../auth/guards.ts";
 import { appDb } from "../db/app-client.ts";
@@ -79,19 +78,3 @@ export async function loadAdminCase(auth: SessionAuth, id: string): Promise<Admi
     return { kind: "failed" };
   }
 }
-
-/** The menu's and the home page's numbers; null when the read fails (the page still shows). */
-export const loadAdminCounts = cache(
-  async (auth: SessionAuth): Promise<AdminReportCounts | null> => {
-    const traceId = traceIdOf(await headers());
-    try {
-      return await appDb().withActor(auth.identity.claims, traceId, (tx) => adminReportCounts(tx));
-    } catch (error) {
-      log.error("admin.report_counts_failed", {
-        trace_id: traceId,
-        error: error instanceof ApiError ? error.code : "unexpected",
-      });
-      return null;
-    }
-  },
-);

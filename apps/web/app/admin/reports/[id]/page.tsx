@@ -8,6 +8,7 @@
 // failed read with a retry.
 import type { Metadata } from "next";
 import { t } from "@souq/i18n";
+import { BackLink } from "../../../../components/admin/BackLink";
 import { CaseAssign, CaseDecision } from "../../../../components/admin/reports/CaseActions";
 import {
   AccountLine,
@@ -16,12 +17,13 @@ import {
   CaseRelated,
   CaseReport,
 } from "../../../../components/admin/reports/CaseView";
+import { CaseStatusBadge } from "../../../../components/admin/reports/CaseStatusBadge";
 import { caseTargetText } from "../../../../components/admin/reports/labels";
 import styles from "../../../../components/admin/reports/reports.module.css";
 import { SafeText } from "../../../../components/text/SafeText";
-import { Badge } from "../../../../components/ui/Badge";
 import { LinkButton } from "../../../../components/ui/Button";
 import { ErrorState } from "../../../../components/ui/States";
+import { loadAdminHomeCounts } from "../../../../lib/admin/home-pages";
 import { adminMetadata, requireStaffPage } from "../../../../lib/admin/pages";
 import { loadAdminCase } from "../../../../lib/admin/report-pages";
 import { serverEnv } from "../../../../lib/env";
@@ -37,12 +39,11 @@ export default async function AdminReportPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const state = await requireStaffPage(routes.admin.report(id));
   if (state.kind !== "live") return null;
-  const result = await loadAdminCase(state.auth, id);
-  const back = (
-    <p className={styles.back}>
-      <a href={routes.admin.reports}>{t("admin.cases.back")}</a>
-    </p>
-  );
+  const [result, home] = await Promise.all([
+    loadAdminCase(state.auth, id),
+    loadAdminHomeCounts(state.auth),
+  ]);
+  const back = <BackLink href={routes.admin.reports}>{t("admin.cases.back")}</BackLink>;
   if (result.kind !== "ok") {
     return (
       <div className={styles.page}>
@@ -66,6 +67,8 @@ export default async function AdminReportPage({ params }: { params: Promise<{ id
   }
   const { detail } = result;
   const owner = state.auth.state.roles.includes("owner");
+  // DEC117 m: who the case is assigned to matters only with more than one reviewer.
+  const assignment = home?.moderatorActive ?? false;
   return (
     <div className={styles.case} data-admin-case={detail.status}>
       <div className={styles.caseHead}>
@@ -78,21 +81,25 @@ export default async function AdminReportPage({ params }: { params: Promise<{ id
           />
         </h1>
         <div className={styles.headFacts}>
-          <Badge variant="neutral">{t(`admin.cases.status.${detail.status}`)}</Badge>
-          <span>
-            {detail.assigned_to === null
-              ? t("admin.cases.unassigned")
-              : t("admin.cases.assignedTo", {
-                  name: detail.assigned_name ?? t("admin.cases.noName"),
-                })}
-          </span>
+          <CaseStatusBadge status={detail.status} />
+          {assignment && (
+            <>
+              <span className={styles.muted}>
+                {detail.assigned_to === null
+                  ? t("admin.cases.unassigned")
+                  : t("admin.cases.assignedTo", {
+                      name: detail.assigned_name ?? t("admin.cases.noName"),
+                    })}
+              </span>
+              <CaseAssign
+                detail={detail}
+                viewerId={state.auth.identity.userId}
+                owner={owner}
+                reviewers={result.reviewers}
+              />
+            </>
+          )}
         </div>
-        <CaseAssign
-          detail={detail}
-          viewerId={state.auth.identity.userId}
-          owner={owner}
-          reviewers={result.reviewers}
-        />
         <AccountLine detail={detail} />
       </div>
       <div className={styles.caseSide}>
@@ -108,7 +115,7 @@ export default async function AdminReportPage({ params }: { params: Promise<{ id
         )}
       </div>
       <div className={styles.caseMain}>
-        <CaseReport detail={detail} />
+        <CaseReport detail={detail} now={result.now} />
         <CaseEvidence detail={detail} />
         <CaseRelated detail={detail} />
       </div>

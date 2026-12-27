@@ -11,14 +11,20 @@ import {
   AccountActionForm,
   AccountActions,
 } from "../../../components/admin/accounts/AccountActions";
-import { AccountList, AccountSearch } from "../../../components/admin/accounts/AccountList";
+import { AccountList } from "../../../components/admin/accounts/AccountList";
 import {
   AccountFacts,
   AccountHead,
   AccountHistory,
   AccountReports,
 } from "../../../components/admin/accounts/AccountView";
+import { CandidateList, ChosenMember } from "../../../components/admin/AddModerator";
+import { AdminHeader } from "../../../components/admin/AdminHeader";
 import { AdminNav } from "../../../components/admin/AdminNav";
+import { FilterChips } from "../../../components/admin/FilterChips";
+import { GrantForm } from "../../../components/admin/GrantForm";
+import { HomeOldest, HomeShortcuts, HomeStats } from "../../../components/admin/HomeView";
+import { ModeratorPermissions, PermissionTable } from "../../../components/admin/Permissions";
 import { RoleAdmin } from "../../../components/admin/RoleAdmin";
 import { CaseAssign, DecisionForm } from "../../../components/admin/reports/CaseActions";
 import {
@@ -37,14 +43,16 @@ import {
 } from "../../../components/admin/content/ContentActions";
 import { ContentList } from "../../../components/admin/content/ContentList";
 import {
-  ContentBody,
-  ContentFacts,
   ContentHead,
   ContentHistory,
+  ContentMain,
   ContentReports,
 } from "../../../components/admin/content/ContentView";
 import type { ContentAction } from "@souq/domain";
 import type { AdminContentDetail, AdminContentRow } from "../../../lib/admin/content";
+import { SearchField } from "../../../components/admin/SearchField";
+import { Welcome } from "../../../components/admin/Welcome";
+import { routes } from "../../../lib/routes";
 import styles from "./page.module.css";
 
 const OWNER_ID = "00000000-0000-4000-8000-0000000000c1";
@@ -409,14 +417,74 @@ export function AdminGallery() {
       <p>{t("dev.admin.nav")}</p>
       <AdminNav owner openReports={3} />
       <AdminNav owner={false} openReports={0} />
+      <p>{t("dev.admin.header")}</p>
+      <AdminHeader />
+      <p>{t("dev.admin.home")}</p>
+      <Welcome role="owner" />
+      <Welcome role="moderator" />
+      <HomeStats
+        counts={{
+          openReports: 6,
+          suspended: 0,
+          hidden: { listing: 2, wanted: 1, review: 1 },
+          moderatorActive: true,
+        }}
+      />
+      <HomeOldest items={[summary, listingSummary]} now={NOW} />
+      <HomeOldest items={[]} now={NOW} />
+      <HomeShortcuts owner assignment />
+      <p>{t("dev.admin.permissions")}</p>
+      <PermissionTable role="owner" />
+      <PermissionTable role="moderator" />
+      <p>{t("dev.admin.add")}</p>
+      <CandidateList
+        supabaseUrl=""
+        items={[activeMember, member, bannedMember].map((item) => ({
+          ...item,
+          email: null,
+          avatar_media_id: null,
+        }))}
+        hrefOf={() => routes.admin.rolesAdd}
+      />
+      <ChosenMember
+        supabaseUrl=""
+        member={{ ...activeMember, email: null, avatar_media_id: null }}
+      />
+      <ModeratorPermissions />
+      <GrantForm
+        member={{ id: MEMBER_ID, name: activeMember.display_name }}
+        backHref={routes.admin.rolesAdd}
+        siteKey=""
+        preview
+      />
+      <p>{t("dev.admin.filters")}</p>
+      <FilterChips
+        label={t("admin.cases.filter.label")}
+        items={[
+          {
+            key: "open",
+            label: t("admin.cases.filter.openCount", { count: "6" }),
+            href: routes.admin.reports,
+            current: true,
+          },
+          {
+            key: "dismissed",
+            label: t("admin.cases.filter.dismissed"),
+            href: routes.admin.reports,
+            current: false,
+          },
+        ]}
+      />
       <p>{t("dev.admin.queue")}</p>
       <QueueList items={[summary, listingSummary]} now={NOW} />
+      <p>{t("dev.admin.queueAlone")}</p>
+      <QueueList items={[summary]} now={NOW} assignment={false} />
       <p>{t("dev.admin.queueClosed")}</p>
       <QueueList items={[closedSummary]} now={NOW} closed />
       <p>{t("dev.admin.case")}</p>
       <CaseAssign detail={detail} viewerId={OWNER_ID} owner reviewers={[]} preview />
       <AccountLine detail={detail} />
-      <CaseReport detail={detail} />
+      <CaseReport detail={detail} now={NOW} />
       <CaseEvidence detail={detail} />
       <p>{t("dev.admin.closed")}</p>
       <CaseDecided detail={closed} />
@@ -429,7 +497,14 @@ export function AdminGallery() {
       <p>{t("dev.admin.decisionModerator")}</p>
       {decisionForm(active, false)}
       <p>{t("dev.admin.accounts")}</p>
-      <AccountSearch q="" status={null} owner />
+      <SearchField
+        id="gallery-search"
+        action={routes.admin.accounts}
+        label={t("admin.accounts.search")}
+        placeholder={t("admin.accounts.placeholderOwner")}
+        submitLabel={t("admin.accounts.submit")}
+        value=""
+      />
       <AccountList
         supabaseUrl=""
         items={[member, activeMember, bannedMember].map((item, index) => ({
@@ -479,9 +554,8 @@ export function AdminGallery() {
       />
       <p>{t("dev.admin.content")}</p>
       <ContentHead detail={hiddenReview} />
-      <ContentFacts detail={contentDetail} />
-      <ContentBody detail={contentDetail} />
-      <ContentReports detail={contentDetail} />
+      <ContentMain detail={contentDetail} />
+      <ContentReports detail={reportedContent} now={NOW} />
       <ContentHistory detail={contentDetail} />
       <p>{t("dev.admin.contentHide")}</p>
       {contentForm(contentDetail, "hide")}

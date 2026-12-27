@@ -18,11 +18,22 @@ interface TextAreaProps extends Omit<
   hint?: string;
   error?: string;
   optional?: boolean;
+  /** A few muted words after the label (FieldFrame). */
+  note?: string;
 }
 
-export function TextArea({ id, label, maxChars, hint, error, optional, ...rest }: TextAreaProps) {
+export function TextArea({
+  id,
+  label,
+  maxChars,
+  hint,
+  error,
+  optional,
+  note,
+  ...rest
+}: TextAreaProps) {
   return (
-    <FieldFrame id={id} label={label} hint={hint} error={error} optional={optional}>
+    <FieldFrame id={id} label={label} hint={hint} error={error} optional={optional} note={note}>
       <textarea
         {...rest}
         id={id}

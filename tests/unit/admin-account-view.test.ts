@@ -4,25 +4,20 @@ import { describe, expect, it } from "vitest";
 import { accountReportText } from "../../apps/web/components/admin/reports/labels.ts";
 import { turnstileSize } from "../../apps/web/lib/client/turnstile-size.ts";
 
-describe("DEC114 z a report's link in a member's page", () => {
+describe("DEC114 z, DEC117 a report in a member's page", () => {
   it("a report on the member: the reason alone, never their name again", () => {
-    expect(accountReportText("user", "عضو تجريبي", "harassment")).toBe("إساءة أو مضايقة");
-  });
-  it("a listing or a request: the kind, the title and the reason", () => {
-    expect(accountReportText("listing", "كتاب تجريبي", "fraud")).toBe(
-      "إعلان: كتاب تجريبي · احتيال أو نصب",
-    );
-    expect(accountReportText("wanted", "طاولة تجريبية", "spam")).toBe(
-      "طلب شراء: طاولة تجريبية · مكرر أو مزعج",
-    );
-    expect(accountReportText("listing", null, "spam")).toBe("إعلان · مكرر أو مزعج");
+    expect(accountReportText("user", "عضو تجريبي", "harassment")).toEqual({
+      title: "إساءة أو مضايقة",
+      reason: null,
+    });
   });
   it.each([
-    ["message", "رسالة · إساءة أو مضايقة"],
-    ["conversation", "محادثة · إساءة أو مضايقة"],
-    ["review", "تقييم · إساءة أو مضايقة"],
-  ] as const)("a %s: the kind and the reason, without the member's name", (type, text) => {
-    expect(accountReportText(type, "عضو تجريبي", "harassment")).toBe(text);
+    ["listing", "كتاب تجريبي", "إعلان: كتاب تجريبي"],
+    ["wanted", "طاولة تجريبية", "طلب شراء: طاولة تجريبية"],
+    ["message", "عضو تجريبي", "رسالة من عضو تجريبي"],
+    ["listing", null, "إعلان (لا وصف)"],
+  ] as const)("a %s: what was reported, and the reason under it", (type, label, title) => {
+    expect(accountReportText(type, label, "spam")).toEqual({ title, reason: "مكرر أو مزعج" });
   });
 });
 

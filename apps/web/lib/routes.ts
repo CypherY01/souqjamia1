@@ -83,6 +83,9 @@ export const routes = {
     home: "/admin",
     // API100 to API102: the owner role only.
     roles: "/admin/roles",
+    // Task m3 (DEC117 i and l): «أضف مشرفاً» (the owner role only) and «صلاحياتك».
+    rolesAdd: "/admin/roles/add",
+    permissions: "/admin/permissions",
     // Task 7.3 (DEC112): the report queue and one case.
     reports: "/admin/reports",
     report: (id: string) => `/admin/reports/${encodeURIComponent(id)}`,

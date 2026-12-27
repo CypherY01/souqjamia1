@@ -141,3 +141,18 @@ body:has([data-chat-frame]) main {
 html {
   scrollbar-gutter: stable;
 }
+
+/* Task m3 (DEC117): the admin panel has its own header and no site header or footer; also while an
+   address under /admin loads (AdminLoadingMark). A member without a role never gets the frame, so
+   the 404 keeps the site's header. */
+body:has([data-admin-frame]) > header,
+body:has([data-admin-frame]) > footer,
+body:has([data-admin-loading]) > header,
+body:has([data-admin-loading]) > footer {
+  display: none;
+}
+
+body:has([data-admin-frame]) main {
+  max-inline-size: none;
+  padding: 0;
+}

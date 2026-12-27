@@ -1,7 +1,8 @@
 "use client";
 // Tasks 7.3 and 7.4 (DEC112 c, DEC114 l and n): what the decision on a case and the action on an
 // account share. The frame: a side panel from 80rem (1440); below it a fixed bar whose button
-// opens the same form in a dialog (portaled to body) with a footer that stays shown. The
+// opens the same form in a dialog (portaled to body; a sheet at the bottom of a phone, DEC117) with
+// a footer that stays shown. The
 // password step (REAUTH_REQUIRED, DEC38): the action runs again by itself after it, and «إلغاء»
 // goes back to the form with everything typed in it.
 import { useRouter } from "next/navigation";
@@ -59,14 +60,21 @@ export interface FrameControls {
 interface ActionFrameProps {
   /** False hides the form and keeps the success message (a closed case). */
   open: boolean;
-  /** The panel's title and the bar's button. */
+  /** The bar's button and the dialog's title. */
   label: string;
-  dialogTitle: string;
+  /** The side panel's title, when it is not the label. */
+  panelTitle?: string;
   doneText: string;
   children: (controls: FrameControls) => ReactNode;
 }
 
-export function ActionFrame({ open, label, dialogTitle, doneText, children }: ActionFrameProps) {
+export function ActionFrame({
+  open,
+  label,
+  panelTitle = label,
+  doneText,
+  children,
+}: ActionFrameProps) {
   const router = useRouter();
   const hydrated = useHydrated();
   const wide = useWide();
@@ -101,18 +109,23 @@ export function ActionFrame({ open, label, dialogTitle, doneText, children }: Ac
       </div>
       {open && wide && (
         <section className={styles.panel} aria-labelledby="decision-panel" data-decision-panel="">
-          <h2 id="decision-panel">{label}</h2>
+          <h2 id="decision-panel">{panelTitle}</h2>
           {form}
         </section>
       )}
       {open && !wide && (
-        <div className={styles.decideBar}>
+        <div className={styles.decideBar} data-decide-bar="">
           <Button
             variant="primary"
             fullWidth
             preparing={!hydrated || dialog === null}
             aria-haspopup="dialog"
-            onClick={() => dialog?.showModal()}
+            size="lg"
+            onClick={() => {
+              dialog?.showModal();
+              // The title, so no choice looks chosen by the focus ring (DEC114 n).
+              dialog?.querySelector("h2")?.focus();
+            }}
             data-decide-open=""
           >
             {label}
@@ -125,12 +138,16 @@ export function ActionFrame({ open, label, dialogTitle, doneText, children }: Ac
         createPortal(
           <dialog
             ref={setDialog}
-            className={cx(dialogStyles.dialog, reportStyles.dialog)}
+            className={cx(dialogStyles.dialog, reportStyles.dialog, styles.sheetDialog)}
             aria-labelledby="decision-title"
             data-decision-dialog=""
           >
-            <h2 id="decision-title" className={cx(dialogStyles.title, reportStyles.head)}>
-              {dialogTitle}
+            <h2
+              id="decision-title"
+              tabIndex={-1}
+              className={cx(dialogStyles.title, reportStyles.head)}
+            >
+              {label}
             </h2>
             {form}
           </dialog>,

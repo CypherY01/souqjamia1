@@ -6,12 +6,12 @@
 // and a failed read with a retry.
 import type { Metadata } from "next";
 import { t } from "@souq/i18n";
+import { BackLink } from "../../../../../components/admin/BackLink";
 import { ContentActions } from "../../../../../components/admin/content/ContentActions";
 import {
-  ContentBody,
-  ContentFacts,
   ContentHead,
   ContentHistory,
+  ContentMain,
   ContentReports,
 } from "../../../../../components/admin/content/ContentView";
 import styles from "../../../../../components/admin/reports/reports.module.css";
@@ -40,9 +40,7 @@ export default async function AdminContentItemPage({
   if (result.kind !== "ok") {
     return (
       <div className={styles.page}>
-        <p className={styles.back}>
-          <a href={routes.admin.content}>{t("admin.content.back")}</a>
-        </p>
+        <BackLink href={routes.admin.content}>{t("admin.content.back")}</BackLink>
         <h1>{t("admin.content.title")}</h1>
         {result.kind === "not_found" ? (
           <ErrorState
@@ -70,18 +68,17 @@ export default async function AdminContentItemPage({
       data-admin-content-page={detail.hidden_at === null ? "visible" : "hidden"}
     >
       <div className={styles.caseHead}>
-        <p className={styles.back}>
-          <a href={`${routes.admin.content}?type=${detail.type}`}>{t("admin.content.back")}</a>
-        </p>
+        <BackLink href={`${routes.admin.content}?type=${detail.type}`}>
+          {t("admin.content.back")}
+        </BackLink>
         <ContentHead detail={detail} />
       </div>
       <div className={styles.caseSide}>
         <ContentActions detail={detail} siteKey={serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
       </div>
       <div className={styles.caseMain}>
-        <ContentFacts detail={detail} />
-        <ContentBody detail={detail} />
-        <ContentReports detail={detail} />
+        <ContentMain detail={detail} />
+        <ContentReports detail={detail} now={new Date()} />
         <ContentHistory detail={detail} />
       </div>
     </div>

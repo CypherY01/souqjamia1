@@ -145,3 +145,22 @@
   font-size: var(--text-xs);
   font-weight: 600;
 }
+
+/* Task m3 (DEC117 f): one column of short rows, the hint of the chosen one only. */
+.oneColumn .cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.oneColumn .card {
+  min-block-size: var(--control-md);
+}
+
+.oneColumn .text {
+  align-self: center;
+}
+
+/* The filled radio, the thicker border and the hint already say it. */
+.oneColumn .mark {
+  display: none;
+}

@@ -7,6 +7,7 @@
 // a failed read with a retry.
 import type { Metadata } from "next";
 import { t } from "@souq/i18n";
+import { BackLink } from "../../../../components/admin/BackLink";
 import { AccountActions } from "../../../../components/admin/accounts/AccountActions";
 import {
   AccountFacts,
@@ -39,11 +40,7 @@ export default async function AdminAccountPage({
   const state = await requireStaffPage(routes.admin.account(id));
   if (state.kind !== "live") return null;
   const result = await loadAdminAccount(state.auth, id, (await searchParams).history === "all");
-  const back = (
-    <p className={styles.back}>
-      <a href={routes.admin.accounts}>{t("admin.account.back")}</a>
-    </p>
-  );
+  const back = <BackLink href={routes.admin.accounts}>{t("admin.account.back")}</BackLink>;
   if (result.kind !== "ok") {
     return (
       <div className={styles.page}>

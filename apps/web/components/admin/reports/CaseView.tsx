@@ -6,13 +6,20 @@
 // (never color alone). No "use client".
 import type { ReactNode } from "react";
 import { isContentType } from "@souq/domain";
-import { formatDateTime, formatMoney, formatPrice, t } from "@souq/i18n";
+import {
+  formatDateTime,
+  formatMoney,
+  formatPrice,
+  formatRelative,
+  formatShortDateTime,
+  t,
+} from "@souq/i18n";
 import type { AdminReportDetail, EvidenceItem } from "../../../lib/admin/reports";
+import { cx } from "../../../lib/cx";
 import { routes } from "../../../lib/routes";
 import { SafeText } from "../../text/SafeText";
 import { Badge } from "../../ui/Badge";
 import { DateTimeText } from "../../ui/Display";
-import { AccountStateBadge } from "../AccountStateBadge";
 import { EvidenceImage } from "./EvidenceImage";
 import styles from "./reports.module.css";
 
@@ -58,7 +65,7 @@ export function AccountLine({ detail }: { detail: AdminReportDetail }) {
         <p className={styles.accountLine}>{t("admin.case.account.deleted")}</p>
       )}
       {account.state === "banned" && (
-        <p className={styles.accountLine} data-account-state="banned">
+        <p className={cx(styles.accountLine, styles.accountBanned)} data-account-state="banned">
           {t("admin.case.account.banned")}
         </p>
       )}
@@ -71,7 +78,7 @@ export function AccountLine({ detail }: { detail: AdminReportDetail }) {
   );
 }
 
-export function CaseReport({ detail }: { detail: AdminReportDetail }) {
+export function CaseReport({ detail, now }: { detail: AdminReportDetail; now: Date }) {
   const href = publicHref(detail);
   return (
     <section className={styles.block} aria-labelledby="case-report">
@@ -86,14 +93,14 @@ export function CaseReport({ detail }: { detail: AdminReportDetail }) {
           )}
         </Fact>
         <Fact label={t("admin.case.reporter")}>
-          {detail.reporter_name === null ? (
-            t("admin.cases.noName")
-          ) : (
-            <bdi>{detail.reporter_name}</bdi>
-          )}
-        </Fact>
-        <Fact label={t("admin.case.sentAt")}>
-          <DateTimeText value={detail.created_at} />
+          <time dateTime={detail.created_at} title={formatDateTime(detail.created_at)}>
+            <Plain
+              text={t("admin.case.reporterAt", {
+                name: detail.reporter_name ?? t("admin.cases.noName"),
+                date: formatRelative(detail.created_at, now),
+              })}
+            />
+          </time>
         </Fact>
         {detail.target_user_id !== null && (
           <Fact label={t("admin.case.member")}>
@@ -103,8 +110,7 @@ export function CaseReport({ detail }: { detail: AdminReportDetail }) {
               <a href={routes.admin.account(detail.target_user_id)}>
                 <bdi>{detail.target_user_name}</bdi>
               </a>
-            )}{" "}
-            <AccountStateBadge status={detail.account.state} />
+            )}
           </Fact>
         )}
       </dl>
@@ -176,14 +182,11 @@ function MessageEvidence({ detail }: { detail: AdminReportDetail }) {
           >
             <p className={styles.messageMeta}>
               <bdi className={styles.sender}>{senderText(detail, item)}</bdi>
-              {role !== null && (
-                <span className={styles.muted}>{t("admin.case.evidence.role", { role })}</span>
-              )}
-              {created !== null && (
-                <span className={styles.muted}>
-                  <DateTimeText value={created} />
-                </span>
-              )}
+              <span className={styles.muted}>
+                {[role, created === null ? null : formatShortDateTime(created)]
+                  .filter((value) => value !== null)
+                  .join(t("admin.cases.separator"))}
+              </span>
               {item.is_reported && (
                 <Badge variant="urgent">{t("admin.case.evidence.reported")}</Badge>
               )}
@@ -277,10 +280,6 @@ export function CaseEvidence({ detail }: { detail: AdminReportDetail }) {
         <p className={styles.muted}>{t("admin.case.evidence.empty")}</p>
       ) : (
         <>
-          <p className={styles.muted}>{t("admin.case.evidence.intro")}</p>
-          <p className={styles.muted}>
-            {t("admin.case.evidence.capturedAt", { date: formatDateTime(first.captured_at) })}
-          </p>
           {hasImages && <p className={styles.muted}>{t("admin.case.evidence.imageHint")}</p>}
           {thread ? (
             <MessageEvidence detail={detail} />
@@ -302,24 +301,21 @@ export function CaseEvidence({ detail }: { detail: AdminReportDetail }) {
 }
 
 export function CaseRelated({ detail }: { detail: AdminReportDetail }) {
+  if (detail.related.length === 0) return null;
   return (
     <section className={styles.block} aria-labelledby="case-related">
       <h2 id="case-related">{t("admin.case.related")}</h2>
-      {detail.related.length === 0 ? (
-        <p className={styles.muted}>{t("admin.case.relatedEmpty")}</p>
-      ) : (
-        <ul className={styles.related}>
-          {detail.related.map((item) => (
-            <li key={item.id}>
-              <a href={routes.admin.report(item.id)}>{t(`reports.reason.${item.reason}.label`)}</a>{" "}
-              <span className={styles.muted}>
-                <DateTimeText value={item.created_at} />
-              </span>{" "}
-              <Badge variant="neutral">{t(`admin.cases.status.${item.status}`)}</Badge>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className={styles.related}>
+        {detail.related.map((item) => (
+          <li key={item.id}>
+            <a href={routes.admin.report(item.id)}>{t(`reports.reason.${item.reason}.label`)}</a>{" "}
+            <span className={styles.muted}>
+              <DateTimeText value={item.created_at} />
+            </span>{" "}
+            <Badge variant="neutral">{t(`admin.cases.status.${item.status}`)}</Badge>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

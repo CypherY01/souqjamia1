@@ -1,11 +1,17 @@
-// /admin «لوحة الإدارة» (task 7.1, FR54, DEC109 h): the staff member's roles and when the admin
-// session ends (DEC38). Task 7.3: one line «بلاغات مفتوحة: N» with a link to the queue. The metrics
-// come with task 7.9, each section with its own task.
+// /admin (task m3, FR54, DEC117): the panel's home: the welcome card (closed once per browser),
+// three numbers, the oldest waiting cases and the shortcuts. No metrics (task 7.9). A failed read
+// says so in its place and the rest still shows.
+import { cookies } from "next/headers";
 import { t } from "@souq/i18n";
+import { HomeOldest, HomeShortcuts, HomeStats } from "../../components/admin/HomeView";
+import { Welcome } from "../../components/admin/Welcome";
 import styles from "../../components/admin/admin.module.css";
-import { DateTimeText } from "../../components/ui/Display";
+import { SafeText } from "../../components/text/SafeText";
+import { LinkButton } from "../../components/ui/Button";
+import { ErrorState } from "../../components/ui/States";
+import { loadAdminHomeCounts, loadOldestReports } from "../../lib/admin/home-pages";
 import { requireStaffPage } from "../../lib/admin/pages";
-import { loadAdminCounts } from "../../lib/admin/report-pages";
+import { WELCOME_COOKIE } from "../../lib/admin/welcome";
 import { routes } from "../../lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -13,26 +19,42 @@ export const dynamic = "force-dynamic";
 export default async function AdminHomePage() {
   const state = await requireStaffPage();
   if (state.kind !== "live") return null;
-  const counts = await loadAdminCounts(state.auth);
-  const roles = state.auth.state.roles.map((role) => t(`admin.roles.${role}`)).join("، ");
+  const owner = state.auth.state.roles.includes("owner");
+  const [counts, oldest, jar] = await Promise.all([
+    loadAdminHomeCounts(state.auth),
+    loadOldestReports(state.auth),
+    cookies(),
+  ]);
   return (
-    <>
-      <h1>{t("admin.title")}</h1>
-      <div className={styles.lines}>
-        <p>
-          <bdi>{state.auth.state.displayName}</bdi>
-        </p>
-        <p>{t("admin.home.yourRoles", { roles })}</p>
-        <p>
-          {t("admin.home.expires")} <DateTimeText value={state.expiresAt} />
-        </p>
-        {counts !== null && (
-          <p data-home-open-reports={counts.open}>
-            {t("admin.home.openReports", { count: String(counts.open) })}{" "}
-            <a href={routes.admin.reports}>{t("admin.home.openReportsLink")}</a>
-          </p>
+    <div className={styles.stack}>
+      <h1>
+        <SafeText
+          text={t("admin.home.greeting", { name: state.auth.state.displayName })}
+          newTabLabel={t("ui.newTab")}
+          links={false}
+        />
+      </h1>
+      {!jar.has(WELCOME_COOKIE) && <Welcome role={owner ? "owner" : "moderator"} />}
+      {counts === null ? (
+        <p className={styles.panelCard}>{t("admin.home.stats.error")}</p>
+      ) : (
+        <HomeStats counts={counts} />
+      )}
+      <div className={styles.homeGrid}>
+        {oldest === null ? (
+          <ErrorState
+            title={t("admin.cases.errorTitle")}
+            action={
+              <LinkButton href={routes.admin.home} variant="secondary">
+                {t("admin.cases.retry")}
+              </LinkButton>
+            }
+          />
+        ) : (
+          <HomeOldest items={oldest} now={new Date()} />
         )}
+        <HomeShortcuts owner={owner} assignment={counts?.moderatorActive ?? false} />
       </div>
-    </>
+    </div>
   );
 }

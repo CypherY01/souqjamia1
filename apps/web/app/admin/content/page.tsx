@@ -7,15 +7,14 @@
 import type { Metadata } from "next";
 import { CONTENT_FILTERS, CONTENT_TYPES, type ContentFilter, type ContentType } from "@souq/domain";
 import { t } from "@souq/i18n";
+import { FilterChips } from "../../../components/admin/FilterChips";
 import { ContentList } from "../../../components/admin/content/ContentList";
 import styles from "../../../components/admin/reports/reports.module.css";
-import reportStyles from "../../../components/reports/reports.module.css";
 import { LinkButton } from "../../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../../components/ui/States";
-import wantedStyles from "../../../components/wanted/wanted.module.css";
 import { loadAdminContents } from "../../../lib/admin/content-pages";
+import { loadAdminHomeCounts } from "../../../lib/admin/home-pages";
 import { adminMetadata, requireStaffPage } from "../../../lib/admin/pages";
-import { cx } from "../../../lib/cx";
 import { routes } from "../../../lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -53,44 +52,39 @@ export default async function AdminContentPage({
   const params = new URLSearchParams({ type, moderation: filter });
   const cursor = first(raw, "cursor");
   if (cursor !== "") params.set("cursor", cursor);
-  const result = await loadAdminContents(state.auth, params);
+  const [result, home] = await Promise.all([
+    loadAdminContents(state.auth, params),
+    loadAdminHomeCounts(state.auth),
+  ]);
 
   return (
     <div className={styles.page}>
       <h1>{t("admin.contents.title")}</h1>
-      <nav aria-label={t("admin.contents.types")}>
-        <ul className={wantedStyles.tabs}>
-          {CONTENT_TYPES.map((value) => (
-            <li key={value}>
-              <a
-                className={wantedStyles.tab}
-                href={hrefOf(value, filter)}
-                aria-current={value === type ? "page" : undefined}
-              >
-                {t(`admin.contents.type.${value}`)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <nav aria-label={t("admin.contents.filter.label")} className={styles.filterGroup}>
-        <p className={styles.filterLabel} aria-hidden="true">
-          {t("admin.contents.filter.label")}
-        </p>
-        <ul className={reportStyles.filters}>
-          {CONTENT_FILTERS.map((value) => (
-            <li key={value}>
-              <a
-                className={cx(wantedStyles.tab, reportStyles.filter)}
-                href={hrefOf(type, value)}
-                aria-current={value === filter ? "page" : undefined}
-              >
-                {t(`admin.contents.filter.${value}`)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <FilterChips
+        label={t("admin.contents.types")}
+        items={CONTENT_TYPES.map((value) => ({
+          key: value,
+          // DEC117 d: how many of each are hidden, whatever the filter.
+          label:
+            home === null
+              ? t(`admin.contents.type.${value}`)
+              : t("admin.contents.tabCount", {
+                  type: t(`admin.contents.type.${value}`),
+                  count: String(home.hidden[value]),
+                }),
+          href: hrefOf(value, filter),
+          current: value === type,
+        }))}
+      />
+      <FilterChips
+        label={t("admin.contents.filter.label")}
+        items={CONTENT_FILTERS.map((value) => ({
+          key: value,
+          label: t(`admin.contents.filter.${value}`),
+          href: hrefOf(type, value),
+          current: value === filter,
+        }))}
+      />
       <section aria-labelledby="contents-list" className={styles.lines}>
         <h2 id="contents-list" className="visually-hidden">
           {t(`admin.contents.type.${type}`)}
@@ -103,7 +97,7 @@ export default async function AdminContentPage({
             />
           ) : (
             <>
-              <ContentList items={result.page.items} />
+              <ContentList items={result.page.items} hiddenOnly={filter === "hidden"} />
               {result.page.nextCursor !== null && (
                 <p>
                   <LinkButton href={hrefOf(type, filter, result.page.nextCursor)} variant="ghost">

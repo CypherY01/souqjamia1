@@ -37,6 +37,11 @@ interface ChoiceCardsProps {
   children?: ReactNode;
   /** Owner review of 7.2 (item 2): tighter cards with the radio on the label's line (a dialog). */
   compact?: boolean;
+  /**
+   * Task m3 (DEC117 f): one column, and a card's hint only while it is the chosen one (controlled
+   * use). A disabled card always says why.
+   */
+  chosenHintOnly?: boolean;
 }
 
 export function ChoiceCards({
@@ -50,6 +55,7 @@ export function ChoiceCards({
   error,
   children,
   compact = false,
+  chosenHintOnly = false,
 }: ChoiceCardsProps) {
   const hintId = `${name}-hint`;
   const errorId = `${name}-error`;
@@ -58,7 +64,7 @@ export function ChoiceCards({
     .join(" ");
   return (
     <fieldset
-      className={cx(styles.fieldset, compact && styles.compact)}
+      className={cx(styles.fieldset, compact && styles.compact, chosenHintOnly && styles.oneColumn)}
       aria-describedby={described === "" ? undefined : described}
     >
       <legend className={styles.legend}>{legend}</legend>
@@ -110,7 +116,7 @@ export function ChoiceCards({
               {option.icon}
               <span className={styles.text}>
                 <span className={styles.label}>{option.label}</span>
-                {option.hint !== undefined && (
+                {option.hint !== undefined && (!chosenHintOnly || checked === true) && (
                   <span className={styles.optionHint}>{option.hint}</span>
                 )}
                 {disabled && (

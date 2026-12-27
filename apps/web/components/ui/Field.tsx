@@ -15,6 +15,8 @@ interface FieldFrameProps {
   optional?: boolean | undefined;
   /** Task 4.3: false hides «(اختياري)» where every field is optional (the market filters). */
   optionalMark?: boolean | undefined;
+  /** Task m3 (DEC117 h): a few muted words after the label, such as «(للإدارة فقط)». */
+  note?: string | undefined;
   children: ReactNode;
 }
 
@@ -31,6 +33,7 @@ export function FieldFrame({
   error,
   optional,
   optionalMark = true,
+  note,
   children,
 }: FieldFrameProps) {
   return (
@@ -40,6 +43,7 @@ export function FieldFrame({
         {optional === true && optionalMark && (
           <span className={styles.optional}> {t("ui.optional")}</span>
         )}
+        {note !== undefined && <span className={styles.optional}> {note}</span>}
       </label>
       {hint !== undefined && (
         <p id={`${id}-hint`} className={styles.hint}>

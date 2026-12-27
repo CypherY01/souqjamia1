@@ -3,11 +3,13 @@
 // open case.
 //  - Assignment (API085, DEC112 e): «خذ القضية» for whoever is not its reviewer yet; «أسند…» for the
 //    owner, to an allowed reviewer (app.admin_report_reviewers). Opening and deciding never need it.
+//    The page shows it only while an active moderator exists (DEC117 m).
 //  - The decision (API086): the allowed decisions only (decisionOptions: hide_content by type, ban
-//    for the owner role), a suspension that does not extend the current one, or any restriction
-//    of a banned account, shown disabled with its reason (DEC113); the reason the member is told,
+//    for the owner role, no restriction for a banned account, DEC117 g), a suspension that does
+//    not extend the current one shown disabled with its reason (DEC113); nothing chosen at the
+//    start, and the effect of the chosen one only (DEC117 f); the reason the member is told,
 //    starting with the reporter's (DEC112 h); the reviewer's reason (1-2000, never sent to the
-//    member); one line of effect per decision; a ban asks for an explicit confirmation.
+//    member) with ready examples; a ban asks for an explicit confirmation.
 //  - Layout: ActionFrame (shared with task 7.4): a side panel from 80rem (1440); below it a fixed
 //    «اتخذ قراراً» bar opens the same form in a dialog.
 //  - Answers: REAUTH_REQUIRED shows the password step (with «إلغاء», DEC114 l), then the decision
@@ -17,7 +19,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
 import {
-  ADMIN_REASON_MAX,
   BULK_CLOSE_TARGETS,
   decisionOptions,
   defaultNoticeReason,
@@ -26,7 +27,7 @@ import {
   parseAdminReason,
   type enums,
 } from "@souq/domain";
-import { formatDateTime, t } from "@souq/i18n";
+import { t } from "@souq/i18n";
 import type { AdminReportDetail, AdminReviewer } from "../../../lib/admin/reports";
 import { api, type ApiFailure } from "../../../lib/client/api";
 import { cx } from "../../../lib/cx";
@@ -37,12 +38,12 @@ import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { ChoiceCards } from "../../ui/ChoiceCards";
 import { Dialog } from "../../ui/Dialog";
-import dialogStyles from "../../ui/Dialog.module.css";
 import { Checkbox, Select } from "../../ui/Field";
 import { SubmitButton } from "../../ui/SubmitButton";
-import { TextArea } from "../../ui/TextArea";
 import { ActionFrame, adminReasonError, focusField, ReauthStep } from "../ActionFrame";
 import { PendingDealNote } from "../PendingDealNote";
+import { ReasonField } from "../ReasonField";
+import adminStyles from "../admin.module.css";
 import styles from "./reports.module.css";
 
 type Decision = enums.ReportDecision;
@@ -78,7 +79,7 @@ export function CaseAssign({
   if (!isOpenReportStatus(detail.status) && status === "") return null;
   return (
     <>
-      <div ref={feedback} tabIndex={-1} className={styles.feedback}>
+      <div ref={feedback} tabIndex={-1} className={cx(styles.feedback, styles.assignFeedback)}>
         {status !== "" && (
           <Alert variant="success" title={t("ui.alert.success")} live>
             {status}
@@ -136,7 +137,6 @@ export function CaseDecision({ detail, owner, now, siteKey, preview = false }: C
     <ActionFrame
       open={isOpenReportStatus(detail.status)}
       label={t("admin.case.decide")}
-      dialogTitle={t("admin.decision.title")}
       doneText={t("admin.decision.done")}
     >
       {(controls) => (
@@ -427,18 +427,6 @@ export function DecisionForm({
       data-decision-form=""
     >
       <div className={cx(styles.decisionFields, inDialog && reportStyles.scroll)}>
-        {account.state === "suspended" && account.suspended_until !== null && (
-          <p className={styles.accountLine} data-decision-current="suspended">
-            {t("admin.decision.current.suspended", {
-              date: formatDateTime(account.suspended_until),
-            })}
-          </p>
-        )}
-        {account.state === "banned" && (
-          <p className={styles.accountLine} data-decision-current="banned">
-            {t("admin.decision.current.banned")}
-          </p>
-        )}
         <ChoiceCards
           name={`${prefix}-choice`}
           legend={t("admin.decision.legend")}
@@ -450,6 +438,7 @@ export function DecisionForm({
           }}
           error={errors.decision}
           compact
+          chosenHintOnly
         />
         {closesOthers && (
           <p className={styles.note}>
@@ -465,7 +454,6 @@ export function DecisionForm({
           <Select
             id={`${prefix}-notice`}
             label={t("admin.decision.notice")}
-            hint={t("admin.decision.noticeHint")}
             placeholder={t("admin.decision.notice")}
             error={errors.notice}
             value={notice}
@@ -479,16 +467,16 @@ export function DecisionForm({
             }))}
           />
         )}
-        <TextArea
+        <ReasonField
           id={`${prefix}-reason`}
           label={t("admin.decision.reason")}
-          hint={t("admin.decision.reasonHint")}
-          maxChars={ADMIN_REASON_MAX}
-          rows={3}
           value={reason}
-          onChange={(event) => {
-            setReason(event.target.value);
-          }}
+          onChange={setReason}
+          examples={[
+            t("admin.examples.decision.first"),
+            t("admin.examples.decision.second"),
+            t("admin.examples.decision.third"),
+          ]}
           error={errors.reason}
         />
         {decision === "ban" && (
@@ -518,8 +506,9 @@ export function DecisionForm({
               <p>{problem.text}</p>
             </Alert>
           ))}
-        <div className={dialogStyles.actions}>
+        <div className={adminStyles.footRow}>
           <SubmitButton
+            size="lg"
             variant={decision === "ban" ? "danger" : "primary"}
             loading={sending}
             loadingLabel={t("admin.decision.submitting")}
@@ -527,7 +516,7 @@ export function DecisionForm({
             {decision === "ban" ? t("admin.decision.submitBan") : t("admin.decision.submit")}
           </SubmitButton>
           {inDialog && (
-            <Button variant="ghost" onClick={onCancel}>
+            <Button variant="secondary" size="lg" onClick={onCancel}>
               {t("admin.decision.cancel")}
             </Button>
           )}

@@ -9,20 +9,16 @@ export function caseTargetText(type: enums.ReportTargetType, label: string | nul
 }
 
 /**
- * Owner review of 7.4 (item 3): a report in a member's page. The page is already about the member,
- * so the link says the reason; content of theirs says its kind first, with the title of a listing
- * or a request: «إعلان: <العنوان> · <السبب>», «رسالة · <السبب>».
+ * Owner review of 7.4 (item 3), DEC117: a report in a member's page, as a title and the reason
+ * under it. The page is already about the member, so a report on them has the reason as its title.
  */
 export function accountReportText(
   type: enums.ReportTargetType,
   label: string | null,
   reason: enums.ReportReason,
-): string {
+): { title: string; reason: string | null } {
   const reasonText = t(`reports.reason.${reason}.label`);
-  if (type === "user") return reasonText;
-  const titled = (type === "listing" || type === "wanted") && label !== null;
-  return t("admin.account.reportLink", {
-    target: titled ? caseTargetText(type, label) : t(`admin.cases.type.${type}`),
-    reason: reasonText,
-  });
+  return type === "user"
+    ? { title: reasonText, reason: null }
+    : { title: caseTargetText(type, label), reason: reasonText };
 }

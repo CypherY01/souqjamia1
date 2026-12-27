@@ -1,15 +1,25 @@
 // /admin/content/{type}/{id} (task 7.5, DEC115): one listing, request or review, rendered on the
-// server: the head (kind, title, state and hiding), the facts with the owner's admin page, the
-// text and the images, the open cases with direct links, and the hidings and their liftings.
+// server: the head (title, state and hiding), the facts with the owner's admin page, the text and
+// the images in one section (DEC117), the open cases with direct links, and the hidings and their liftings.
 // Nothing of a conversation, an offer or a deal. Member text and the staff's reasons always
 // through SafeText without links. No "use client".
+import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { formatDateTime, formatMoney, formatPrice, t } from "@souq/i18n";
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatPrice,
+  formatRelative,
+  t,
+} from "@souq/i18n";
 import type { AdminContentDetail } from "../../../lib/admin/content";
+import { cx } from "../../../lib/cx";
 import { routes } from "../../../lib/routes";
 import { SafeText } from "../../text/SafeText";
 import { Badge, ConditionChip } from "../../ui/Badge";
-import { DateTimeText } from "../../ui/Display";
+import { DateText } from "../../ui/Display";
+import adminStyles from "../admin.module.css";
 import accountStyles from "../accounts/accounts.module.css";
 import { EvidenceImage } from "../reports/EvidenceImage";
 import caseStyles from "../reports/reports.module.css";
@@ -22,7 +32,7 @@ function Plain({ text }: { text: string }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={caseStyles.fact}>
+    <div>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -49,10 +59,19 @@ export function ContentHead({ detail }: { detail: AdminContentDetail }) {
         )}
       </h1>
       <div className={caseStyles.headFacts}>
-        <span>{t(`admin.cases.type.${detail.type}`)}</span>
         {status !== null && <Badge variant="neutral">{status}</Badge>}
         {detail.hidden_at !== null && (
           <Badge variant="urgent">{t("admin.contents.hiddenBadge")}</Badge>
+        )}
+        {detail.hidden_at !== null && (
+          <span className={caseStyles.muted} data-content-hidden="">
+            {detail.notice_reason === null
+              ? t("admin.content.hiddenLineNoReason", { date: formatDate(detail.hidden_at) })
+              : t("admin.content.hiddenLine", {
+                  date: formatDate(detail.hidden_at),
+                  reason: t(`reports.reason.${detail.notice_reason}.label`),
+                })}
+          </span>
         )}
         {detail.public_page && publicHref !== null && (
           <a href={publicHref}>
@@ -62,16 +81,6 @@ export function ContentHead({ detail }: { detail: AdminContentDetail }) {
           </a>
         )}
       </div>
-      {detail.hidden_at !== null && (
-        <p className={caseStyles.accountLine} data-content-hidden="">
-          {detail.notice_reason === null
-            ? t("admin.content.hiddenLineNoReason", { date: formatDateTime(detail.hidden_at) })
-            : t("admin.content.hiddenLine", {
-                date: formatDateTime(detail.hidden_at),
-                reason: t(`reports.reason.${detail.notice_reason}.label`),
-              })}
-        </p>
-      )}
     </>
   );
 }
@@ -85,10 +94,11 @@ function Member({ id, name }: { id: string; name: string | null }) {
   );
 }
 
-export function ContentFacts({ detail }: { detail: AdminContentDetail }) {
+/** DEC117: the content in one section: the facts, the text and the images. */
+export function ContentMain({ detail }: { detail: AdminContentDetail }) {
   return (
     <section className={caseStyles.block} aria-labelledby="content-facts">
-      <h2 id="content-facts">{t("admin.content.facts")}</h2>
+      <h2 id="content-facts">{t(`admin.content.section.${detail.type}`)}</h2>
       <dl className={accountStyles.facts}>
         <Fact
           label={detail.type === "review" ? t("admin.content.author") : t("admin.content.owner")}
@@ -127,18 +137,9 @@ export function ContentFacts({ detail }: { detail: AdminContentDetail }) {
           </Fact>
         )}
         <Fact label={t("admin.content.published")}>
-          <DateTimeText value={detail.created_at} />
+          <DateText value={detail.created_at} />
         </Fact>
       </dl>
-    </section>
-  );
-}
-
-export function ContentBody({ detail }: { detail: AdminContentDetail }) {
-  const closed = detail.images.some((item) => item.image === null);
-  return (
-    <section className={caseStyles.block} aria-labelledby="content-body">
-      <h2 id="content-body">{t("admin.content.body")}</h2>
       <p className={styles.body}>
         {detail.body === null ? (
           <span className={caseStyles.muted}>{t("admin.case.evidence.noComment")}</span>
@@ -149,7 +150,6 @@ export function ContentBody({ detail }: { detail: AdminContentDetail }) {
       {detail.type === "listing" && detail.images.length === 0 && (
         <p className={caseStyles.muted}>{t("admin.content.noImages")}</p>
       )}
-      {closed && <p className={caseStyles.muted}>{t("admin.content.imagesHint")}</p>}
       {detail.images.length > 0 && (
         <div className={styles.images} role="group" aria-label={t("admin.content.images")}>
           {detail.images.map((item, index) =>
@@ -183,29 +183,26 @@ export function ContentBody({ detail }: { detail: AdminContentDetail }) {
   );
 }
 
-export function ContentReports({ detail }: { detail: AdminContentDetail }) {
+export function ContentReports({ detail, now }: { detail: AdminContentDetail; now: Date }) {
+  if (detail.reports.length === 0) return null;
   return (
     <section className={caseStyles.block} aria-labelledby="content-reports">
       <h2 id="content-reports" data-content-reports={detail.reports.length}>
         {t("admin.content.reports", { count: String(detail.reports.length) })}
       </h2>
-      {detail.reports.length === 0 ? (
-        <p className={caseStyles.muted}>{t("admin.content.noReports")}</p>
-      ) : (
-        <ul className={accountStyles.items}>
-          {detail.reports.map((item) => (
-            <li key={item.id} className={accountStyles.item}>
-              <a href={routes.admin.report(item.id)} className={accountStyles.itemLink}>
-                {t(`reports.reason.${item.reason}.label`)}
-              </a>
-              <p className={accountStyles.itemMeta}>
-                <Badge variant="neutral">{t(`admin.cases.status.${item.status}`)}</Badge>
-                <DateTimeText value={item.created_at} />
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className={adminStyles.rows}>
+        {detail.reports.map((item) => (
+          <li key={item.id}>
+            <a href={routes.admin.report(item.id)} className={adminStyles.rowLink}>
+              <span className={adminStyles.rowText}>
+                <b>{t(`reports.reason.${item.reason}.label`)}</b>
+                <span className={adminStyles.quiet}>{formatRelative(item.created_at, now)}</span>
+              </span>
+              <ChevronLeft size={18} aria-hidden="true" focusable="false" />
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -220,48 +217,50 @@ export function ContentHistory({ detail }: { detail: AdminContentDetail }) {
         <ul className={accountStyles.items} data-content-history={detail.history.length}>
           {detail.history.map((item) => (
             <li key={item.id} className={accountStyles.item}>
-              <p className={accountStyles.itemTitle}>
-                {item.action === "unhide_content"
-                  ? t("admin.content.action.unhide_content")
-                  : t("admin.content.action.hide_content")}
+              <p>
+                <b>
+                  {item.action === "unhide_content"
+                    ? t("admin.content.action.unhide_content")
+                    : t("admin.content.action.hide_content")}
+                </b>{" "}
+                <span className={adminStyles.quiet}>
+                  <time dateTime={item.created_at} title={formatDateTime(item.created_at)}>
+                    {formatDate(item.created_at)}
+                  </time>
+                  {item.reversed_at !== null &&
+                    t("admin.cases.separator") +
+                      t("admin.account.reversed", { date: formatDate(item.reversed_at) })}
+                </span>
               </p>
-              <p className={accountStyles.itemMeta}>
-                <DateTimeText value={item.created_at} />
-                {item.reversed_at !== null && (
-                  <span>
-                    {t("admin.account.reversed", { date: formatDateTime(item.reversed_at) })}
-                  </span>
-                )}
-              </p>
-              {item.notice_reason !== null && (
+              {/* The head already says it for the hiding in force. */}
+              {item.notice_reason !== null && item.reversed_at !== null && (
                 <p>
-                  <span className={caseStyles.muted}>{t("admin.account.toldReason")}</span>{" "}
-                  {t(`reports.reason.${item.notice_reason}.label`)}
+                  {t("admin.account.toldReason", {
+                    reason: t(`reports.reason.${item.notice_reason}.label`),
+                  })}
                 </p>
               )}
               {item.own_report ? (
                 <p className={caseStyles.muted}>{t("admin.account.ownReport")}</p>
               ) : (
-                <>
-                  {item.reason !== null && (
-                    <p className={accountStyles.staffReason}>
-                      <span className={caseStyles.muted}>{t("admin.account.staffReason")}</span>{" "}
-                      <Plain text={item.reason} />
-                    </p>
+                <p className={cx(caseStyles.muted, accountStyles.staffReason)}>
+                  <Plain
+                    text={[
+                      item.reason,
+                      t("admin.account.by", { name: item.actor_name ?? t("admin.cases.noName") }),
+                    ]
+                      .filter((value) => value !== null)
+                      .join(t("admin.cases.separator"))}
+                  />
+                  {item.report_id !== null && (
+                    <>
+                      {" "}
+                      <a href={routes.admin.report(item.report_id)}>
+                        {t("admin.account.openCase")}
+                      </a>
+                    </>
                   )}
-                  <p>
-                    <span className={caseStyles.muted}>{t("admin.account.by")}</span>{" "}
-                    <bdi>{item.actor_name ?? t("admin.cases.noName")}</bdi>
-                    {item.report_id !== null && (
-                      <>
-                        {" "}
-                        <a href={routes.admin.report(item.report_id)}>
-                          {t("admin.account.openCase")}
-                        </a>
-                      </>
-                    )}
-                  </p>
-                </>
+                </p>
               )}
             </li>
           ))}

@@ -6,15 +6,14 @@
 // bad link, and a failed read with a retry; the panel's gate when the session ends.
 import type { Metadata } from "next";
 import { t } from "@souq/i18n";
-import { AccountList, AccountSearch } from "../../../components/admin/accounts/AccountList";
+import { FilterChips } from "../../../components/admin/FilterChips";
+import { SearchField } from "../../../components/admin/SearchField";
+import { AccountList } from "../../../components/admin/accounts/AccountList";
 import styles from "../../../components/admin/reports/reports.module.css";
-import reportStyles from "../../../components/reports/reports.module.css";
-import wantedStyles from "../../../components/wanted/wanted.module.css";
 import { LinkButton } from "../../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../../components/ui/States";
 import { loadAdminAccounts } from "../../../lib/admin/account-pages";
 import { adminMetadata, requireStaffPage } from "../../../lib/admin/pages";
-import { cx } from "../../../lib/cx";
 import { serverEnv } from "../../../lib/env";
 import { routes } from "../../../lib/routes";
 
@@ -64,30 +63,26 @@ export default async function AdminAccountsPage({
   return (
     <div className={styles.page}>
       <h1>{t("admin.accounts.title")}</h1>
-      <AccountSearch
-        q={q}
-        status={status}
-        owner={owner}
+      <SearchField
+        id="account-search"
+        action={routes.admin.accounts}
+        label={t("admin.accounts.search")}
+        placeholder={owner ? t("admin.accounts.placeholderOwner") : t("admin.accounts.placeholder")}
+        submitLabel={t("admin.accounts.submit")}
+        value={q}
         error={result.kind === "too_short" ? t("admin.accounts.tooShort") : undefined}
+      >
+        {status !== null && <input type="hidden" name="status" value={status} />}
+      </SearchField>
+      <FilterChips
+        label={t("admin.accounts.filter.label")}
+        items={[null, ...statuses].map((value) => ({
+          key: value ?? "any",
+          label: t(`admin.accounts.filter.${value ?? (q === "" ? "restricted" : "any")}`),
+          href: hrefOf(q, value),
+          current: value === status,
+        }))}
       />
-      <nav aria-label={t("admin.accounts.filter.label")} className={styles.filterGroup}>
-        <p className={styles.filterLabel} aria-hidden="true">
-          {t("admin.accounts.filter.label")}
-        </p>
-        <ul className={reportStyles.filters}>
-          {[null, ...statuses].map((value) => (
-            <li key={value ?? "any"}>
-              <a
-                className={cx(wantedStyles.tab, reportStyles.filter)}
-                href={hrefOf(q, value)}
-                aria-current={value === status ? "page" : undefined}
-              >
-                {t(`admin.accounts.filter.${value ?? (q === "" ? "restricted" : "any")}`)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
       <section aria-labelledby="accounts-list" className={styles.lines}>
         <h2 id="accounts-list" className="visually-hidden">
           {q === "" ? t("admin.accounts.restrictedTitle") : t("admin.accounts.resultsTitle")}

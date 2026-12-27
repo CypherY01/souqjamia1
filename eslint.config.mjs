@@ -22,6 +22,8 @@ export default defineConfig([
     "plan/",
     // Third-party Claude Code skills, not project code.
     ".claude/skills/",
+    // The owner's local screenshots and mockups (in .gitignore).
+    "review-shots/",
   ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,

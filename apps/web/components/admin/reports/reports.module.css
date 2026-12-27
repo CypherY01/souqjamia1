@@ -51,20 +51,6 @@
   font-weight: 700;
 }
 
-/* The filters: two groups, each one row that scrolls sideways on a narrow width (as «بلاغاتي»). */
-.filterGroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-inline-size: 0;
-}
-
-.filterLabel {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
 /* ---------- The queue ---------- */
 
 .queue {
@@ -166,6 +152,19 @@
     grid-template-areas: "target reason time assigned status";
   }
 
+  /* DEC117 m: a single reviewer: no reviewer column. */
+  .queueAlone .queueHead,
+  .queueAlone .caseLink {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) 5rem 9rem 10rem;
+    grid-template-areas: "target reason count time status";
+  }
+
+  .queueAlone.queueClosed .queueHead,
+  .queueAlone.queueClosed .caseLink {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) 9rem 10rem;
+    grid-template-areas: "target reason time status";
+  }
+
   .queueHead {
     padding-inline: var(--space-4);
     color: var(--color-text-muted);
@@ -242,7 +241,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  padding-block-end: calc(var(--target-size) + var(--space-6));
+  padding-block-end: calc(var(--target-size) + var(--space-5));
 }
 
 .caseHead,
@@ -252,6 +251,18 @@
   flex-direction: column;
   gap: var(--space-4);
   min-inline-size: 0;
+}
+
+.caseHead {
+  gap: var(--space-2);
+}
+
+.feedback:empty {
+  display: none;
+}
+
+.feedback > * {
+  margin-block-end: 0;
 }
 
 .caseHead h1 {
@@ -266,6 +277,7 @@
     grid-template-areas:
       "head side"
       "main side";
+    grid-template-rows: auto 1fr;
     align-items: start;
     padding-block-end: 0;
   }
@@ -282,31 +294,33 @@
     grid-area: side;
     position: sticky;
     inset-block-start: var(--space-4);
-    /* The site header and the page's top space (about 6.5rem) sit above the column before any
-       scroll: 8rem keeps the panel's footer on the screen at the top of the page and after. */
-    max-block-size: calc(100dvh - var(--space-8) - var(--space-7) - var(--space-4));
+    /* The panel's header (52px) and the page's top space sit above the column before any scroll:
+       the action's button stays on the screen at the top of the page and after. */
+    max-block-size: calc(100dvh - 52px - 2 * var(--space-5));
     overflow-y: auto;
   }
-}
-
-.back {
-  font-size: var(--text-sm);
 }
 
 .headFacts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
   align-items: center;
   margin: 0;
   font-size: var(--text-sm);
 }
 
+/* The assignment at the end of the head's line. */
 .assign {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+  margin-inline-start: auto;
+}
+
+.assignFeedback {
+  flex-basis: 100%;
 }
 
 .block,
@@ -314,7 +328,7 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-4);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-card);
@@ -341,7 +355,8 @@
 
 .fact {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--space-2);
 }
 
 .fact dt {
@@ -355,25 +370,11 @@
   white-space: pre-line;
 }
 
-@media (min-width: 48rem) {
-  .fact {
-    grid-template-columns: 10rem minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-}
-
 .note {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   background-color: var(--color-subtle-green);
-  font-size: var(--text-sm);
-}
-
-/* Owner review of 7.4: one quiet line in the panel, the suspension itself is in the head. */
-.shortLine {
-  margin: 0;
-  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
@@ -386,6 +387,14 @@
   background-color: var(--color-warning-bg);
   color: var(--color-text);
   font-weight: 600;
+}
+
+/* DEC117 n: a final ban in the danger color, as its badge; a suspension keeps the warning color. */
+.accountBanned {
+  border: 1px solid var(--color-danger);
+  border-inline-start-width: 4px;
+  background-color: var(--color-card);
+  color: var(--color-danger);
 }
 
 .nowLine {
@@ -495,6 +504,31 @@
   box-shadow: var(--shadow-overlay);
 }
 
+/* Below 80rem the column holds only what is not fixed: with nothing in it, it takes no space. */
+@media (max-width: 79.99rem) {
+  .caseSide {
+    display: contents;
+  }
+}
+
+/* DEC117 a: on a phone the form comes from the bottom as a sheet, as wide as the screen. */
+.sheetDialog h2:focus {
+  outline: none;
+}
+
+@media (max-width: 47.99rem) {
+  dialog.sheetDialog[open] {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    margin-block-end: 0;
+    margin-inline: 0;
+    border-block-end: 0;
+    border-inline: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
 /* The decision form in the side panel (in the dialog it takes the report dialog's sheet). */
 .decisionForm,
 .decisionFields,
@@ -557,9 +591,4 @@
     padding: var(--space-3) var(--space-4) var(--space-4);
     border-block-start: 1px solid var(--color-divider);
   }
-}
-
-/* The side panel is narrow: one column of decision cards. */
-.panel .decisionFields fieldset > div:last-child {
-  grid-template-columns: minmax(0, 1fr);
 }
