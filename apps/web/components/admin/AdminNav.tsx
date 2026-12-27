@@ -47,12 +47,16 @@ export function AdminNav({ owner, openReports }: { owner: boolean; openReports: 
                     ? "location"
                     : undefined
               }
-              aria-label={
-                count === null ? undefined : t("admin.nav.reportsCount", { count: String(count) })
-              }
             >
               <SectionIcon size={20} aria-hidden="true" focusable="false" />
-              <span>{label}</span>
+              <span>
+                {label}
+                {count !== null && (
+                  <span className="visually-hidden">
+                    {t("admin.nav.openCount", { count: String(count) })}
+                  </span>
+                )}
+              </span>
               {count !== null && count > 0 && (
                 <span className={styles.navCount} aria-hidden="true">
                   {count > 99 ? "99+" : count}

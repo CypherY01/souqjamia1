@@ -114,7 +114,7 @@ test("DEC109 h a member without a role gets the generic 404 at /admin, and no me
   await expect(page.locator("[data-admin-frame]")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("هذه الصفحة غير متاحة");
   // Task m3: the generic 404 keeps the site's own header, not the panel's.
-  await expect(page.getByRole("banner")).toHaveCount(1);
+  await expect(page.locator("header:visible")).toHaveCount(1);
   await expect(page.getByText("وضع الإدارة")).toHaveCount(0);
   await page.goto("/");
   await openAccountMenu(page);
@@ -138,7 +138,7 @@ test("DEC109 a the owner signs in with email and password and opens the panel", 
   // DEC117: the panel's own header alone: no site search, no «أضف إعلاناً», no site footer.
   await expect(page.getByText("وضع الإدارة")).toBeVisible();
   await expect(page.getByRole("link", { name: "ارجع للموقع" })).toHaveAttribute("href", "/");
-  await expect(page.getByRole("banner")).toHaveCount(1);
+  await expect(page.locator("header:visible")).toHaveCount(1);
   await expect(page.getByRole("search")).toHaveCount(0);
   await expect(page.getByRole("contentinfo")).toHaveCount(0);
   await expect(page.getByText("دورك: المالك.")).toBeVisible();
@@ -264,7 +264,7 @@ test("DEC117 m with an active moderator the owner sees the assignment, on an ope
     await page.goto("/admin");
     await expect(page.getByRole("link", { name: "البلاغات المسندة لي" })).toBeVisible();
     await page.goto("/admin/reports");
-    await expect(page.getByRole("link", { name: "بلا مسند" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "بلا مسند", exact: true })).toBeVisible();
     await page.goto(`/admin/reports/${id}`);
     await expect(page.getByRole("button", { name: "خذ القضية" })).toBeVisible();
   } finally {

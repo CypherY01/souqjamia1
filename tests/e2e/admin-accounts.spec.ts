@@ -204,7 +204,7 @@ test("DEC117 g and n a banned account: the alert in the danger color, lifting fi
   await page.goto(`/admin/accounts/${member.id}`);
   const alert = page.locator("[data-account-state='banned']");
   await expect(alert).toHaveText("حساب العضو محظور نهائياً.");
-  const badge = page.locator("main [data-account-badge='banned']");
+  const badge = page.locator("main [data-account-badge='banned'] > *");
   const color = await badge.evaluate((node) => getComputedStyle(node).color);
   await expect(alert).toHaveCSS("color", color);
   await expect(alert).toHaveCSS("border-top-color", color);

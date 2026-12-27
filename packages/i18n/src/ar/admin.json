@@ -10,7 +10,7 @@
     "home": "الرئيسية",
     "roles": "الأدوار",
     "reports": "البلاغات",
-    "reportsCount": "البلاغات، {count} مفتوحة",
+    "openCount": "، {count} مفتوحة",
     "accounts": "الأعضاء",
     "content": "المحتوى"
   },
