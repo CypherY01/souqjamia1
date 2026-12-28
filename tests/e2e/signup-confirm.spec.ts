@@ -55,7 +55,7 @@ test("signup with confirmation on: check your email, with the resend form", asyn
   await page.getByLabel("البريد الإلكتروني").fill(`e2e-on-${randomUUID()}@example.test`);
   await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await page.getByLabel("أوافق على شروط الاستخدام").check();
-  await page.getByLabel("قرأت سياسة الخصوصية وأوافق عليها").check();
+  await page.getByLabel("قرأت سياسة الخصوصية").check();
   await captchaSolved(page);
   await page.getByRole("button", { name: "إنشاء الحساب" }).click();
 

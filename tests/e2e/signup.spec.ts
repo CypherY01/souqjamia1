@@ -36,7 +36,7 @@ async function fillSignup(page: Page, email: string): Promise<void> {
   await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await page.getByLabel("الكلية").selectOption({ index: 1 });
   await page.getByLabel("أوافق على شروط الاستخدام").check();
-  await page.getByLabel("قرأت سياسة الخصوصية وأوافق عليها").check();
+  await page.getByLabel("قرأت سياسة الخصوصية").check();
 }
 
 /** An account made through API001 by another guest, in its own request context. */

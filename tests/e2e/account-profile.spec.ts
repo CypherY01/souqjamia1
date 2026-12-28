@@ -81,7 +81,7 @@ test("/account: new policy versions show the acknowledgment form, and it clears 
   await changeMember(id, "delete from public.policy_acknowledgment where user_id = $1");
 
   await page.goto("/account");
-  await expect(page.getByText("نُشرت نسخة جديدة من الشروط")).toBeVisible();
+  await expect(page.getByText("تحدّثت الشروط أو سياسة الخصوصية")).toBeVisible();
   expect((await meOf(page)).me).toMatchObject({
     terms_acknowledged: false,
     capabilities: { market_write: false },
@@ -95,7 +95,7 @@ test("/account: new policy versions show the acknowledgment form, and it clears 
   await page.getByLabel("أوافق على شروط الاستخدام").check();
   await page.getByLabel("قرأت سياسة الخصوصية").check();
   await page.getByRole("button", { name: "موافقة" }).click();
-  await expect(page.getByText("نُشرت نسخة جديدة من الشروط")).toHaveCount(0);
+  await expect(page.getByText("تحدّثت الشروط أو سياسة الخصوصية")).toHaveCount(0);
   expect((await meOf(page)).me).toMatchObject({
     terms_acknowledged: true,
     capabilities: { market_write: true },

@@ -12,6 +12,7 @@ import {
   PASSWORD,
   signUpThroughApi,
 } from "./auth-helpers.ts";
+import { agePassword } from "../support/aged-password.ts";
 import { rtlAndAxe, sql, uniqueWord } from "./market-helpers.ts";
 
 type Playwright = Parameters<typeof signUpThroughApi>[0];
@@ -329,6 +330,28 @@ test("DEC38 an ended admin session asks for the password, and the panel opens ag
   // The member's own session never ended.
   await page.goto("/account");
   await expect(page).toHaveURL(/\/account$/);
+});
+
+test("DEC118 the first opening of the panel asks for the password with the title and the field only", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  only360();
+  const owner = await ownerSignedIn(page, playwright, baseURL);
+  await agePassword(page.context(), owner.id);
+  await page.goto("/admin");
+  const form = page.getByRole("form", { name: "أدخل كلمة المرور لفتح لوحة الإدارة" });
+  await expect(form).toBeVisible();
+  await expect(page.getByText("أكّد كلمة مرورك")).toHaveCount(0);
+  await expect(page.getByText(/5 دقائق|الخمس|انتهت جلسة/)).toHaveCount(0);
+  await rtlAndAxe(page);
+  await page.getByLabel("كلمة المرور الحالية", { exact: true }).fill(PASSWORD);
+  await captchaSolved(page);
+  await page.getByRole("button", { name: "تأكيد", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "أهلاً مالك اختبار اللوحة" }),
+  ).toBeVisible();
 });
 
 test("TC57 a moderator has the panel without «الأدوار», and /admin/roles is the generic 404", async ({

@@ -5,6 +5,7 @@
 //   pnpm review:shots http://localhost:3200 --only=accounts (task 7.4: the members and /restricted)
 //   pnpm review:shots http://localhost:3200 --only=content (task 7.5: the content and its owner)
 //   pnpm review:shots http://localhost:3200 --only=m3     (task m3: the panel, review-shots/m3-real)
+//   pnpm review:shots http://localhost:3200 --only=policies (task 7.8: the policies and their links)
 // It writes full-length PNGs to review-shots/<date>/<screen>-<width>.png at the repository root
 // (in .gitignore, never committed), at 360, 768 and 1440 px.
 // Local only (scripts/review-target.ts): the site and both Supabase addresses must be localhost or
@@ -45,6 +46,7 @@ import {
   setReviewPassword,
 } from "../../scripts/review-listings.ts";
 import { assertReviewTarget } from "../../scripts/review-target.ts";
+import { agePassword } from "../support/aged-password.ts";
 
 const WIDTHS = [
   { width: 360, height: 780 },
@@ -88,6 +90,21 @@ async function logIn(
   );
   await page.getByRole("button", { name: "دخول", exact: true }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 30_000 });
+}
+
+/**
+ * Task 7.8 (DEC36): the review member acknowledges the policies in force, so the pages open.
+ * Returns the versions added now.
+ */
+async function acknowledgePolicies(dbUrl: string, email: string): Promise<string[]> {
+  const added = await queryAll<{ id: string }>(
+    dbUrl,
+    `insert into public.policy_acknowledgment (user_id, policy_type, policy_version, locale)
+     select u.id, c.policy_type, c.version, 'ar' from auth.users u, app.current_policies() c
+      where u.email = $1 on conflict do nothing returning id::text as id`,
+    [email],
+  );
+  return added.map((row) => row.id);
 }
 
 async function shoot(page: Page, dir: string, name: string, path: string): Promise<void> {
@@ -447,6 +464,7 @@ async function asReviewMember(
 ): Promise<void> {
   const password = randomBytes(24).toString("base64url");
   await setReviewPassword(stack, email, password);
+  await acknowledgePolicies(stack.dbUrl, email);
   const context = await browser.newContext({ baseURL, locale: "ar" });
   try {
     const page = await context.newPage();
@@ -707,6 +725,87 @@ async function openDecision(page: Page): Promise<void> {
   }
 }
 
+/**
+ * Task 7.8 (DEC118), the owner's list: the three pages in full, the contents open and the tables
+ * at 360, the footer, signup with its two links, the first opening of the panel, and for a review
+ * member without an acknowledgment (put back after) the message line and the new version.
+ */
+async function shootPolicies(
+  page: Page,
+  browser: Browser,
+  baseURL: string,
+  dir: string,
+  stack: ReturnType<typeof readLocalStack>,
+): Promise<void> {
+  const phone = WIDTHS[0];
+  const guest = await browser.newContext({ baseURL, locale: "ar" });
+  try {
+    const reader = await guest.newPage();
+    for (const name of ["terms", "privacy", "guidelines"]) {
+      await shoot(reader, dir, `policies-${name}`, `/${name}`);
+      await reader.setViewportSize(phone);
+      await reader.goto(`/${name}`, { waitUntil: "load" });
+      await reader.locator("[data-policy-contents] summary").click();
+      await reader.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      await reader.screenshot({
+        path: join(dir, `policies-${name}-contents-open-360.png`),
+        fullPage: true,
+      });
+    }
+    await reader.setViewportSize(phone);
+    await reader.goto("/privacy", { waitUntil: "load" });
+    const tables = reader.getByRole("table");
+    for (let index = 0; index < (await tables.count()); index += 1)
+      await tables
+        .nth(index)
+        .screenshot({ path: join(dir, `policies-privacy-table-${String(index + 1)}-360.png`) });
+    for (const size of WIDTHS) {
+      await reader.setViewportSize(size);
+      await reader.goto("/", { waitUntil: "load" });
+      await reader
+        .getByRole("contentinfo")
+        .screenshot({ path: join(dir, `policies-footer-${String(size.width)}.png`) });
+    }
+    await shoot(reader, dir, "policies-signup", "/signup");
+  } finally {
+    await guest.close();
+  }
+
+  const buyer = await queryOne<{ id: string }>(
+    stack.dbUrl,
+    "select id::text as id from auth.users where email = $1",
+    [REVIEW_BUYER_EMAIL],
+  );
+  if (buyer === undefined) throw new Error("مشتري المراجعة غير موجود.");
+  await agePassword(page.context(), buyer.id);
+  await shootAfter(page, dir, "policies-admin-first-open", "/admin", async (target) => {
+    await expect(
+      target.locator('[data-turnstile] input[name="cf-turnstile-response"]'),
+    ).toHaveValue(/.+/, { timeout: 30_000 });
+  });
+
+  const kept = await queryAll<Record<string, unknown>>(
+    stack.dbUrl,
+    `delete from public.policy_acknowledgment
+      where user_id = $1 and policy_version = (select version from app.current_policies() c
+        where c.policy_type = policy_acknowledgment.policy_type) returning *`,
+    [buyer.id],
+  );
+  try {
+    await shoot(page, dir, "policies-new-version", "/account");
+    await shoot(page, dir, "policies-messages-line", "/messages");
+  } finally {
+    await queryAll(
+      stack.dbUrl,
+      `insert into public.policy_acknowledgment
+        select * from jsonb_populate_recordset(null::public.policy_acknowledgment, $1::jsonb)`,
+      [JSON.stringify(kept)],
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const only = args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length) ?? null;
@@ -784,6 +883,7 @@ async function main(): Promise<void> {
     }
     const password = randomBytes(24).toString("base64url");
     await setReviewBuyerPassword(stack, password);
+    const acknowledged = await acknowledgePolicies(stack.dbUrl, REVIEW_BUYER_EMAIL);
     await logIn(page, password);
     if (only === "admin") {
       await shootAdmin(page, dir, stack);
@@ -799,6 +899,18 @@ async function main(): Promise<void> {
     }
     if (only === "content") {
       await shootContent(page, browser, baseURL, dir, stack, people.seller);
+      await context.close();
+      console.log(`صور الشاشة في: ${dir}`);
+      return;
+    }
+    if (only === "policies") {
+      await shootPolicies(page, browser, baseURL, dir, stack);
+      // As before: the owner meets the new version on the first visit with pnpm dev.
+      await queryAll(
+        stack.dbUrl,
+        "delete from public.policy_acknowledgment where id = any($1::uuid[])",
+        [acknowledged],
+      );
       await context.close();
       console.log(`صور الشاشة في: ${dir}`);
       return;
