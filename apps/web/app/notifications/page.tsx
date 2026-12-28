@@ -48,6 +48,9 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
       <div className={styles.page}>
         {header}
         <Alert variant="warning" title={t(`notifications.page.blocked.${denial}`)}>
+          {denial === "TERMS_NOT_ACKNOWLEDGED" && (
+            <p>{t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")}</p>
+          )}
           <p>
             <a href={routes.account.home}>{t("notifications.page.blocked.link")}</a>
           </p>

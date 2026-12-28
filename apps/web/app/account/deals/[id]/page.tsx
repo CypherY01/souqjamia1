@@ -158,7 +158,11 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
       <div className={styles.narrow}>
         <h1>{t("reviews.deal.title")}</h1>
         <Alert variant="warning" title={t(`wanted.blocked.${denial}.title`)}>
-          <p>{t("reviews.error.account")}</p>
+          <p>
+            {denial === "TERMS_NOT_ACKNOWLEDGED"
+              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
+              : t("reviews.error.account")}
+          </p>
         </Alert>
         <p>
           <LinkButton href={routes.account.home}>{t("wanted.blocked.account")}</LinkButton>

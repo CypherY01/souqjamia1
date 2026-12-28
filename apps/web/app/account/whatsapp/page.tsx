@@ -56,8 +56,19 @@ export default async function WhatsAppPage() {
       <h1>{t("whatsapp.settings.pageTitle")}</h1>
       <p className={styles.intro}>{t("whatsapp.settings.intro")}</p>
       {blocked && (
-        <Alert variant="warning" title={t("whatsapp.settings.formError")}>
-          <p>{t("whatsapp.settings.blocked")}</p>
+        <Alert
+          variant="warning"
+          title={
+            denial === "TERMS_NOT_ACKNOWLEDGED"
+              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.title")
+              : t("whatsapp.settings.formError")
+          }
+        >
+          <p>
+            {denial === "TERMS_NOT_ACKNOWLEDGED"
+              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
+              : t("whatsapp.settings.blocked")}
+          </p>
         </Alert>
       )}
       {settings === undefined ? (

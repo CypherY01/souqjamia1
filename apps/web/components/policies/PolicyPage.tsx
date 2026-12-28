@@ -1,5 +1,5 @@
-// Task 7.8 (FR46, DEC118): /terms, /privacy and /guidelines. The title, the date and the version,
-// the summary, the contents, the text, then the other two pages. The text is part of the site,
+// Task 7.8 (FR46, DEC118): /terms, /privacy and /guidelines. The title, the date (the version
+// stays internal, the owner's review), the summary, the contents, the text, then the other two pages. The text is part of the site,
 // so the page needs no session and no database, and a restricted member reads it too. The
 // contents are folded (a native <details>) below 80rem and stay beside the text above.
 import Link from "next/link";
@@ -36,16 +36,7 @@ export function PolicyPage({ name }: { name: PolicyName }) {
       <article className={styles.text} data-policy={name}>
         <h1>{text.title}</h1>
         <p className={styles.meta}>
-          {text.version === undefined ? (
-            <span>{t("policies.updated", { date })}</span>
-          ) : (
-            <>
-              <span>{t("policies.effective", { date })}</span>
-              <span>
-                {t("policies.version")} <bdi dir="ltr">{text.version}</bdi>
-              </span>
-            </>
-          )}
+          {t(text.version === undefined ? "policies.updated" : "policies.effective", { date })}
         </p>
         <section className={styles.summary} aria-labelledby="policy-summary">
           <h2 id="policy-summary">{t("policies.summary")}</h2>

@@ -45,8 +45,17 @@ export default async function SecurityPage() {
       <h1>{t("account.security.pageTitle")}</h1>
       {blockedReason !== undefined && (
         <div className={styles.feedback}>
-          <Alert variant="warning" title={t("ui.alert.warning")}>
-            {blockedReason}
+          <Alert
+            variant="warning"
+            title={
+              denial === "TERMS_NOT_ACKNOWLEDGED"
+                ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.title")
+                : t("ui.alert.warning")
+            }
+          >
+            {denial === "TERMS_NOT_ACKNOWLEDGED"
+              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
+              : blockedReason}
           </Alert>
         </div>
       )}

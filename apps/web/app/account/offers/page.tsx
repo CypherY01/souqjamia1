@@ -54,7 +54,11 @@ export default async function MyOffersPage({
       <div className={styles.narrow}>
         <h1>{t("offers.mine.title")}</h1>
         <Alert variant="warning" title={t(`wanted.blocked.${denial}.title`)}>
-          <p>{t("offers.error.account")}</p>
+          <p>
+            {denial === "TERMS_NOT_ACKNOWLEDGED"
+              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
+              : t("offers.error.account")}
+          </p>
         </Alert>
         <p>
           <LinkButton href={routes.account.home}>{t("wanted.blocked.account")}</LinkButton>

@@ -90,12 +90,17 @@
   overflow-wrap: anywhere;
 }
 
-/* A phone: each row is a card; the head stays for screen readers only. */
-.table,
+/* A phone: the table is one card with a divider between its rows; the head stays for screen
+   readers only. */
+.table {
+  display: block;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
 .table tbody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: block;
 }
 
 .table thead {
@@ -110,11 +115,39 @@
 .table tbody tr {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--color-divider);
-  border-radius: var(--radius-card);
-  background-color: var(--color-card);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+}
+
+.table tbody tr + tr {
+  border-block-start: 1px solid var(--color-divider);
+}
+
+/* The name and its value: beside it when they fit in one line, else under it. */
+.pairs tbody tr {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+}
+
+/* The name, its badge beside it, and the reason under both. */
+.badged tbody tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+}
+
+.badged tbody td:last-child {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.badged tbody td:not(:last-child) {
+  grid-column: 1 / -1;
+}
+
+.table td {
+  color: var(--color-text-muted);
 }
 
 .table th {
@@ -122,10 +155,8 @@
   text-align: start;
 }
 
-.cellLabel {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+.wideOnly {
+  display: none;
 }
 
 .others {
@@ -146,9 +177,8 @@
   .table {
     display: table;
     inline-size: 100%;
-    border: 1px solid var(--color-divider);
     border-collapse: collapse;
-    background-color: var(--color-card);
+    border-radius: 0;
   }
 
   .table thead {
@@ -166,6 +196,10 @@
     display: table-row;
   }
 
+  .table td {
+    color: inherit;
+  }
+
   .table th,
   .table td {
     padding: var(--space-3);
@@ -177,8 +211,12 @@
     background-color: var(--color-surface-muted);
   }
 
-  .cellLabel {
+  .phoneOnly {
     display: none;
+  }
+
+  .wideOnly {
+    display: inline;
   }
 }
 

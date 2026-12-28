@@ -18,7 +18,13 @@ export interface PolicyBlock {
   readonly ul?: readonly string[] | undefined;
   readonly ol?: readonly string[] | undefined;
   readonly table?:
-    { readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] } | undefined;
+    | {
+        readonly head: readonly string[];
+        readonly rows: readonly (readonly string[])[];
+        /** One short word per row, shown on a phone in place of the last column. */
+        readonly badges?: readonly string[] | undefined;
+      }
+    | undefined;
 }
 
 export interface PolicySection {

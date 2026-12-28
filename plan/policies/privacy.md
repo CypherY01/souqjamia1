@@ -6,7 +6,7 @@
 
 # سياسة الخصوصية
 
-تسري من: {EFFECTIVE_DATE} · النسخة: {VERSION}
+تسري من: {EFFECTIVE_DATE}
 
 ## الملخص
 

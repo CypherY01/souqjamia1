@@ -34,7 +34,11 @@ export default async function BlocksPage({
       <div className={page.page}>
         <h1>{t("blocks.list.title")}</h1>
         <Alert variant="warning" title={t(`myListings.blocked.${denial}.title`)}>
-          <p>{t("blocks.error.account")}</p>
+          <p>
+            {denial === "TERMS_NOT_ACKNOWLEDGED"
+              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
+              : t("blocks.error.account")}
+          </p>
         </Alert>
         <p className={page.action}>
           <LinkButton href={routes.account.home}>{t("myListings.blocked.account")}</LinkButton>

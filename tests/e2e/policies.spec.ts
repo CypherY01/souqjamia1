@@ -5,10 +5,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { changeMember, logIn, newEmail, signUpThroughApi, WCAG_22_AA } from "./auth-helpers.ts";
 
 const CONTACT = "contact@souqjamia1.test";
+const NOTICE = {
+  title: "وافق على الشروط الجديدة أولاً",
+  body: "تجدها في صفحة حسابك، ثم تعود إلى هنا.",
+};
 const PAGES = [
-  { path: "/terms", title: "شروط الاستخدام", version: true },
-  { path: "/privacy", title: "سياسة الخصوصية", version: true },
-  { path: "/guidelines", title: "إرشادات المجتمع", version: false },
+  { path: "/terms", title: "شروط الاستخدام", date: "تسري من: 28 ديسمبر 2026" },
+  { path: "/privacy", title: "سياسة الخصوصية", date: "تسري من: 28 ديسمبر 2026" },
+  { path: "/guidelines", title: "إرشادات المجتمع", date: "آخر تحديث: 28 ديسمبر 2026" },
 ] as const;
 
 async function noSideScroll(page: Page): Promise<void> {
@@ -26,7 +30,7 @@ async function axe(page: Page): Promise<void> {
   ).toEqual([]);
 }
 
-for (const { path, title, version } of PAGES) {
+for (const { path, title, date } of PAGES) {
   test(`TC24 TC68 ${path}: summary, contents, contact, no sideways scroll, WCAG 2.2 AA`, async ({
     page,
   }, info) => {
@@ -36,8 +40,9 @@ for (const { path, title, version } of PAGES) {
     const text = page.locator("[data-policy]");
     await expect(text.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(text.getByRole("heading", { level: 2, name: "الملخص" })).toBeVisible();
-    await expect(text.getByText("28 ديسمبر 2026")).toBeVisible();
-    await expect(text.getByText("trial-1", { exact: true })).toHaveCount(version ? 1 : 0);
+    await expect(text.getByText(date, { exact: true })).toBeVisible();
+    // The version's number is internal (the owner's review).
+    await expect(page.getByText(/trial-1|النسخة:/)).toHaveCount(0);
     await expect(text.locator(`a[href="mailto:${CONTACT}"]`).first()).toBeVisible();
     await noSideScroll(page);
 
@@ -63,18 +68,33 @@ for (const { path, title, version } of PAGES) {
   });
 }
 
-test("the policy tables keep their roles and labels as cards on a phone", async ({
+test("the policy tables: one compact card on a phone, still tables for a screen reader", async ({
   page,
 }, info) => {
+  const phone = info.project.name === "mobile-360";
   await page.goto("/privacy");
-  const table = page.getByRole("table").nth(1);
-  await expect(table.getByRole("columnheader")).toHaveCount(2);
-  const row = table.getByRole("row").filter({ hasText: "بيانات الحساب" });
-  await expect(row.getByRole("rowheader")).toHaveText("بيانات الحساب");
-  const label = row.getByRole("cell").locator("span").first();
-  await expect(label).toHaveText("المدة");
-  if (info.project.name === "mobile-360") await expect(label).toBeVisible();
-  else await expect(label).toBeHidden();
+  const [collected, durations, companies] = [0, 1, 2].map((n) => page.getByRole("table").nth(n));
+  if (collected === undefined || durations === undefined || companies === undefined)
+    throw new Error("three tables expected");
+  // The column names stay in the accessibility tree at every width, once each.
+  await expect(collected.getByRole("columnheader")).toHaveText([
+    "البيانات",
+    "لماذا",
+    "هل هي مطلوبة؟",
+  ]);
+  await expect(durations.getByRole("columnheader")).toHaveText(["البيانات", "المدة"]);
+  await expect(companies.getByRole("columnheader")).toHaveText(["الشركة", "ماذا تفعل", "أين"]);
+
+  const email = collected.getByRole("row").filter({ hasText: "البريد وكلمة المرور" });
+  const required = email.getByRole("cell").last();
+  await expect(required.getByText("مطلوب", { exact: true })).toBeVisible({ visible: phone });
+  await expect(required.getByText("نعم", { exact: true })).toBeVisible({ visible: !phone });
+
+  // A short duration sits beside its name at every width.
+  const notices = durations.getByRole("row").filter({ hasText: "الإشعارات" });
+  const name = await notices.getByRole("rowheader").boundingBox();
+  const value = await notices.getByRole("cell").boundingBox();
+  expect(Math.abs((name?.y ?? 0) - (value?.y ?? 99))).toBeLessThan(2);
 });
 
 test("a policy page reads and its contents open before the site's scripts load", async ({
@@ -147,9 +167,26 @@ test("DEC36 DEC69 DEC81 a new version: messages wait, public pages and deletion 
   await changeMember(id, "delete from public.policy_acknowledgment where user_id = $1");
 
   await page.goto("/messages");
-  await expect(
-    page.getByText("تغيّرت الشروط أو سياسة الخصوصية. أقرّ بها من صفحة الحساب، ثم تستعمل الرسائل."),
-  ).toBeVisible();
+  await expect(page.getByText(NOTICE.title, { exact: true })).toBeVisible();
+  await expect(page.getByText(NOTICE.body, { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "اذهب إلى صفحة الحساب" })).toBeVisible();
+  for (const path of [
+    "/sell",
+    "/notifications",
+    "/wanted/new",
+    "/account/deals",
+    "/account/offers",
+    "/account/blocks",
+    "/account/reports",
+    "/account/favorites",
+    "/account/listings",
+    "/account/security",
+    "/account/whatsapp",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByText(NOTICE.title, { exact: true }), path).toBeVisible();
+    await expect(page.getByText(NOTICE.body, { exact: true }), path).toBeVisible();
+  }
   await page.goto("/market");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.goto("/account/delete");
@@ -175,7 +212,7 @@ test("DEC36 DEC69 DEC81 a new version: messages wait, public pages and deletion 
   await page.getByRole("button", { name: "موافقة" }).click();
   await expect(page.getByText("تحدّثت الشروط أو سياسة الخصوصية")).toHaveCount(0);
   await page.goto("/messages");
-  await expect(page.getByText("تغيّرت الشروط أو سياسة الخصوصية.")).toHaveCount(0);
+  await expect(page.getByText(NOTICE.title, { exact: true })).toHaveCount(0);
 });
 
 test("a suspended member reads the policies", async ({ page, playwright, baseURL }) => {

@@ -1,6 +1,6 @@
 // Task 7.8 (FR46, DEC118): the texts of the policy pages are complete and ready to publish.
 import { describe, expect, it } from "vitest";
-import { policyChanges, policyTexts, type PolicyBlock, type PolicyText } from "@souq/i18n";
+import { policyChanges, policyTexts, t, type PolicyBlock, type PolicyText } from "@souq/i18n";
 
 const HIDDEN = /[\u200b-\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]/;
 
@@ -10,7 +10,9 @@ function blockStrings(block: PolicyBlock): string[] {
     ...(block.h === undefined ? [] : [block.h]),
     ...(block.ul ?? []),
     ...(block.ol ?? []),
-    ...(block.table === undefined ? [] : [...block.table.head, ...block.table.rows.flat()]),
+    ...(block.table === undefined
+      ? []
+      : [...block.table.head, ...block.table.rows.flat(), ...(block.table.badges ?? [])]),
   ];
 }
 
@@ -48,6 +50,8 @@ describe("DEC118 the published policy texts", () => {
       expect(Object.values(block).filter((value) => value !== undefined)).toHaveLength(1);
       for (const row of block.table?.rows ?? [])
         expect(row).toHaveLength(block.table?.head.length ?? 0);
+      if (block.table?.badges !== undefined)
+        expect(block.table.badges).toHaveLength(block.table.rows.length);
     }
   });
 
@@ -75,6 +79,18 @@ describe("DEC118 the published policy texts", () => {
       "أنظمة المملكة",
     ])
       expect(guidelines).toContain(item);
+  });
+
+  it("the same notice before the agreement on every page (the owner's review of 7.8)", () => {
+    const title = "وافق على الشروط الجديدة أولاً";
+    const body = "تجدها في صفحة حسابك، ثم تعود إلى هنا.";
+    for (const area of ["myListings", "wanted", "sell"] as const) {
+      expect(t(`${area}.blocked.TERMS_NOT_ACKNOWLEDGED.title`)).toBe(title);
+      expect(t(`${area}.blocked.TERMS_NOT_ACKNOWLEDGED.body`)).toBe(body);
+    }
+    expect(t("notifications.page.blocked.TERMS_NOT_ACKNOWLEDGED")).toBe(title);
+    expect(t("conversations.blocked.TERMS_NOT_ACKNOWLEDGED")).toBe(body);
+    expect(t("favorites.blocked.TERMS_NOT_ACKNOWLEDGED")).toBe(body);
   });
 
   it("«ما الذي تغيّر» has one to three lines, and the guidelines have no version (DEC118 e, m)", () => {
