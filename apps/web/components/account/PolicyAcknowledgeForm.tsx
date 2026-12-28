@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { t } from "@souq/i18n";
 import { FailureAlert } from "../auth/messages";
+import { PolicyLink } from "../policies/PolicyLink";
 import { Alert } from "../ui/Alert";
 import { SubmitButton } from "../ui/SubmitButton";
 import { Checkbox } from "../ui/Field";
@@ -16,14 +17,14 @@ import { api, type ApiFailure } from "../../lib/client/api";
 import { routes } from "../../lib/routes";
 import styles from "./PolicyAcknowledgeForm.module.css";
 
-export interface PolicyLink {
+export interface PolicyInForce {
   version: string;
   path: string;
 }
 
 interface PolicyAcknowledgeFormProps {
-  terms: PolicyLink;
-  privacy: PolicyLink;
+  terms: PolicyInForce;
+  privacy: PolicyInForce;
 }
 
 type Errors = Partial<Record<"accept_terms" | "acknowledge_privacy", string>>;
@@ -111,30 +112,25 @@ export function PolicyAcknowledgeForm({ terms, privacy }: PolicyAcknowledgeFormP
         name="accept_terms"
         label={t("account.home.terms.acceptTerms")}
         error={errors.accept_terms}
-        extra={
-          <a href={terms.path} target="_blank" rel="noopener">
-            {t("account.home.terms.termsLink")}
-            <span className="visually-hidden"> {t("ui.newTab")}</span>
-          </a>
-        }
+        extra={<PolicyLink href={terms.path} label={t("account.home.terms.termsLink")} />}
       />
       <Checkbox
         id="ack-privacy"
         name="acknowledge_privacy"
         label={t("account.home.terms.acknowledgePrivacy")}
         error={errors.acknowledge_privacy}
-        extra={
-          <a href={privacy.path} target="_blank" rel="noopener">
-            {t("account.home.terms.privacyLink")}
-            <span className="visually-hidden"> {t("ui.newTab")}</span>
-          </a>
-        }
+        extra={<PolicyLink href={privacy.path} label={t("account.home.terms.privacyLink")} />}
       />
-      <div>
+      <div className={styles.submit}>
         <SubmitButton loading={submitting} loadingLabel={t("account.home.terms.submitting")}>
           {t("account.home.terms.submit")}
         </SubmitButton>
       </div>
+      {/* DEC81, DEC118 e: a member who does not agree may still leave. */}
+      <p className={styles.disagree}>
+        {t("account.home.terms.disagree")}{" "}
+        <a href={routes.account.delete}>{t("account.home.terms.deleteLink")}</a>
+      </p>
     </form>
   );
 }

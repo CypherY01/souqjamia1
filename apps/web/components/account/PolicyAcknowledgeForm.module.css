@@ -9,3 +9,36 @@
 .feedback {
   margin-block: var(--space-3);
 }
+
+.disagree {
+  margin-block: var(--space-2) 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.update {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* DEC118 e: «ما الذي تغيّر» above the acknowledgment form. */
+.changesTitle {
+  font-size: var(--text-base);
+}
+
+.changes {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* A phone: the button takes the whole width. */
+.submit {
+  display: grid;
+}
+
+@media (min-width: 48rem) {
+  .submit {
+    display: block;
+  }
+}

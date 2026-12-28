@@ -28,7 +28,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { t, type MessageKey } from "@souq/i18n";
-import { PolicyAcknowledgeForm } from "../../components/account/PolicyAcknowledgeForm";
+import { PolicyUpdate } from "../../components/account/PolicyUpdate";
 import { ResendForm } from "../../components/auth/ResendForm";
 import {
   EmailPreferences,
@@ -106,10 +106,7 @@ export default async function AccountPage() {
 
       {policies !== null && (
         <div className={styles.notice}>
-          <Alert variant="warning" title={t("account.home.terms.title")}>
-            <p>{t("account.home.terms.body")}</p>
-          </Alert>
-          <PolicyAcknowledgeForm
+          <PolicyUpdate
             terms={{ version: policies.terms.version, path: policies.terms.path }}
             privacy={{ version: policies.privacy.version, path: policies.privacy.path }}
           />

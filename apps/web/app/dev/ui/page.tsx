@@ -40,6 +40,7 @@ import { routes } from "../../../lib/routes";
 import { ListingsGallery } from "./ListingsGallery";
 import { ConversationsGallery } from "./ConversationsGallery";
 import { DesignGallery } from "./DesignGallery";
+import { PoliciesGallery } from "./PoliciesGallery";
 import { ProfileGallery } from "./ProfileGallery";
 import { ReviewsGallery } from "./ReviewsGallery";
 import { AdminGallery } from "./AdminGallery";
@@ -435,6 +436,10 @@ export default function DevUiPage() {
 
       <Section id="reports" title={t("dev.sections.reports")}>
         <ReportsGallery />
+      </Section>
+
+      <Section id="policies" title={t("dev.sections.policies")}>
+        <PoliciesGallery />
       </Section>
 
       <Section id="states" title={t("dev.sections.states")}>

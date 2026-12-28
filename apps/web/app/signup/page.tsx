@@ -59,8 +59,8 @@ export default async function SignupPage() {
       <SignupForm
         siteKey={serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY}
         policies={{
-          terms: policies.terms.version,
-          privacy: policies.privacy.version,
+          terms: { version: policies.terms.version, path: policies.terms.path },
+          privacy: { version: policies.privacy.version, path: policies.privacy.path },
         }}
         colleges={colleges.map((college) => ({ value: college.id, label: college.label_ar }))}
       />

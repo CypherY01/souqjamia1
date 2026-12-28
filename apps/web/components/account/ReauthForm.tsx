@@ -27,6 +27,8 @@ interface ReauthFormProps {
   blockedReason?: string;
   /** The admin panel (DEC117): this one line instead of the title and the note. */
   line?: string;
+  /** The id of the page's own title (the admin gate, DEC118): no title and no note here. */
+  titleId?: string;
   onDone: (until: string) => void;
   /** DEC114 l: a way back to the form that asked (the admin dialogs), with its label. */
   onCancel?: () => void;
@@ -38,6 +40,7 @@ export function ReauthForm({
   expired,
   blockedReason,
   line,
+  titleId,
   onDone,
   onCancel,
   cancelLabel,
@@ -96,12 +99,12 @@ export function ReauthForm({
       className={styles.form}
       method="post"
       noValidate
-      aria-labelledby="reauth-title"
+      aria-labelledby={titleId ?? "reauth-title"}
       onSubmit={(event) => {
         void onSubmit(event);
       }}
     >
-      {line === undefined ? (
+      {line === undefined && titleId === undefined && (
         <>
           <h3 id="reauth-title" className={styles.formTitle}>
             {t("account.security.reauth.title")}
@@ -110,8 +113,9 @@ export function ReauthForm({
             {t(expired ? "account.security.reauth.expired" : "account.security.reauth.body")}
           </p>
         </>
-      ) : (
-        <p id="reauth-title" className={styles.note}>
+      )}
+      {line !== undefined && (
+        <p id={titleId === undefined ? "reauth-title" : undefined} className={styles.note}>
           {line}
         </p>
       )}

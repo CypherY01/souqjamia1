@@ -15,6 +15,7 @@ import { t } from "@souq/i18n";
 import { FailureAlert, fieldMessage } from "../../components/auth/messages";
 import { ResendForm } from "../../components/auth/ResendForm";
 import { Turnstile, type TurnstileHandle } from "../../components/auth/Turnstile";
+import { PolicyLink } from "../../components/policies/PolicyLink";
 import { Alert } from "../../components/ui/Alert";
 import { SubmitButton } from "../../components/ui/SubmitButton";
 import { Checkbox, Select, TextField } from "../../components/ui/Field";
@@ -26,8 +27,13 @@ import { routes } from "../../lib/routes";
 import styles from "./signup.module.css";
 
 export interface SignupPolicies {
-  terms: string;
-  privacy: string;
+  terms: PolicyVersion;
+  privacy: PolicyVersion;
+}
+
+interface PolicyVersion {
+  version: string;
+  path: string;
 }
 
 interface SignupFormProps {
@@ -76,11 +82,6 @@ function localErrors(form: FormData): FieldErrors {
   return errors;
 }
 
-interface PolicyVersions {
-  terms: { version: string };
-  privacy: { version: string };
-}
-
 export function SignupForm({ siteKey, policies: initialPolicies, colleges }: SignupFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const captcha = useRef<TurnstileHandle>(null);
@@ -95,9 +96,9 @@ export function SignupForm({ siteKey, policies: initialPolicies, colleges }: Sig
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   async function refreshPolicies(): Promise<void> {
-    const result = await api.request<PolicyVersions>("/api/policies/current", { method: "GET" });
+    const result = await api.request<SignupPolicies>("/api/policies/current", { method: "GET" });
     if (result.ok) {
-      setPolicies({ terms: result.data.terms.version, privacy: result.data.privacy.version });
+      setPolicies(result.data);
     }
     // Item 8: both boxes start unticked again for the new versions.
     const form = formRef.current;
@@ -134,8 +135,8 @@ export function SignupForm({ siteKey, policies: initialPolicies, colleges }: Sig
         email,
         password: formText(form, "password"),
         college_id: college === "" ? null : college,
-        terms_version: policies.terms,
-        privacy_version: policies.privacy,
+        terms_version: policies.terms.version,
+        privacy_version: policies.privacy.version,
         accept_terms: true,
         acknowledge_privacy: true,
         captcha_token: token,
@@ -254,19 +255,20 @@ export function SignupForm({ siteKey, policies: initialPolicies, colleges }: Sig
         optional
       />
 
-      {/* Owner, m2 phase A item 2: the links to the terms and the privacy policy come back with
-          their pages in task 7.8 (they would open 404); the consent text stays. */}
+      {/* Task 7.8 (DEC118): each link opens a new tab, so nothing typed here is lost. */}
       <Checkbox
         id="signup-terms"
         name="accept_terms"
         label={t("auth.signup.terms.label")}
         error={errors.accept_terms}
+        extra={<PolicyLink href={policies.terms.path} label={t("auth.signup.terms.link")} />}
       />
       <Checkbox
         id="signup-privacy"
         name="acknowledge_privacy"
         label={t("auth.signup.privacy.label")}
         error={errors.acknowledge_privacy}
+        extra={<PolicyLink href={policies.privacy.path} label={t("auth.signup.privacy.link")} />}
       />
 
       <Turnstile ref={captcha} siteKey={siteKey} onToken={setToken} />
