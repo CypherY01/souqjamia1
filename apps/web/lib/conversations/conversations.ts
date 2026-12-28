@@ -92,6 +92,8 @@ export interface ConversationDetail extends Omit<
   | "last_activity_at"
 > {
   my_last_read_seq: number;
+  /** DEC119 e: the other party's account is finally deleted; their name is «عضو سابق». */
+  other_party_deleted: boolean;
   /**
    * DEC95 b (task 5.7): the caller blocked the other party («حظرتَ هذا العضو», «رفع الحظر»). Never
    * true for the blocked member, who sees the same neutral line (capabilities, reason blocked).
@@ -172,6 +174,7 @@ interface DetailRow extends SummaryRow {
   deal_open: boolean;
   deal_exists: boolean;
   deal_here: boolean;
+  other_deleted: boolean;
 }
 
 // joined_month in Riyadh time, as the other pages show it (BR14). last_seq is a bigint: text.
@@ -187,7 +190,7 @@ const INBOX_COLUMNS = `${SUMMARY_COLUMNS}, unread_count, last_activity_at, activ
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, current_price_minor, current_is_negotiable,
   current_budget_minor, my_last_read_seq::text as my_last_read_seq, has_pending_offer,
-  blocked, blocked_by_me, deal_open, deal_exists, deal_here`;
+  blocked, blocked_by_me, deal_open, deal_exists, deal_here, other_deleted`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -237,6 +240,7 @@ function detailOf(row: DetailRow, supabaseUrl: string): ConversationDetail {
     context,
     other_party: partyOf(row, supabaseUrl),
     other_party_available: row.other_visible,
+    other_party_deleted: row.other_deleted,
     last_seq: Number(row.last_seq),
     my_last_read_seq: Number(row.my_last_read_seq),
     blocked_by_me: row.blocked_by_me,

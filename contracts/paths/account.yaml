@@ -265,8 +265,9 @@ deletion:
       جلسة المتصفح ويجدد ربط الزائر، فتطلب الواجهة رمز CSRF جديداً. لا يحتاج الإقرار بالنسخة الحالية
       من الشروط (DEC81). رموز 403: REAUTH_REQUIRED بعد خمس دقائق من آخر تحقق بكلمة المرور،
       وDELETION_PENDING لحساب بانتظار الحذف، وACCOUNT_RESTRICTED لحساب موقوف أو محظور يطلب حذف
-      بياناته عبر بريد التواصل ويُعالَج طلبه يدوياً (DEC81). acknowledge غير true 400.
-    x-spec-ids: [API026, FR72, BR40, DEC38, DEC39, DEC41, DEC81, SEC01, TC59]
+      بياناته عبر بريد التواصل ويُعالَج طلبه يدوياً (DEC81)، وSTAFF_ROLE_ACTIVE لمن له دور إدارة قائم
+      حتى يُسحب (DEC119). acknowledge غير true 400.
+    x-spec-ids: [API026, FR72, BR40, DEC38, DEC39, DEC41, DEC81, DEC119, SEC01, TC59]
     x-access: account_reauth
     security:
       - sessionCookie: []

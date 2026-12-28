@@ -113,6 +113,8 @@ export function workerEnv(
     `MAILPIT_URL=${mailpitUrl}`,
     `APP_ORIGIN=${LOCAL_ORIGIN}`,
     `CONTACT_EMAIL=${LOCAL_CONTACT_EMAIL}`,
+    // Task 8.1 (DEC119 j): locally the retention jobs count and delete nothing.
+    "RETENTION_MODE=count",
     "",
   ].join("\n");
 }

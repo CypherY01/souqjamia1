@@ -75,6 +75,15 @@ export const workerEnvSchema = z
     // write the private derivatives and remove files (image.process, media.cleanup).
     // ops/runbooks/secrets.md: a separate key for the worker once hosted.
     SUPABASE_SECRET_KEY: z.string().regex(/^sb_secret_[A-Za-z0-9_-]{16,}$/),
+    // Task 8.1 (DEC119 j): count only counts what is due, delete deletes it. Required, with no
+    // default. Covers account.purge and retention.purge, never the clean-ups of earlier tasks.
+    RETENTION_MODE: z.enum(["count", "delete"]),
+    // Optional: one limit per run for every type, in place of those of retention/types.ts. Set it
+    // only after checking a retention.over_limit with pnpm retention:check, then remove it.
+    RETENTION_LIMIT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.coerce.number().int().min(1).max(10_000).optional(),
+    ),
   })
   .refine((env) => env.EMAIL_TRANSPORT !== "mailpit" || env.MAILPIT_URL !== undefined, {
     path: ["MAILPIT_URL"],

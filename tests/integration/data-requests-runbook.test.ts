@@ -54,4 +54,22 @@ describe("DEC118 the data request commands", () => {
       await dbError(client, command("delete", member.email));
     });
   });
+
+  it("DEC119 h the deletion refuses an account with a live management role", async () => {
+    const [member, granter] = await Promise.all([signUpMember(), signUpMember()]);
+    await rolledBack(async (client) => {
+      await client.query(
+        "insert into public.role_grant (user_id, role, granted_by, reason) values ($1, 'moderator', $2, 'اختبار')",
+        [member.id, granter.id],
+      );
+      await client.query("savepoint s");
+      await dbError(client, command("delete", member.email));
+      await client.query("rollback to savepoint s");
+      const { rows } = await client.query<{ at: Date | null }>(
+        "select deletion_requested_at as at from public.account_control where user_id = $1",
+        [member.id],
+      );
+      expect(rows).toEqual([{ at: null }]);
+    });
+  });
 });

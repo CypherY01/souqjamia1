@@ -16,6 +16,7 @@
 // recurring one to SCHEDULE in scheduler.ts. tests/unit/worker-registry.test.ts fails when a
 // kind queued by a migration or the schedule has no handler here.
 import type { AnyJobDefinition } from "./job.ts";
+import { accountPurge } from "./jobs/account.purge.ts";
 import { accountSuspensionExpire } from "./jobs/account.suspension_expire.ts";
 import { auditPurge } from "./jobs/audit.purge.ts";
 import { avatarPublish } from "./jobs/avatar.publish.ts";
@@ -25,6 +26,7 @@ import { mediaCleanup } from "./jobs/media.cleanup.ts";
 import { mediaPublish } from "./jobs/media.publish.ts";
 import { dealExpire } from "./jobs/deal.expire.ts";
 import { offerExpire } from "./jobs/offer.expire.ts";
+import { retentionPurge } from "./jobs/retention.purge.ts";
 import { wantedExpire } from "./jobs/wanted.expire.ts";
 
 export type Registry = ReadonlyMap<string, AnyJobDefinition>;
@@ -39,6 +41,7 @@ export function createRegistry(definitions: readonly AnyJobDefinition[]): Regist
 }
 
 export const JOBS = [
+  accountPurge,
   accountSuspensionExpire,
   auditPurge,
   avatarPublish,
@@ -48,6 +51,7 @@ export const JOBS = [
   mediaPublish,
   offerExpire,
   dealExpire,
+  retentionPurge,
   wantedExpire,
 ] as const;
 

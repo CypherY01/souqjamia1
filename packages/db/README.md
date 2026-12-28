@@ -280,7 +280,7 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 | `app.favorite_flags(listing_ids)` | لـ `souq_web`: ما حفظه القارئ من القائمة (51 على الأكثر)، لـ `is_favorite` في API031 وAPI032. القارئ من `app.public_viewer()`، فالزائر والجلسة المحدودة بلا صفوف ولا خطأ |
 
 - **دالتا السوق لم تتغيرا:** `is_favorite` من `app.favorite_flags` في نفس المعاملة، فلا تتغير خطط `EXPLAIN` في `search-quality.test.ts`.
-- **الحذف النهائي (8.1):** صف `profile` يبقى مستعاراً بعد حذف الحساب، فـ `on delete cascade` لا يحذف المفضلة وحده. على 8.1 أن يحذف مفضلة الحساب المحذوف صراحة (RET06). وحذف الإعلان النهائي (RET03) يحذف صفوفه بالـ cascade.
+- **الحذف النهائي (8.1):** صف `profile` يبقى مستعاراً بعد حذف الحساب، فـ `on delete cascade` لا يحذف المفضلة وحده. `app.purge_account` يحذف مفضلة الحساب المحذوف صراحة (RET06). وحذف الإعلان النهائي (RET03) يحذف صفوفه بالـ cascade.
 - **لا إشعار للبائع ولا تدقيق:** العلاقة خاصة (FR15).
 - **اختبار يطابق الحدود** بين الهجرة و`packages/domain/src/favorites.ts` في `favorites.test.ts`.
 
@@ -563,6 +563,16 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **الأسماء:** `app.display_name_reserved(name)` القاعدة نفسها في `packages/domain/src/account/reserved-names.ts`، و`tests/integration/reserved-names.test.ts` يقارنهما: أي تغيير في واحد يكون في الاثنين، بهجرة جديدة. يرفضها مُطلق التسجيل و`app.update_profile` عند تغيير الاسم فقط، فالحسابات القائمة لا تتأثر. والاسم الذي أزالته الإدارة (`moderation_log.previous_name`، للإدارة فقط) لا يعود لصاحبه. المهمة 8.1 تحذفه مع بيانات الحساب.
 - **الأحداث:** `moderation.content_unhidden` و`moderation.name_reset` و`moderation.avatar_removed`، داخل الموقع فقط. `app.my_notifications` يعطي وجهة إشعار المحتوى (`notice_tab`، `notice_deal_id`).
 - **أدوات الاختبار:** `tests/integration/admin-content.test.ts`؛ بيانات المراجعة `seedReviewContent` و`pnpm review:shots <url> --only=content`.
+
+## الحذف النهائي ومدد الاحتفاظ (المهمة 8.1، DEC119)
+
+- **المستحق:** `app.due_*(now, id)` (داخلية): شرط واحد لكل نوع، يستعمله العدّ والحذف معاً. الاستعمال مع معرّف يفحص صفاً واحداً.
+- **`app.retention_purge(type, cap, delete)`** لـ `souq_worker`: يعدّ دائماً، ويحذف فقط مع `delete` وإن لم يتجاوز المستحق الحد (`over_limit`). الأنواع في `apps/worker/src/retention/types.ts`.
+- **`app.accounts_due()`** و**`app.purge_account(id)`** لـ `souq_worker`: حساب واحد في معاملة. يفحص الموعد والدور من جديد تحت القفل، ويرجع `false` إن لم يعد مستحقاً. يحذف صفوف `auth` وكل ما يخص العضو، ويبقى `profile` باسم «عضو سابق». التدقيق `account.purged` بالرقم الداخلي فقط.
+- **`content_erased_at`** على `listing` و`wanted_request`: صف مُحي نصه، باقٍ لأن محادثة أو بيعة تشير إليه، ولا يظهر في أي قائمة. يُحذف حين لا يشير إليه شيء.
+- **السجل الفارغ:** `conversation.archived_at`: محادثة حُذفت رسائلها وبقيت لبيعتها. `rls.is_conversation_participant` ترفضها، و`app.start_conversation` تعيد استعمالها.
+- **حارسا الحذف:** `review_guard` يسمح بحذف تقييم بيعة مستحقة فقط ومع `app.retention_purge`، و`report_evidence_guard` يسمح بتغيير الاسم إلى «عضو سابق» فقط ومع `app.account_purge`. كلاهما داخل المعاملة.
+- **جدول جديد فيه بيانات عضو:** يُضاف إلى `app.purge_account`، وإلا فشل الاختبار TC59 في `account-purge.test.ts` إن كان الجدول في سيناريوه.
 
 ## schema `rls`
 

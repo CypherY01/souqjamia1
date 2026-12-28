@@ -100,6 +100,8 @@ describe("pnpm env:local", () => {
     });
     expect(env.EMAIL_FROM.endsWith("@souqjamia1.test>")).toBe(true);
     expect(env.RESEND_API_KEY).toBeUndefined();
+    // Task 8.1 (DEC119 j): the retention jobs only count on this machine.
+    expect(env.RETENTION_MODE).toBe("count");
     const parsed = new URL(env.DATABASE_URL);
     expect(parsed.username).toBe("souq_worker");
     expect(parsed.password).toBe(password);

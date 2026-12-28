@@ -445,4 +445,10 @@ export const READ_MATRIX: Readonly<Record<string, ReadFunctionTests>> = {
       "DEC77 app.my_hidden_content(): a third party reads no row of another member's content",
     guest: "DEC77 app.my_hidden_content(): a guest is UNAUTHENTICATED",
   },
+  "app.accounts_due()": {
+    reads:
+      "account.purge and pnpm retention:check: the ids of the accounts whose 30 days have passed, worker only (task 8.1)",
+    thirdParty: "DEC77 app.accounts_due(): a member's identity changes nothing",
+    guest: "DEC77 app.accounts_due(): a guest and the web app cannot call it",
+  },
 };

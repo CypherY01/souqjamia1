@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local --watch src/main.ts",
     "start": "node src/main.ts",
+    "retention:check": "node --env-file-if-exists=.env.local src/retention/check.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

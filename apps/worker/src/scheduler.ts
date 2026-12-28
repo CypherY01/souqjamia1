@@ -16,7 +16,7 @@ export interface ScheduleEntry {
   readonly every: string;
 }
 
-/** Add the recurring jobs of later tasks here (8.1 retention...). */
+/** Add the recurring jobs of later tasks here. */
 export const SCHEDULE: readonly ScheduleEntry[] = [
   { kind: "audit.purge", every: "1 day" },
   // Task 4.1 (RET01, item 12): expired uploads, raw objects and the files of deleted images.
@@ -29,6 +29,10 @@ export const SCHEDULE: readonly ScheduleEntry[] = [
   { kind: "deal.expire", every: "15 minutes" },
   // Task 7.4 (DEC114 y): suspensions whose end has come.
   { kind: "account.suspension_expire", every: "15 minutes" },
+  // Task 8.1 (DEC41, DEC119): accounts whose 30 days have passed, within 24 hours (hourly).
+  { kind: "account.purge", every: "1 hour" },
+  // Task 8.1 (chapter 10, DEC119): the retention periods.
+  { kind: "retention.purge", every: "1 day" },
 ];
 
 export const SCHEDULER_INTERVAL_MS = 15_000;

@@ -275,6 +275,7 @@ ErrorCode:
     - TERMS_NOT_ACKNOWLEDGED
     - ACCOUNT_RESTRICTED
     - DELETION_PENDING
+    - STAFF_ROLE_ACTIVE
     - MFA_REQUIRED
     - REAUTH_REQUIRED
     - RECOVERY_SESSION_ONLY
@@ -1317,7 +1318,7 @@ ConversationSummary:
 
 ConversationDetail:
   type: object
-  required: [id, role, context, other_party, other_party_available, last_seq, my_last_read_seq, blocked_by_me, capabilities]
+  required: [id, role, context, other_party, other_party_available, other_party_deleted, last_seq, my_last_read_seq, blocked_by_me, capabilities]
   properties:
     id:
       $ref: '#/Uuid'
@@ -1330,6 +1331,9 @@ ConversationDetail:
     other_party_available:
       type: boolean
       description: مثل ConversationSummary (DEC89).
+    other_party_deleted:
+      type: boolean
+      description: حُذف حساب الطرف الآخر نهائياً (DEC119 هـ)، فاسمه «عضو سابق» ولا يعود.
     last_seq:
       $ref: '#/Seq'
     my_last_read_seq:
@@ -1761,11 +1765,16 @@ DealCard:
 
 Deal:
   type: object
-  required: [id, conversation_id, context, role, seller_id, buyer_id, other_party, other_party_available, status, seller_confirmed_at, buyer_confirmed_at, completed_at, expires_at, cancelled_at, cancel_reason, created_at, version, capabilities, reviewed_by_me, review_received, my_review, received_review]
+  required: [id, conversation_id, conversation_available, context, role, seller_id, buyer_id, other_party, other_party_available, status, seller_confirmed_at, buyer_confirmed_at, completed_at, expires_at, cancelled_at, cancel_reason, created_at, version, capabilities, reviewed_by_me, review_received, my_review, received_review]
   properties:
     other_party_available:
       type: boolean
       description: false والملف مخفي، فالاسم بلا رابط ولا صورة (DEC89).
+    conversation_available:
+      type: boolean
+      description: >-
+        false بعد حذف رسائل المحادثة في موعدها (365 يوماً بعد آخر رسالة) والبيعة باقية حتى 730 يوماً
+        (DEC119 د)، فلا رابط إلى المحادثة.
     reviewed_by_me:
       type: boolean
     review_received:

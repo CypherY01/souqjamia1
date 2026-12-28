@@ -103,6 +103,14 @@ describe("item 1: definitions and the lease", () => {
   });
 });
 
+describe("task 8.1 (DEC119): the retention jobs", () => {
+  it("run hourly for the accounts and daily for the rest, and have a handler", () => {
+    expect(SCHEDULE).toContainEqual({ kind: "account.purge", every: "1 hour" });
+    expect(SCHEDULE).toContainEqual({ kind: "retention.purge", every: "1 day" });
+    expect(registry.has("account.purge") && registry.has("retention.purge")).toBe(true);
+  });
+});
+
 describe("owner's improvement on item 5: the idle delay", () => {
   it("grows by one second per empty claim, from 1 to 5 seconds", () => {
     const delays = [IDLE_MIN_MS];

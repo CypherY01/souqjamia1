@@ -575,11 +575,12 @@ describe("DEC49 and DEC65: email preferences", () => {
     ).toEqual([]);
   });
 
-  it("every profile has its preference row", async () => {
+  it("every profile that is not deleted for good (DEC119) has its preference row", async () => {
     const missing = await scalar<string>(
       dbPool(),
       `select count(*)::text from public.profile p
-        where not exists (select 1 from public.notification_preference n where n.user_id = p.id)`,
+        where p.deleted_at is null
+          and not exists (select 1 from public.notification_preference n where n.user_id = p.id)`,
     );
     expect(missing).toBe("0");
   });

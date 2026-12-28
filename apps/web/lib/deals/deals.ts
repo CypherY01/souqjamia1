@@ -76,6 +76,8 @@ export interface Deal extends DealCard {
   other_party: PartySummary;
   /** Task 6.2: false while the other party's profile is hidden (DEC89): no link or picture. */
   other_party_available: boolean;
+  /** DEC119 d: false once the conversation's messages are deleted (365 days): no link to it. */
+  conversation_available: boolean;
   my_review: MyReview | null;
   received_review: ReceivedReview | null;
 }
@@ -137,6 +139,7 @@ interface DealRow extends CardRow {
   other_college_label_en: string | null;
   other_joined_month: string;
   other_avatar_media_id: string | null;
+  conversation_available: boolean;
 }
 
 const CARD_COLUMNS = `deal_id, conversation_id, message_id, seller_id, buyer_id, status,
@@ -148,7 +151,7 @@ const DEAL_COLUMNS = `${CARD_COLUMNS}, created_key, role, context_type, context_
   context_available, other_id, other_display_name, other_college_id, other_college_key,
   other_college_label_ar, other_college_label_en,
   pg_catalog.to_char(other_joined_at at time zone 'Asia/Riyadh', 'YYYY-MM') as other_joined_month,
-  other_avatar_media_id`;
+  other_avatar_media_id, conversation_available`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -220,6 +223,7 @@ function dealOf(row: DealRow, readerId: string, supabaseUrl: string, reviews: De
       joined_month: row.other_joined_month,
     },
     other_party_available: row.other_visible,
+    conversation_available: row.conversation_available,
     my_review: reviews.mine,
     received_review: reviews.received,
   };

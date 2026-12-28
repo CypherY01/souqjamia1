@@ -161,6 +161,8 @@ describe("OPS05 worker environment", () => {
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_localdevelopmentkey",
     // Task 4.1: Storage for image.process and media.cleanup. Built at run time.
     SUPABASE_SECRET_KEY: ["sb", "secret", randomBytes(16).toString("hex")].join("_"),
+    // Task 8.1 (DEC119 j): required, with no default.
+    RETENTION_MODE: "count",
   };
   // Built at run time: the repository never holds a secret-like string.
   const resendKey = `re_${randomBytes(12).toString("hex")}`;
@@ -172,8 +174,21 @@ describe("OPS05 worker environment", () => {
       ...mailpit,
     });
     expect(() => loadWorkerEnv({})).toThrow(
-      "Invalid or missing environment variables: APP_ENV, APP_ORIGIN, CONTACT_EMAIL, DATABASE_URL, EMAIL_FROM, EMAIL_TRANSPORT, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_URL.",
+      "Invalid or missing environment variables: APP_ENV, APP_ORIGIN, CONTACT_EMAIL, DATABASE_URL, EMAIL_FROM, EMAIL_TRANSPORT, RETENTION_MODE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_URL.",
     );
+  });
+
+  it("DEC119 RETENTION_MODE is count or delete, and RETENTION_LIMIT an optional positive number", () => {
+    const base = { APP_ENV: "staging", DATABASE_URL: databaseUrl, ...mailpit };
+    for (const mode of [undefined, "", "off", "DELETE"]) {
+      expect(() => loadWorkerEnv({ ...base, RETENTION_MODE: mode })).toThrow("RETENTION_MODE");
+    }
+    expect(loadWorkerEnv({ ...base, RETENTION_MODE: "delete" }).RETENTION_MODE).toBe("delete");
+    expect(loadWorkerEnv({ ...base, RETENTION_LIMIT: "" }).RETENTION_LIMIT).toBeUndefined();
+    expect(loadWorkerEnv({ ...base, RETENTION_LIMIT: "500" }).RETENTION_LIMIT).toBe(500);
+    for (const limit of ["0", "-1", "many", "1.5"]) {
+      expect(() => loadWorkerEnv({ ...base, RETENTION_LIMIT: limit })).toThrow("RETENTION_LIMIT");
+    }
   });
 
   it("task 2.5: DATABASE_URL must be a postgres connection string, and the error hides it", () => {

@@ -84,6 +84,7 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
 | `EMAIL_NOT_CONFIRMED` | 403 | البريد غير مؤكد، حين يكون التأكيد مفعّلاً فقط (BR01، DEC63) |
 | `TERMS_NOT_ACKNOWLEDGED` | 403 | لا إقرار بالنسخة الحالية من الشروط (DEC36) |
 | `ACCOUNT_RESTRICTED`، `DELETION_PENDING` | 403 | حساب موقوف أو محظور أو بانتظار الحذف (FR78) |
+| `STAFF_ROLE_ACTIVE` | 403 | API026 لحساب له دور إدارة قائم: يُسحب الدور أولاً (DEC119 ح) |
 | `MFA_REQUIRED`، `REAUTH_REQUIRED` | 403 | ينقص aal2 أو إعادة التحقق (DEC38) |
 | `RECOVERY_SESSION_ONLY` | 403 | جلسة استعادة تحاول غير تغيير كلمة المرور |
 | `ADMIN_SESSION_EXPIRED` | 403 | انتهت جلسة الإدارة (8 ساعات، أو 30 دقيقة بلا طلب إداري)، أو لم تبدأ بعد إدخال كلمة المرور (DEC38، DEC109 ج) |
@@ -374,3 +375,11 @@ Redocly اعتمادية تطوير في المستودع بالإصدار ال�
 112. **الحقول المحذوفة:** `student_badge` من `Me` و`PublicProfileSummary`، و`seller_student_badge` و`requester_student_badge` من البطاقات، و`verification_request_id` من API041.
 113. **API037:** الغرض `student_card` مرفوض بـ 422 على `purpose`، في الخادم وفي قاعدة البيانات.
 114. **القيم المحذوفة:** `student_card` و`revoke_badge` و`student_verification`. بقيت في أنواع قاعدة البيانات بلا استعمال.
+
+### الحذف النهائي ومدد الاحتفاظ (المهمة 8.1، DEC119)
+
+إصدار العقد 0.16.0.
+
+115. **`STAFF_ROLE_ACTIVE` (403):** API026 يرفض طلب من له دور إدارة قائم.
+116. **`ConversationDetail.other_party_deleted`:** الطرف الآخر حُذف نهائياً، واسمه «عضو سابق».
+117. **`Deal.conversation_available`:** `false` حين انتهت مدة المحادثة وبقيت البيعة. رابط المحادثة 404 عندها.
