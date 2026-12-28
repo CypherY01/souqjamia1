@@ -1,5 +1,5 @@
 // Footer (chapter 02, plan/screens.md): description and the market links. No contribution link
-// (DEC31). DEC103: the policy and help links are hidden until their pages exist (task 7.8).
+// (DEC31). Task 7.8 (DEC118 b): the rules and help links; there is no «كيف يعمل» page.
 import Link from "next/link";
 import { t } from "@souq/i18n";
 import { routes } from "../../lib/routes";
@@ -15,9 +15,6 @@ export function SiteFooter() {
           </h2>
           <p>{t("common.app.description")}</p>
         </section>
-        {/* DEC103: links whose pages are not built yet are hidden, so no link opens a 404: how it
-            works, safety, privacy, terms, community guidelines and contact come back with their
-            pages in task 7.8 (plan/phase-1.md). */}
         <nav aria-label={t("layout.footer.label")} className={styles.groups}>
           <section aria-labelledby="footer-market">
             <h2 id="footer-market" className={styles.heading}>
@@ -32,6 +29,28 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href={routes.sell}>{t("layout.footer.sell")}</Link>
+              </li>
+            </ul>
+          </section>
+          <section aria-labelledby="footer-help">
+            <h2 id="footer-help" className={styles.heading}>
+              {t("layout.footer.helpHeading")}
+            </h2>
+            <ul className={styles.list}>
+              <li>
+                <Link href={routes.terms}>{t("layout.footer.terms")}</Link>
+              </li>
+              <li>
+                <Link href={routes.privacy}>{t("layout.footer.privacy")}</Link>
+              </li>
+              <li>
+                <Link href={routes.guidelines}>{t("layout.footer.guidelines")}</Link>
+              </li>
+              <li>
+                <Link href={routes.safety}>{t("layout.footer.safety")}</Link>
+              </li>
+              <li>
+                <Link href={routes.contact}>{t("layout.footer.contact")}</Link>
               </li>
             </ul>
           </section>

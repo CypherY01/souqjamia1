@@ -13,3 +13,11 @@ export {
   formatRelative,
   formatWait,
 } from "./format.ts";
+export {
+  policyChanges,
+  policyTexts,
+  type PolicyBlock,
+  type PolicyName,
+  type PolicySection,
+  type PolicyText,
+} from "./policies.ts";

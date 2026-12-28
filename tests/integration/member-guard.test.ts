@@ -28,10 +28,11 @@ function claimsOf(m: TestMember, sessionId = m.sessionId): Claims {
 }
 
 /**
- * In the current transaction: published versions terms-1 and privacy-1 (effective 1 January
+ * In the current transaction: the versions of the migrations are older, then terms-1 and privacy-1 (effective 1 January
  * 2026), the member's acknowledgment of both, and an entry point that runs the guard.
  */
 async function prepare(client: pg.ClientBase, acknowledge = true): Promise<void> {
+  await client.query("update public.policy_version set effective_at = '2025-01-01T00:00:00Z'");
   await client.query(`insert into public.policy_version (policy_type, version, effective_at, path)
     values ('terms', 'terms-1', '2026-01-01T00:00:00Z', '/policies/terms'),
            ('privacy', 'privacy-1', '2026-01-01T00:00:00Z', '/policies/privacy')`);

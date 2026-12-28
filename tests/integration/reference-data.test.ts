@@ -218,16 +218,18 @@ describe("item 5: seed.sql holds marked fixtures only", () => {
     }
   });
 
-  it("draft-1 of the terms and the privacy policy is published", async () => {
+  it("DEC118 c: trial-1 of the terms and the privacy policy follows the seed's draft-1", async () => {
     const versions = await rolledBack(async (client) => {
       const result = await client.query<{ policy_type: string; version: string }>(
-        "select policy_type::text, version from public.policy_version order by 1",
+        "select policy_type::text, version from public.policy_version order by policy_type::text, effective_at",
       );
       return result.rows;
     });
     expect(versions).toEqual([
       { policy_type: "privacy", version: "draft-1" },
+      { policy_type: "privacy", version: "trial-1" },
       { policy_type: "terms", version: "draft-1" },
+      { policy_type: "terms", version: "trial-1" },
     ]);
   });
 });

@@ -29,6 +29,8 @@ import myListings from "./ar/my-listings.json" with { type: "json" };
 import notifications from "./ar/notifications.json" with { type: "json" };
 // Task 5.5: price offers (the dialog, the card, the payment notices of DEC93 g, /account/offers).
 import offers from "./ar/offers.json" with { type: "json" };
+// Task 7.8: the labels of the policy pages; their texts are in policies.ts (DEC118).
+import policies from "./ar/policies.json" with { type: "json" };
 // Task 4.7: the public profile, the member summary and the avatar section of /account/profile.
 import profile from "./ar/profile.json" with { type: "json" };
 // Task 4.2: the publication wizard (/sell).
@@ -64,6 +66,7 @@ export const messages = {
   myListings,
   notifications,
   offers,
+  policies,
   profile,
   reviews,
   admin,

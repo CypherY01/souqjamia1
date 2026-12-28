@@ -1,0 +1,206 @@
+/* Task 7.8 (DEC118): the policy pages. One reading column below 80rem; from there the contents
+   stay beside the text while it scrolls. */
+.page {
+  max-inline-size: 44rem;
+  margin-inline: auto;
+}
+
+.side {
+  display: none;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  margin-block: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background-color: var(--color-subtle-green);
+}
+
+.summary ul,
+.blocks ul,
+.blocks ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.fold {
+  margin-block-end: var(--space-5);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+.fold summary {
+  min-block-size: var(--target-size);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  font-weight: 600;
+  line-height: 1.75rem;
+  cursor: pointer;
+}
+
+.fold .contentsList {
+  padding-block-end: var(--space-2);
+  padding-inline: var(--space-4);
+}
+
+.contentsList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contentsList a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+}
+
+.section {
+  margin-block-end: var(--space-5);
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.blocks p,
+.blocks h3 {
+  margin: 0;
+}
+
+.blocks h3 {
+  margin-block-start: var(--space-1);
+}
+
+.contact {
+  overflow-wrap: anywhere;
+}
+
+/* A phone: each row is a card; the head stays for screen readers only. */
+.table,
+.table tbody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.table thead {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.table tbody tr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+}
+
+.table th {
+  font-weight: 600;
+  text-align: start;
+}
+
+.cellLabel {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-divider);
+}
+
+.others a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+}
+
+@media (min-width: 48rem) {
+  .table {
+    display: table;
+    inline-size: 100%;
+    border: 1px solid var(--color-divider);
+    border-collapse: collapse;
+    background-color: var(--color-card);
+  }
+
+  .table thead {
+    position: static;
+    display: table-header-group;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .table tbody {
+    display: table-row-group;
+  }
+
+  .table tbody tr {
+    display: table-row;
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-3);
+    border-block-end: 1px solid var(--color-divider);
+    vertical-align: top;
+  }
+
+  .table thead th {
+    background-color: var(--color-surface-muted);
+  }
+
+  .cellLabel {
+    display: none;
+  }
+}
+
+@media (min-width: 80rem) {
+  .page {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 44rem);
+    gap: var(--space-7);
+    justify-content: center;
+    max-inline-size: none;
+  }
+
+  .side {
+    position: sticky;
+    inset-block-start: 6rem;
+    display: block;
+    align-self: start;
+    max-block-size: calc(100vh - 7rem);
+    overflow-y: auto;
+  }
+
+  .fold {
+    display: none;
+  }
+}

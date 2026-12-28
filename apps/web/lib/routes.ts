@@ -9,8 +9,8 @@ export const routes = {
   wantedItem: (id: string) => `/wanted/${encodeURIComponent(id)}`,
   wantedNew: "/wanted/new",
   wantedEdit: (id: string) => `/wanted/${encodeURIComponent(id)}/edit`,
-  howItWorks: "/how-it-works",
-  safety: "/how-it-works#safety",
+  // Task 7.8 (DEC118): the policy pages and the two sections the footer links to.
+  safety: "/guidelines#safety",
   privacy: "/privacy",
   contact: "/privacy#contact",
   terms: "/terms",
