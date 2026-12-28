@@ -1,7 +1,7 @@
 // Task 7.8 (FR46, DEC118): /terms, /privacy and /guidelines. The title, the date and the version,
 // the summary, the contents, the text, then the other two pages. The text is part of the site,
-// so the page needs no session, no database and no JavaScript, and a restricted member reads it
-// too. The contents are folded (a native <details>) below 80rem and stay beside the text above.
+// so the page needs no session and no database, and a restricted member reads it too. The
+// contents are folded (a native <details>) below 80rem and stay beside the text above.
 import Link from "next/link";
 import { formatDate, policyTexts, t, type PolicyName, type PolicyText } from "@souq/i18n";
 import { serverEnv } from "../../lib/env";
