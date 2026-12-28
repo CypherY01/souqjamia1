@@ -208,9 +208,15 @@ export default async function ConversationPage({ params, searchParams }: Props) 
         </header>
         {!conversation.other_party_available && (
           <InfoStrip>
-            <strong>{t("conversations.context.unavailable")}</strong>
-            {t("ui.dot")}
-            {t("conversations.conversation.partyUnavailable")}
+            {conversation.other_party_deleted ? (
+              t("conversations.conversation.partyDeleted")
+            ) : (
+              <>
+                <strong>{t("conversations.context.unavailable")}</strong>
+                {t("ui.dot")}
+                {t("conversations.conversation.partyUnavailable")}
+              </>
+            )}
           </InfoStrip>
         )}
         <ContextCard context={conversation.context} />

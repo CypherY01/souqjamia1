@@ -116,7 +116,7 @@ export function deletionDeadline(requestedAt: Date): Date {
 /**
  * What /restricted shows (FR78, DEC41), or null for an account that is not restricted. Awaiting
  * deletion: `recoverable` while the deadline is ahead (task 3.7); after it, until the final
- * deletion of task 8.1, the account can still sign in but not recover.
+ * deletion (account.purge, DEC119), the account can still sign in but not recover.
  */
 export type Restriction =
   | { kind: "deletion_pending"; deadline: Date; recoverable: boolean }

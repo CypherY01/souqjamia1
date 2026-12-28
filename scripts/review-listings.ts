@@ -2423,3 +2423,153 @@ export async function seedReviewContent(
     await db.end();
   }
 }
+
+/** Task 8.1 (DEC119): the member who leaves, made again and deleted for good on each run. */
+export const REVIEW_LEAVING = {
+  email: "review-leaving@souqjamia1.test",
+  name: "عضو مغادر تجريبي",
+} as const;
+
+export interface SeededDeletion {
+  /** A conversation and a completed deal with a member deleted for good. */
+  conversation: string;
+  deal: string;
+  /** A completed deal whose conversation has passed its 365 days. */
+  dealAlone: string;
+}
+
+/**
+ * Task 8.1: what the other party (REVIEW_CONTENT_BUYER) sees after a final deletion, and a deal
+ * without its conversation. The deletion is the real one (app.purge_account, app.purge_conversation)
+ * on the rows this run adds only. The last run's result is found again, so nothing is added twice.
+ */
+export async function seedReviewDeletion(
+  stack: ReviewStack,
+  deps: ReviewDeps = realDeps,
+): Promise<SeededDeletion> {
+  assertReviewTarget(stack.apiUrl, "عنوان Supabase");
+  assertReviewTarget(stack.dbUrl, "عنوان القاعدة");
+  const db = await deps.connect(stack.dbUrl);
+  const one = async (text: string, params: unknown[]): Promise<string> => {
+    const id = (await db.query<{ id: string }>(text, params)).rows[0]?.id;
+    if (id === undefined) throw new Error("بيانات الحذف التجريبية ناقصة.");
+    return id;
+  };
+  try {
+    const buyer = await fakeMember(
+      stack,
+      db,
+      REVIEW_CONTENT_BUYER.email,
+      REVIEW_CONTENT_BUYER.name,
+      deps,
+    );
+    const titles = { kept: "طاولة تجريبية لعضو حُذف", alone: "رف تجريبي بلا محادثة" };
+    const find = async () => {
+      const { rows } = await db.query<{ deal: string; conversation: string; title: string }>(
+        `select d.id::text as deal, c.id::text as conversation, c.context_snapshot ->> 'title' as title
+           from public.deal d join public.conversation c on c.id = d.conversation_id
+          where d.buyer_id = $1 and c.context_snapshot ->> 'title' = any($2::text[])`,
+        [buyer, [titles.kept, titles.alone]],
+      );
+      const kept = rows.find((row) => row.title === titles.kept);
+      const alone = rows.find((row) => row.title === titles.alone);
+      return kept === undefined || alone === undefined
+        ? null
+        : { conversation: kept.conversation, deal: kept.deal, dealAlone: alone.deal };
+    };
+    const before = await find();
+    if (before !== null) return before;
+
+    const leaving = await fakeMember(stack, db, REVIEW_LEAVING.email, REVIEW_LEAVING.name, deps);
+    const other = await fakeMember(
+      stack,
+      db,
+      REVIEW_CONTENT_MEMBER.email,
+      REVIEW_CONTENT_MEMBER.name,
+      deps,
+    );
+    const category = await one(
+      "select id::text as id from public.category where key = 'room_furniture'",
+      [],
+    );
+    // The completed deal of a sold listing `days` ago, with a few messages, as the app leaves them.
+    const record = async (seller: string, title: string, days: number): Promise<string> => {
+      const at = new Date(Date.now() - days * 86_400_000).toISOString();
+      const listing = await one(
+        `insert into public.listing (seller_id, category_id, title, description, condition,
+                                     price_minor, is_negotiable, status, sold_at, created_at)
+         values ($1, $2, $3, 'نص تجريبي لإعلان مباع.', 'good', 15000, true, 'sold', $4, $4)
+         returning id::text as id`,
+        [seller, category, title, at],
+      );
+      const conversation = await one(
+        `insert into public.conversation (listing_id, buyer_id, seller_id, context_snapshot,
+                                          last_seq, last_activity_at, created_at)
+         values ($1, $2, $3, jsonb_build_object('title', $4::text, 'price_minor', 15000,
+                 'is_negotiable', true, 'thumbnail_media_id', null), 4, $5, $5)
+         returning id::text as id`,
+        [listing, buyer, seller, title, at],
+      );
+      await db.query(
+        "insert into public.conversation_member (conversation_id, user_id) values ($1, $2), ($1, $3)",
+        [conversation, buyer, seller],
+      );
+      for (const [index, body] of [
+        "السلام عليكم، هل ما زال متاحاً؟",
+        "وعليكم السلام، نعم متاح",
+        "ممتاز، نلتقي اليوم",
+      ].entries()) {
+        await db.query(
+          `insert into public.message (conversation_id, message_seq, sender_id, type, body,
+                                       client_message_id, created_at)
+           values ($1, $2, $3, 'text', $4, gen_random_uuid(), $5)`,
+          [conversation, index + 1, index === 1 ? seller : buyer, body, at],
+        );
+      }
+      const message = await one(
+        `insert into public.message (conversation_id, message_seq, sender_id, type,
+                                     client_message_id, created_at)
+         values ($1, 4, $2, 'deal', gen_random_uuid(), $3) returning id::text as id`,
+        [conversation, seller, at],
+      );
+      const deal = await one(
+        `insert into public.deal (conversation_id, message_id, listing_id, seller_id, buyer_id,
+                                  status, seller_confirmed_at, buyer_confirmed_at, completed_at,
+                                  expires_at, created_at)
+         values ($1, $2, $3, $4, $5, 'completed', $6, $6, $6,
+                 $6::timestamptz + interval '7 days', $6)
+         returning id::text as id`,
+        [conversation, message, listing, seller, buyer, at],
+      );
+      await db.query(
+        `insert into public.review (deal_id, author_id, subject_id, subject_role, rating, comment,
+                                    created_at)
+         values ($1, $2, $3, 'buyer', 5, 'تعامل ممتاز', $4)`,
+        [deal, seller, buyer, at],
+      );
+      return conversation;
+    };
+    await db.query("begin");
+    try {
+      await record(leaving, titles.kept, 40);
+      await db.query(
+        `update public.account_control
+            set deletion_requested_at = now() - interval '31 days', version = version + 1
+          where user_id = $1`,
+        [leaving],
+      );
+      await db.query("select app.purge_account($1)", [leaving]);
+      const alone = await record(other, titles.alone, 400);
+      await db.query("select app.purge_conversation($1, app.app_now())", [alone]);
+      await db.query("commit");
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
+    }
+    const after = await find();
+    if (after === null) throw new Error("بيانات الحذف التجريبية ناقصة.");
+    return after;
+  } finally {
+    await db.end();
+  }
+}

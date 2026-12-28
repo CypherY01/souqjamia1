@@ -3,6 +3,7 @@
 // (DEC38) comes from the session's own amr, so the page knows whether to ask for the password
 // first. DEC81: a member who has not acknowledged new policy versions may still leave; a
 // restricted account or one already awaiting deletion is sent to /restricted by the page guard.
+// DEC119 h: an account with a live management role sees the reason in place of the form.
 import type { Metadata } from "next";
 import { t } from "@souq/i18n";
 import { Alert } from "../../../components/ui/Alert";
@@ -33,6 +34,20 @@ export default async function DeleteAccountPage() {
       ? t("account.delete.blocked.EMAIL_NOT_CONFIRMED")
       : undefined;
   const reauthUntil = openReauthWindow(auth.identity);
+
+  if (auth.state.roles.length > 0) {
+    return (
+      <div className={styles.page}>
+        <h1>{t("account.delete.pageTitle")}</h1>
+        <Alert variant="warning" title={t("ui.alert.warning")}>
+          {t("account.delete.blocked.STAFF_ROLE_ACTIVE")}
+        </Alert>
+        <p className={styles.back}>
+          <a href={routes.account.home}>{t("account.delete.back")}</a>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>

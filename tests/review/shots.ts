@@ -6,6 +6,7 @@
 //   pnpm review:shots http://localhost:3200 --only=content (task 7.5: the content and its owner)
 //   pnpm review:shots http://localhost:3200 --only=m3     (task m3: the panel, review-shots/m3-real)
 //   pnpm review:shots http://localhost:3200 --only=policies (task 7.8: the policies and their links)
+//   pnpm review:shots http://localhost:3200 --only=retention (task 8.1: after a final deletion)
 // It writes full-length PNGs to review-shots/<date>/<screen>-<width>.png at the repository root
 // (in .gitignore, never committed), at 360, 768 and 1440 px.
 // Local only (scripts/review-target.ts): the site and both Supabase addresses must be localhost or
@@ -34,6 +35,7 @@ import {
   seedReviewContent,
   seedReviewConversation,
   seedReviewDeals,
+  seedReviewDeletion,
   seedReviewListings,
   seedReviewLoad,
   seedReviewMessages,
@@ -806,6 +808,54 @@ async function shootPolicies(
   }
 }
 
+/**
+ * Task 8.1 (DEC119), the owner's list: the conversation and the deal after the other party's final
+ * deletion, a deal without its conversation, WhatsApp and the security page for a member who has
+ * not agreed (put back after), the deletion page of a staff member, and the privacy sections 7 and 8.
+ */
+async function shootRetention(
+  page: Page,
+  browser: Browser,
+  baseURL: string,
+  dir: string,
+  stack: ReturnType<typeof readLocalStack>,
+): Promise<void> {
+  const seeded = await seedReviewDeletion(stack);
+  // The review buyer holds the owner role.
+  await shoot(page, dir, "retention-delete-staff", "/account/delete");
+  await asReviewMember(browser, baseURL, stack, REVIEW_CONTENT_BUYER.email, async (member) => {
+    await shoot(member, dir, "retention-conversation", `/messages/${seeded.conversation}`);
+    await shoot(member, dir, "retention-deal", `/account/deals/${seeded.deal}`);
+    await shoot(member, dir, "retention-deal-alone", `/account/deals/${seeded.dealAlone}`);
+    await shoot(member, dir, "retention-deals-list", "/account/deals");
+    // asReviewMember acknowledges the versions in force again on the next run.
+    await queryAll(
+      stack.dbUrl,
+      `delete from public.policy_acknowledgment k using auth.users u
+        where u.id = k.user_id and u.email = $1 returning k.id`,
+      [REVIEW_CONTENT_BUYER.email],
+    );
+    await shoot(member, dir, "retention-whatsapp-terms", "/account/whatsapp");
+    await shoot(member, dir, "retention-security-terms", "/account/security");
+    await acknowledgePolicies(stack.dbUrl, REVIEW_CONTENT_BUYER.email);
+  });
+  const guest = await browser.newContext({ baseURL, locale: "ar" });
+  try {
+    const reader = await guest.newPage();
+    for (const size of WIDTHS) {
+      await reader.setViewportSize(size);
+      await reader.goto("/privacy", { waitUntil: "load" });
+      await reader.evaluate(() => document.fonts.ready);
+      for (const id of ["s7", "s8"])
+        await reader
+          .locator(`section[aria-labelledby="${id}"]`)
+          .screenshot({ path: join(dir, `retention-privacy-${id}-${String(size.width)}.png`) });
+    }
+  } finally {
+    await guest.close();
+  }
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const only = args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length) ?? null;
@@ -911,6 +961,12 @@ async function main(): Promise<void> {
         "delete from public.policy_acknowledgment where id = any($1::uuid[])",
         [acknowledged],
       );
+      await context.close();
+      console.log(`صور الشاشة في: ${dir}`);
+      return;
+    }
+    if (only === "retention") {
+      await shootRetention(page, browser, baseURL, dir, stack);
       await context.close();
       console.log(`صور الشاشة في: ${dir}`);
       return;

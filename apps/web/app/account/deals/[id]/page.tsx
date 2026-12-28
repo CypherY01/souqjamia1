@@ -236,11 +236,14 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
             </>
           )}
         </p>
-        <p>
-          <LinkButton href={routes.conversation(deal.conversation_id)} variant="secondary">
-            {t("reviews.deal.open")}
-          </LinkButton>
-        </p>
+        {/* DEC119 d: no button once the conversation's messages are deleted. */}
+        {deal.conversation_available && (
+          <p>
+            <LinkButton href={routes.conversation(deal.conversation_id)} variant="secondary">
+              {t("reviews.deal.open")}
+            </LinkButton>
+          </p>
+        )}
       </div>
       <MyReviewSection deal={deal} />
       <ReceivedSection

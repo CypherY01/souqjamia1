@@ -36,8 +36,6 @@ interface WhatsAppSettingsProps {
   initial: Settings | null;
   countries: WhatsAppCountryList;
   defaultCountry: string;
-  /** The account cannot save yet (unconfirmed email, new policy versions): API122 refuses it. */
-  blocked?: boolean;
   /** The /dev/ui gallery only: no request. */
   preview?: boolean;
 }
@@ -71,7 +69,6 @@ export function WhatsAppSettings({
   initial,
   countries,
   defaultCountry,
-  blocked = false,
   preview = false,
 }: WhatsAppSettingsProps) {
   const router = useRouter();
@@ -211,7 +208,7 @@ export function WhatsAppSettings({
   }
 
   const on = saved?.enabled === true;
-  const switchDisabled = !hydrated || blocked || saved === null || busy !== null;
+  const switchDisabled = !hydrated || saved === null || busy !== null;
   return (
     <div className={styles.settings} data-whatsapp-settings="">
       {message !== null && <div className={styles.message}>{message}</div>}
@@ -276,12 +273,7 @@ export function WhatsAppSettings({
         </form>
         {/* Outside the form: the confirmation is a <dialog> with its own form (no nested forms). */}
         <div className={styles.actions}>
-          <SubmitButton
-            form={ids.form}
-            loading={busy === "save"}
-            loadingLabel={t("ui.loading")}
-            disabled={blocked}
-          >
+          <SubmitButton form={ids.form} loading={busy === "save"} loadingLabel={t("ui.loading")}>
             {t("whatsapp.settings.save")}
           </SubmitButton>
           {saved !== null && (

@@ -182,15 +182,18 @@ export default async function MyDealsPage({
                         </LinkButton>
                       </p>
                     )}
-                    <p>
-                      <LinkButton
-                        href={routes.conversation(item.conversation_id)}
-                        variant="secondary"
-                        aria-label={t("deals.mine.openOf", { title: item.context.title })}
-                      >
-                        {t("deals.mine.open")}
-                      </LinkButton>
-                    </p>
+                    {/* DEC119 d: no link once the conversation's own 365 days have passed. */}
+                    {item.conversation_available && (
+                      <p>
+                        <LinkButton
+                          href={routes.conversation(item.conversation_id)}
+                          variant="secondary"
+                          aria-label={t("deals.mine.openOf", { title: item.context.title })}
+                        >
+                          {t("deals.mine.open")}
+                        </LinkButton>
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
