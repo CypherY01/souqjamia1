@@ -87,10 +87,10 @@ export function RoleAdmin({ grants, siteKey, preview = false }: RoleAdminProps) 
 
       {pending !== null && (
         <section className={styles.panelCard} aria-label={t("admin.reauth.needed")}>
-          <p>{t("admin.reauth.needed")}</p>
           <ReauthForm
             siteKey={siteKey}
             expired
+            line={t("admin.reauth.needed")}
             onDone={() => {
               const retry = pending;
               setPending(null);

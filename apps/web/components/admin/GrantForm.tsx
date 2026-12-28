@@ -127,10 +127,10 @@ export function GrantForm({ member, backHref, siteKey, preview = false }: GrantF
   if (reauth !== null) {
     return (
       <div data-reauth-step="">
-        <p>{t("admin.reauth.needed")}</p>
         <ReauthForm
           siteKey={siteKey}
           expired
+          line={t("admin.reauth.needed")}
           onDone={() => {
             setReauth(null);
             void send(reauth);

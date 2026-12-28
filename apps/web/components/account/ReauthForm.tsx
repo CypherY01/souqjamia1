@@ -25,6 +25,8 @@ interface ReauthFormProps {
   expired: boolean;
   /** Why the form cannot be sent (an unconfirmed email, terms to acknowledge). */
   blockedReason?: string;
+  /** The admin panel (DEC117): this one line instead of the title and the note. */
+  line?: string;
   onDone: (until: string) => void;
   /** DEC114 l: a way back to the form that asked (the admin dialogs), with its label. */
   onCancel?: () => void;
@@ -35,6 +37,7 @@ export function ReauthForm({
   siteKey,
   expired,
   blockedReason,
+  line,
   onDone,
   onCancel,
   cancelLabel,
@@ -98,12 +101,20 @@ export function ReauthForm({
         void onSubmit(event);
       }}
     >
-      <h3 id="reauth-title" className={styles.formTitle}>
-        {t("account.security.reauth.title")}
-      </h3>
-      <p className={styles.note}>
-        {t(expired ? "account.security.reauth.expired" : "account.security.reauth.body")}
-      </p>
+      {line === undefined ? (
+        <>
+          <h3 id="reauth-title" className={styles.formTitle}>
+            {t("account.security.reauth.title")}
+          </h3>
+          <p className={styles.note}>
+            {t(expired ? "account.security.reauth.expired" : "account.security.reauth.body")}
+          </p>
+        </>
+      ) : (
+        <p id="reauth-title" className={styles.note}>
+          {line}
+        </p>
+      )}
       {failure !== null && (
         <div ref={feedback} tabIndex={-1} className={styles.feedback}>
           {failure.code === "RATE_LIMITED" && failure.retryAfter !== null ? (

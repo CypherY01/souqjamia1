@@ -312,7 +312,12 @@ test("DEC38 an ended admin session asks for the password, and the panel opens ag
   await expect(
     page.getByRole("heading", { level: 1, name: "أدخل كلمة المرور لفتح لوحة الإدارة" }),
   ).toBeVisible();
-  await expect(page.getByText(/انتهت جلسة الإدارة/)).toBeVisible();
+  // One line under the title, nothing else (DEC117).
+  await expect(
+    page.getByText("انتهت جلسة الإدارة بعد 30 دقيقة بلا استعمال أو 8 ساعات.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("أكّد كلمة مرورك")).toHaveCount(0);
+  await expect(page.getByText(/5 دقائق|الخمس/)).toHaveCount(0);
   await expect(page).toHaveTitle("لوحة الإدارة · سوق الجامعة");
   await rtlAndAxe(page);
   await page.getByLabel("كلمة المرور الحالية", { exact: true }).fill(PASSWORD);

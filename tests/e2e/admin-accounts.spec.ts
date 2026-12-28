@@ -248,7 +248,12 @@ test("DEC114 l «إلغاء» in the password step goes back to the form as it w
   ).toBeVisible();
   await dialog.getByLabel("أؤكد حظر هذا الحساب نهائياً.").check();
   await dialog.getByRole("button", { name: "احظر الحساب نهائياً" }).click();
-  await expect(dialog.locator("[data-reauth-step]")).toBeVisible();
+  const step = dialog.locator("[data-reauth-step]");
+  await expect(step).toBeVisible();
+  // One line, without the account pages' title and note (DEC117).
+  await expect(step.getByText("أدخل كلمة المرور ليكتمل الإجراء.", { exact: true })).toBeVisible();
+  await expect(step.getByRole("heading")).toHaveCount(0);
+  await expect(step.getByText(/الخمس/)).toHaveCount(0);
   await rtlAndAxe(page);
   await dialog.getByRole("button", { name: "إلغاء" }).click();
   await expect(dialog.getByRole("radio", { name: /حظر نهائي/ })).toBeChecked();

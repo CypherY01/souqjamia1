@@ -172,10 +172,10 @@ export function ReauthStep({
   return (
     <div className={cx(styles.decisionForm, inDialog && reportStyles.sheet)} data-reauth-step="">
       <div className={cx(styles.decisionFields, inDialog && reportStyles.scroll)}>
-        <p className={styles.muted}>{t("admin.reauth.needed")}</p>
         <ReauthForm
           siteKey={siteKey}
           expired
+          line={t("admin.reauth.needed")}
           onDone={onDone}
           onCancel={onCancel}
           cancelLabel={t("admin.reauth.cancel")}

@@ -5,7 +5,6 @@
 import { useRouter } from "next/navigation";
 import { t } from "@souq/i18n";
 import { ReauthForm } from "../account/ReauthForm";
-import { Alert } from "../ui/Alert";
 import styles from "./admin.module.css";
 
 export function AdminGate({ siteKey, expired }: { siteKey: string; expired: boolean }) {
@@ -13,14 +12,10 @@ export function AdminGate({ siteKey, expired }: { siteKey: string; expired: bool
   return (
     <div className={styles.gate}>
       <h1>{t("admin.gate.title")}</h1>
-      {expired && (
-        <Alert variant="info" title={t("ui.alert.info")}>
-          {t("admin.gate.expired")}
-        </Alert>
-      )}
       <ReauthForm
         siteKey={siteKey}
         expired={false}
+        line={expired ? t("admin.gate.expired") : undefined}
         onDone={() => {
           router.refresh();
         }}
