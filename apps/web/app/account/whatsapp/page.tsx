@@ -4,7 +4,7 @@
 // Read on the server through app.my_whatsapp() (API121, DEC77); the country list is Arabic names
 // from Intl on the server, so the browser renders the same text. A member page: a guest goes to the
 // login page and comes back, a restricted account to /restricted; a member who cannot write yet
-// sees why (API122 refuses it). Distinct states: the settings, and a failed read with a retry. The
+// sees why and the way to «حسابي», and nothing else (task 8.1). Distinct states: the settings, and a failed read with a retry. The
 // loading state is the root loading.tsx.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -33,9 +33,27 @@ export const metadata: Metadata = { title: t("whatsapp.settings.pageTitle") };
 
 export default async function WhatsAppPage() {
   const auth = await requireMemberPage(routes.account.whatsapp);
-  const traceId = traceIdOf(await headers());
   const denial = memberDenial(auth.state);
-  const blocked = denial === "EMAIL_NOT_CONFIRMED" || denial === "TERMS_NOT_ACKNOWLEDGED";
+  // Task 8.1: app.my_whatsapp() refuses this member, so the page stops here, as the others do.
+  if (denial === "EMAIL_NOT_CONFIRMED" || denial === "TERMS_NOT_ACKNOWLEDGED") {
+    return (
+      <div className={styles.page}>
+        <h1>{t("whatsapp.settings.pageTitle")}</h1>
+        <Alert variant="warning" title={t(`wanted.blocked.${denial}.title`)}>
+          <p>
+            {denial === "TERMS_NOT_ACKNOWLEDGED"
+              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
+              : t("whatsapp.settings.blocked")}
+          </p>
+        </Alert>
+        <p className={styles.action}>
+          <LinkButton href={routes.account.home}>{t("wanted.blocked.account")}</LinkButton>
+        </p>
+      </div>
+    );
+  }
+
+  const traceId = traceIdOf(await headers());
 
   let settings: Settings | null | undefined;
   try {
@@ -55,22 +73,6 @@ export default async function WhatsAppPage() {
     <div className={styles.page}>
       <h1>{t("whatsapp.settings.pageTitle")}</h1>
       <p className={styles.intro}>{t("whatsapp.settings.intro")}</p>
-      {blocked && (
-        <Alert
-          variant="warning"
-          title={
-            denial === "TERMS_NOT_ACKNOWLEDGED"
-              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.title")
-              : t("whatsapp.settings.formError")
-          }
-        >
-          <p>
-            {denial === "TERMS_NOT_ACKNOWLEDGED"
-              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
-              : t("whatsapp.settings.blocked")}
-          </p>
-        </Alert>
-      )}
       {settings === undefined ? (
         <ErrorState
           title={t("whatsapp.settings.readErrorTitle")}
@@ -86,7 +88,6 @@ export default async function WhatsAppPage() {
           initial={settings}
           countries={whatsAppCountries((code) => regionNames.of(code))}
           defaultCountry={WHATSAPP_DEFAULT_COUNTRY}
-          blocked={blocked}
         />
       )}
       <p className={styles.back}>

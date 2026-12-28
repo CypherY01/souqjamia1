@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { t } from "@souq/i18n";
 import { Alert } from "../../../components/ui/Alert";
+import { LinkButton } from "../../../components/ui/Button";
 import { loadAccount } from "../../../lib/account/me";
 import { memberDenial, openReauthWindow } from "../../../lib/auth/guards";
 import { requireMemberPage } from "../../../lib/auth/page";
@@ -57,6 +58,10 @@ export default async function SecurityPage() {
               ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
               : blockedReason}
           </Alert>
+          {/* Task 8.1: the same way out as on the other account pages. */}
+          <p className={styles.action}>
+            <LinkButton href={routes.account.home}>{t("wanted.blocked.account")}</LinkButton>
+          </p>
         </div>
       )}
 

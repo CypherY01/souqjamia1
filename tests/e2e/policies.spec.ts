@@ -186,6 +186,9 @@ test("DEC36 DEC69 DEC81 a new version: messages wait, public pages and deletion 
     await page.goto(path);
     await expect(page.getByText(NOTICE.title, { exact: true }), path).toBeVisible();
     await expect(page.getByText(NOTICE.body, { exact: true }), path).toBeVisible();
+    // Task 8.1: the line and its button, with no failed read under it (/account/whatsapp).
+    await expect(page.locator('main p a[href="/account"]').first(), path).toBeVisible();
+    await expect(page.locator("main").getByText(/تعذّر/), path).toHaveCount(0);
   }
   await page.goto("/market");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
