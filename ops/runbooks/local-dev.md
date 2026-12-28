@@ -905,6 +905,15 @@
 5. **الإشعارات:** في «تفضيلات البريد» أربع مجموعات بلا «مواعيد اللقاء».
 6. **القاعدة:** في Studio، `select to_regclass('public.meetup'), to_regclass('public.meeting_point');` يعيد صفاً فارغ القيمتين.
 
+## مراجعة الحذف النهائي ومدد الاحتفاظ (المهمة 8.1)
+
+1. `pnpm env:local`: العامل يحتاج `RETENTION_MODE`، والأمر يكتب `count`. ثم أعد تشغيل `pnpm dev`.
+2. `pnpm --filter @souq/db exec supabase migration up`: يطبّق الهجرة بلا مسح البيانات.
+3. `pnpm retention:check`: يعرض كم يستحق الحذف الآن من كل نوع، ولا يحذف شيئاً.
+4. `pnpm dev:worker`: أول تشغيل يكتب أسطر `retention.type`، وفيها `"mode":"count"` و`"deleted":0`.
+5. **صفحة الحذف لصاحب دور:** ادخل بحساب المالك التجريبي وافتح <http://localhost:3000/account/delete>. يظهر السبب بدل النموذج.
+6. **اللقطات:** `pnpm review:shots http://localhost:3000 --only=retention`.
+
 ## الاختبارات
 
 - `pnpm test`: اختبارات الوحدة، بلا أي خدمة.

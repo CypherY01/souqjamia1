@@ -53,12 +53,12 @@ select jsonb_pretty(jsonb_build_object(
     select jsonb_agg(jsonb_build_object('title', l.title, 'description', l.description,
              'price_riyals', l.price_minor / 100, 'status', l.status, 'created_at', l.created_at)
              order by l.created_at)
-      from public.listing l where l.seller_id = t.id),
+      from public.listing l where l.seller_id = t.id and l.content_erased_at is null),
   'wanted_requests', (
     select jsonb_agg(jsonb_build_object('title', w.title, 'description', w.description,
              'budget_riyals', w.budget_minor / 100, 'status', w.status,
              'created_at', w.created_at) order by w.created_at)
-      from public.wanted_request w where w.requester_id = t.id),
+      from public.wanted_request w where w.requester_id = t.id and w.content_erased_at is null),
   'messages_sent', (
     select jsonb_agg(jsonb_build_object('conversation', m.conversation_id, 'type', m.type,
              'text', m.body, 'at', m.created_at) order by m.created_at)
@@ -131,6 +131,9 @@ begin
   if v_id is null then
     raise exception 'لا يوجد حساب بهذا البريد';
   end if;
+  if app.holds_staff_role(v_id, false) then
+    raise exception 'لا يمكن حذف حساب له دور في الإدارة. يُسحب الدور أولاً.';
+  end if;
   update public.account_control
      set deletion_requested_at = app.app_now(), version = version + 1, updated_at = app.app_now()
    where user_id = v_id and deletion_requested_at is null;
@@ -147,7 +150,9 @@ $$;
 
 <!-- delete:end -->
 
-الحذف النهائي بعد 30 يوماً تنفذه المهمة 8.1. **قبل اكتمالها لا يُحذف شيء نهائياً،** ولهذا لا يُفتح الموقع لأي طالب قبلها.
+الحذف النهائي يتم وحده خلال 24 ساعة بعد نهاية الثلاثين يوماً، **بشرط أن يكون `RETENTION_MODE=delete` في العامل.** القيمة `count` تعدّ ولا تحذف شيئاً.
+
+**حساب له دور في الإدارة:** يرفضه الأمر، وترفضه صفحة الحذف. اسحب الدور من `/admin/roles` أولاً.
 
 **متى ترفض حذف شيء بعينه؟** إذا كان دليلاً في بلاغ مفتوح، أو طلبته جهة رسمية، أو كان عند الطرف الآخر (رسالة أو بيعة) ومدته في سياسة الخصوصية لم تنته. أرسل الرد «ج» بالسبب، ونفّذ الباقي.
 
