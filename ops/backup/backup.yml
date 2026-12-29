@@ -10,6 +10,11 @@ on:
     - cron: "17 0 * * *"
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      full:
+        description: "نسخة جديدة كاملة (بعد تبديل المفاتيح أو الاسترجاع)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,4 +57,5 @@ jobs:
           B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
           B2_KEY: ${{ secrets.B2_KEY }}
           B2_BUCKET_ID: ${{ secrets.B2_BUCKET_ID }}
+          BACKUP_FULL: ${{ inputs.full }}
           HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}

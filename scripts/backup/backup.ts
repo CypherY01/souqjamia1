@@ -59,6 +59,11 @@ export interface BackupOptions {
   readonly since: string;
   readonly now: Date;
   readonly report: Report;
+  /**
+   * A full new copy, by hand only: a second database file of the day, and every image encrypted
+   * again. After a change of keys, what is already stored opens with the old keys only.
+   */
+  readonly full?: boolean;
 }
 
 /** The lifecycle rule hides a database file after four days, so the three before today are due. */
@@ -93,7 +98,8 @@ export function dropsTooMany(gone: number, kept: number): boolean {
   return gone > 20 && gone > kept;
 }
 
-async function backUpImages({ source, vault, recipients, report }: BackupOptions): Promise<void> {
+async function backUpImages(options: BackupOptions): Promise<void> {
+  const { source, vault, recipients, report, full = false } = options;
   const keys = await source.imageKeys();
   const wanted = new Set(keys.map(imageName));
   const stored = (await vault.list()).filter(
@@ -103,7 +109,7 @@ async function backUpImages({ source, vault, recipients, report }: BackupOptions
   const missed: string[] = [];
   let added = 0;
   await inParallel(
-    keys.filter((key) => !names.has(imageName(key))),
+    keys.filter((key) => full || !names.has(imageName(key))),
     async (key) => {
       const image = await source.image(key);
       if (image === null) {
@@ -170,14 +176,15 @@ export function checkStored(files: readonly VaultFile[], since: string, now: Dat
 
 /** One day's backup. A second run of the same day makes up for a failed or missed first one. */
 export async function runBackup(options: BackupOptions): Promise<void> {
-  const { vault, since, now, report } = options;
+  const { vault, since, now, report, full = false } = options;
   const today = now.toISOString().slice(0, 10);
   let imageFailure: unknown;
-  // Images already stored are skipped, and a failed image never costs the day's database.
+  // Images already stored are skipped (unless `full`), and a failed image never costs the day's database.
   await backUpImages(options).catch((error: unknown) => {
     imageFailure = error;
   });
-  if (databaseFiles(await vault.list()).some((file) => file.day === today && !file.hidden)) {
+  const done = databaseFiles(await vault.list()).some((file) => file.day === today && !file.hidden);
+  if (done && !full) {
     report("backup.database_already_done", {});
   } else await backUpDatabase(options);
   if (imageFailure !== undefined) throw imageFailure as Error;
@@ -267,6 +274,8 @@ if (import.meta.main) {
     const recipients = [setting("BACKUP_PUBLIC_KEY_1"), setting("BACKUP_PUBLIC_KEY_2")];
     const supabaseUrl = setting("BACKUP_SUPABASE_URL", (value) => URL.canParse(value));
     const since = setting("BACKUP_SINCE", (value) => /^\d{4}-\d{2}-\d{2}$/.test(value));
+    // Empty on the daily schedule: only the box of a run by hand sets it.
+    const full = setting("BACKUP_FULL", (value) => ["", "true", "false"].includes(value));
     assertRecipients(recipients);
     assertBackupRole(databaseUrl);
     await runBackup({
@@ -280,6 +289,7 @@ if (import.meta.main) {
       since,
       now: new Date(),
       report: printReport,
+      full: full === "true",
     });
     const answer = await fetch(signal, { signal: AbortSignal.timeout(15_000) });
     if (!answer.ok) throw new SettingError("HEALTHCHECK_URL refused the success signal");

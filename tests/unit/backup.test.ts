@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
+import { finished } from "node:stream/promises";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   assertRecipients,
@@ -33,6 +34,7 @@ import {
   type Vault,
   type VaultFile,
 } from "../../scripts/backup/vault.ts";
+import { verifyBackup } from "../../scripts/backup/verify.ts";
 import { secondConfig } from "../../scripts/second-stack.ts";
 
 const NOW = new Date("2027-01-10T00:17:00Z");
@@ -84,7 +86,12 @@ function source(changes: { dump?: string; exit?: number; keys?: string[]; image?
   return made;
 }
 
-const run = (changes: Parameters<typeof source>[0] = {}, into = vault, since = TODAY) =>
+const run = (
+  changes: Parameters<typeof source>[0] = {},
+  into = vault,
+  since = TODAY,
+  more: { recipients?: string[]; now?: Date; full?: boolean } = {},
+) =>
   runBackup({
     source: source(changes),
     vault: into,
@@ -92,6 +99,7 @@ const run = (changes: Parameters<typeof source>[0] = {}, into = vault, since = T
     since,
     now: NOW,
     report: (event, fields) => logged.push(JSON.stringify({ event, ...fields })),
+    ...more,
   });
 
 const stored = (day: string, size = 1000, hidden = false): VaultFile => ({
@@ -264,6 +272,92 @@ describe("the daily run", () => {
     );
     expect(config).not.toMatch(/\b54\d{3}\b|"souqjamia1"/);
     expect(config).toContain("port = 55322");
+  });
+});
+
+describe("a full new copy after a change of keys (owner review of 8.2)", () => {
+  const images = [IMAGE, "2/w600.webp", "3/w150.webp"];
+  const later = new Date(NOW.getTime() + 3_600_000);
+  let fresh: [KeyPair, KeyPair];
+  beforeAll(async () => {
+    fresh = [await newKeyPair(), await newKeyPair()];
+  });
+  const change = (full?: boolean) =>
+    run({ keys: images }, vault, TODAY, {
+      recipients: fresh.map((pair) => pair.recipient),
+      now: later,
+      ...(full === undefined ? {} : { full }),
+    });
+  const contents = async () => {
+    const files = await vault.list();
+    return Promise.all(files.map(async (file) => [file.name, await vault.get(file)] as const));
+  };
+  const imageFiles = async () =>
+    (await vault.list()).filter((file) => file.name.startsWith("media/"));
+
+  it("with the option, the database and every image open with each new key alone", async () => {
+    await run({ keys: images });
+    await change(true);
+    const [newest, first] = databaseFiles(await vault.list());
+    if (newest === undefined || first === undefined) throw new Error("two files expected");
+    expect(newest.name).toBe(databaseName(later, MIGRATION));
+    expect(await imageFiles()).toHaveLength(images.length);
+    for (const { identity } of fresh) {
+      const rows = await readBackup(await vault.get(newest), identity, (plain) =>
+        finished(plain.resume()),
+      );
+      expect(rows.get("auth.users")).toBe(1);
+      for (const file of await imageFiles()) {
+        expect((await decryptBytes(await vault.get(file), identity)).toString()).toBe("image");
+      }
+    }
+    for (const { identity } of keys) {
+      await expect(decryptBytes(await vault.get(newest), identity)).rejects.toThrow();
+      for (const file of await imageFiles()) {
+        await expect(decryptBytes(await vault.get(file), identity)).rejects.toThrow();
+      }
+    }
+  });
+
+  it("without the option, what is stored stays as it was", async () => {
+    await run({ keys: images });
+    const before = await contents();
+    await change();
+    await change(false);
+    expect(await contents()).toEqual(before);
+    expect(logged.filter((line) => line.includes("already_done"))).toHaveLength(2);
+  });
+
+  it("backup:verify opens the oldest and the newest image, and says which one does not", async () => {
+    await run({ keys: images });
+    const [old] = keys;
+    const [next] = fresh;
+    expect(await verifyBackup(vault, old.identity)).toEqual([
+      expect.stringContaining("Database of 2027-01-10") as string,
+      expect.stringContaining("oldest image") as string,
+      expect.stringContaining("newest image") as string,
+      "OK",
+    ]);
+    // New keys, a new database file and one new image, but the older images as they were.
+    const recipients = fresh.map((pair) => pair.recipient);
+    const tomorrow = new Date(NOW.getTime() + 86_400_000);
+    await run({ keys: [...images, "4/w600.webp"] }, vault, TODAY, { recipients, now: tomorrow });
+    const aged: Vault = {
+      ...vault,
+      list: async () =>
+        (await vault.list()).map((file) => ({
+          ...file,
+          uploadedAt: file.name === "media/4/w600.webp.age" ? tomorrow : NOW,
+        })),
+    };
+    await expect(verifyBackup(aged, next.identity)).rejects.toThrow(/oldest image/);
+  });
+
+  it("backup:verify says that there are no images, and does not fail", async () => {
+    await run({ keys: [] });
+    const lines = await verifyBackup(vault, keys[0].identity);
+    expect(lines.at(-2)).toMatch(/^Images: none/);
+    expect(lines.at(-1)).toBe("OK");
   });
 });
 
