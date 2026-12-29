@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "age-encryption": "catalog:",
     "pg": "catalog:",
     "sharp": "catalog:",
     "smol-toml": "catalog:"

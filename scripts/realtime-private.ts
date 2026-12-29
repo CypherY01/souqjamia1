@@ -7,7 +7,8 @@
 // about 15 seconds. Local only: it reaches the database container by name.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { CONFIG_TOML } from "./local-supabase.ts";
+import { join } from "node:path";
+import { STACK_DIR } from "./local-supabase.ts";
 
 export function projectId(configText: string): string {
   const id = /^project_id\s*=\s*"([^"]+)"/m.exec(configText)?.[1];
@@ -16,7 +17,7 @@ export function projectId(configText: string): string {
 }
 
 export function privateOnly(): void {
-  const container = `supabase_db_${projectId(readFileSync(CONFIG_TOML, "utf8"))}`;
+  const container = `supabase_db_${projectId(readFileSync(join(STACK_DIR, "supabase", "config.toml"), "utf8"))}`;
   const result = spawnSync(
     "docker",
     [

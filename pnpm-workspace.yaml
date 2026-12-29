@@ -19,6 +19,8 @@ catalog:
   "@types/pg": 8.23.1
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
+  # Task 8.2 (DEC120 b): the official TypeScript implementation of age, by its author.
+  age-encryption: 0.3.1
   eslint: 9.39.5
   eslint-config-next: 16.4.5
   libphonenumber-js: 1.13.18

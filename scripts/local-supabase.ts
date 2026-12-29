@@ -12,6 +12,12 @@ export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DB_DIR = join(REPO_ROOT, "packages", "db");
 export const CONFIG_TOML = join(DB_DIR, "supabase", "config.toml");
 
+/**
+ * Task 8.2: the folder of the stack that commands and integration tests use. SOUQ_STACK_DIR names a
+ * second, temporary stack (scripts/second-stack.ts), so tests can run without touching the main one.
+ */
+export const STACK_DIR = process.env.SOUQ_STACK_DIR ?? DB_DIR;
+
 export interface LocalStack {
   readonly apiUrl: string;
   readonly publishableKey: string;
@@ -60,9 +66,9 @@ function asString(value: unknown, key: string): string {
 }
 
 /** Runs `supabase status -o json` and returns the values the app and the tests need. */
-export function readLocalStack(): LocalStack {
+export function readLocalStack(dir: string = STACK_DIR): LocalStack {
   const result = spawnSync(process.execPath, [supabaseCli(), "status", "-o", "json"], {
-    cwd: DB_DIR,
+    cwd: dir,
     encoding: "utf8",
   });
   if (result.status !== 0) {
