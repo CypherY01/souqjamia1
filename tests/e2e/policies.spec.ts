@@ -190,6 +190,12 @@ test("DEC36 DEC69 DEC81 a new version: messages wait, public pages and deletion 
     await expect(page.locator('main p a[href="/account"]').first(), path).toBeVisible();
     await expect(page.locator("main").getByText(/تعذّر/), path).toHaveCount(0);
   }
+  // Owner review of task 8.1: no form on /account/security until the agreement.
+  await page.goto("/account/security");
+  await expect(page.getByRole("link", { name: "العودة إلى حسابي" })).toBeVisible();
+  await expect(page.locator("main form")).toHaveCount(0);
+  await noSideScroll(page);
+  await axe(page);
   await page.goto("/market");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.goto("/account/delete");

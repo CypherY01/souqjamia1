@@ -2,8 +2,9 @@
 // pending state of an email change ("waiting for both addresses", API015 pending_email). Read on
 // the server through app.me() (DEC77). The reauthentication window (DEC38) comes from the
 // session's own amr, so the page knows whether to ask for the password before the email form.
-// An unconfirmed member, or one who has not acknowledged new policy versions, sees why the forms
-// cannot be sent (both APIs refuse them).
+// An unconfirmed member sees why the forms cannot be sent (both APIs refuse them). A member who has
+// not acknowledged new policy versions sees the line, its button and the way back only, as on
+// /account/whatsapp (owner review of task 8.1).
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { t } from "@souq/i18n";
@@ -34,9 +35,27 @@ export default async function SecurityPage() {
     serverEnv().NEXT_PUBLIC_SUPABASE_URL,
   );
   const denial = memberDenial(state);
+  if (denial === "TERMS_NOT_ACKNOWLEDGED") {
+    return (
+      <div className={styles.page}>
+        <h1>{t("account.security.pageTitle")}</h1>
+        <div className={styles.feedback}>
+          <Alert variant="warning" title={t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.title")}>
+            {t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")}
+          </Alert>
+          <p className={styles.action}>
+            <LinkButton href={routes.account.home}>{t("wanted.blocked.account")}</LinkButton>
+          </p>
+        </div>
+        <p className={styles.back}>
+          <a href={routes.account.home}>{t("account.security.back")}</a>
+        </p>
+      </div>
+    );
+  }
   const blockedReason =
-    denial === "EMAIL_NOT_CONFIRMED" || denial === "TERMS_NOT_ACKNOWLEDGED"
-      ? t(`account.security.blocked.${denial}`)
+    denial === "EMAIL_NOT_CONFIRMED"
+      ? t("account.security.blocked.EMAIL_NOT_CONFIRMED")
       : undefined;
   const reauthUntil = openReauthWindow(auth.identity);
   const siteKey = serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -46,17 +65,8 @@ export default async function SecurityPage() {
       <h1>{t("account.security.pageTitle")}</h1>
       {blockedReason !== undefined && (
         <div className={styles.feedback}>
-          <Alert
-            variant="warning"
-            title={
-              denial === "TERMS_NOT_ACKNOWLEDGED"
-                ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.title")
-                : t("ui.alert.warning")
-            }
-          >
-            {denial === "TERMS_NOT_ACKNOWLEDGED"
-              ? t("wanted.blocked.TERMS_NOT_ACKNOWLEDGED.body")
-              : blockedReason}
+          <Alert variant="warning" title={t("ui.alert.warning")}>
+            {blockedReason}
           </Alert>
           {/* Task 8.1: the same way out as on the other account pages. */}
           <p className={styles.action}>
