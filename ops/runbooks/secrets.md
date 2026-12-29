@@ -13,6 +13,8 @@
 | `SUPABASE_SECRET_KEY` | مفتاح Supabase السري (المهمة 4.1، SEC08)، يبدأ بـ `sb_secret_`. محلياً يكتب `pnpm env:local` مفتاح المجموعة المحلية | خادم Next.js (توقيع رابط الرفع إلى الحجر وروابط الستين ثانية الخاصة)، والعامل (قراءة الملف الخام وكتابة المقاسات الخاصة والحذف). من كود الخادم فقط، ولا يبدأ اسمه بـ `NEXT_PUBLIC_`، و`pnpm check:bundle` يفشل إن وصل ملفاً للمتصفح |
 | `SUPABASE_JWT_SECRET` | السر الذي يتحقق به Supabase Realtime من الرموز (المهمة 5.4، DEC92). محلياً يكتب `pnpm env:local` سر المجموعة المحلية | خادم Next.js وحده: يوقّع رمز Realtime (API120، دور `souq_realtime`، دقيقتان). يقدر على توقيع أي رمز للمشروع، فيُعامل كـ `SUPABASE_SECRET_KEY`: من كود الخادم فقط، و`pnpm check:bundle` يفشل إن وصل اسمه ملفاً للمتصفح |
 
+أسرار النسخ الاحتياطي (DEC120) في المستودع الخاص وحده، لا في الموقع ولا العامل: `BACKUP_DATABASE_URL` (دور `souq_backup`، ولا تُقبل كلمة مرور `postgres`)، و`B2_KEY` بلا صلاحية حذف ولا قراءة، و`HEALTHCHECK_URL`. والمفتاحان الخاصان عند المالك فقط. الإعداد وما يُفعل عند الضياع أو السرقة في `ops/runbooks/backup.md`.
+
 `TRUSTED_PROXY_HOPS` ليس سراً: عدد الوسطاء الموثوقين أمام التطبيق، 0 محلياً. وكذلك متغيرات بريد العامل الأخرى (`EMAIL_TRANSPORT` و`EMAIL_FROM` و`MAILPIT_URL` و`APP_ORIGIN` و`CONTACT_EMAIL`).
 
 ## أثر تغيير `RESEND_API_KEY`

@@ -1,0 +1,55 @@
+# Task 8.2 (DEC120): the daily backup. This is a TEMPLATE: it runs only in the private repository
+# made for it in task 8.3, as .github/workflows/backup.yml. Steps: ops/runbooks/backup.md.
+# The data passes through this machine's memory and is encrypted there: no plain file, no artifact,
+# no cache, and the log has counts and sizes only. Do not add any of them.
+name: Backup
+
+on:
+  schedule:
+    # 03:17 and 06:17 in Riyadh. The second makes up for a late or failed first.
+    - cron: "17 0 * * *"
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Our code, at one reviewed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: CypherY01/souqjamia1
+          ref: PUT_THE_COMMIT_HERE
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter @souq/scripts
+
+      - name: Back up
+        run: node scripts/backup/backup.ts
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+          BACKUP_PUBLIC_KEY_1: ${{ secrets.BACKUP_PUBLIC_KEY_1 }}
+          BACKUP_PUBLIC_KEY_2: ${{ secrets.BACKUP_PUBLIC_KEY_2 }}
+          BACKUP_SINCE: ${{ vars.BACKUP_SINCE }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_KEY: ${{ secrets.B2_KEY }}
+          B2_BUCKET_ID: ${{ secrets.B2_BUCKET_ID }}
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
