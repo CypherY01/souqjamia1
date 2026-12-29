@@ -574,6 +574,12 @@ perform app.idempotency_complete('POST /api/listings', p_key, v_result);
 - **حارسا الحذف:** `review_guard` يسمح بحذف تقييم بيعة مستحقة فقط ومع `app.retention_purge`، و`report_evidence_guard` يسمح بتغيير الاسم إلى «عضو سابق» فقط ومع `app.account_purge`. كلاهما داخل المعاملة.
 - **جدول جديد فيه بيانات عضو:** يُضاف إلى `app.purge_account`، وإلا فشل الاختبار TC59 في `account-purge.test.ts` إن كان الجدول في سيناريوه.
 
+## دور النسخ الاحتياطي (المهمة 8.2، DEC120)
+
+- `souq_backup`: `pg_read_all_data` و`BYPASSRLS`، ومعاملاته للقراءة فقط افتراضياً. لا يكتب ولا ينفذ أي دالة `app`. بلا كلمة مرور حتى يضعها المالك.
+- النسخة بيانات فقط، والجداول من الهجرات. **جدول جديد فيه جلسات أو رموز مؤقتة يُضاف إلى `EXCLUDED_TABLES`** (`scripts/backup/dump.ts`).
+- التجربة الكاملة `pnpm backup:drill`، والاختبارات الصغيرة `tests/unit/backup.test.ts` و`tests/integration/backup-role.test.ts`.
+
 ## schema `rls`
 
 - دوال تستدعيها سياسات RLS: `security invoker` وSTABLE أو IMMUTABLE، و`set search_path = ''`. EXECUTE لـ `anon` أو `authenticated` صراحة لكل دالة.
