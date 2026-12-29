@@ -2,6 +2,7 @@
 // required variable is missing or invalid. FR71: each environment has its own values.
 // Every variable is added here together with the code that reads it, and listed in .env.example.
 // Error messages name the variables only, never their values.
+import { databaseTlsReady } from "@souq/domain";
 import { z } from "zod";
 
 const booleanString = z.enum(["true", "false"]).transform((value) => value === "true");
@@ -65,6 +66,9 @@ export const serverEnvSchema = publicEnvSchema
     // Task 3.1, DEC36: direct Postgres connection for the souq_web role. lib/db/app-client.ts
     // refuses any other role.
     DATABASE_URL: z.string().refine(isPostgresUrl),
+    // Task 8.3 (DEC121): the CA certificate of a hosted database (public, PEM). Required unless
+    // the database is on this machine (refined below).
+    DATABASE_CA_CERT: z.string().optional(),
     // Task 3.1, FR78: the contact address shown to restricted accounts for objections (section 3
     // of the addendum). The real address comes with G05; locally a fixture.
     CONTACT_EMAIL: z.email(),
@@ -94,6 +98,10 @@ export const serverEnvSchema = publicEnvSchema
   .refine((env) => !(env.TURNSTILE_STUB && env.APP_ENV === "production"), {
     path: ["TURNSTILE_STUB"],
     message: "TURNSTILE_STUB is for E2E only, never with APP_ENV=production",
+  })
+  .refine((env) => databaseTlsReady(env.DATABASE_URL, env.DATABASE_CA_CERT), {
+    path: ["DATABASE_CA_CERT"],
+    message: "a hosted database is reached over TLS with its own CA certificate only",
   })
   .refine((env) => env.APP_ENV !== "test" || isLocalOrigin(env.APP_ORIGIN), {
     path: ["APP_ENV"],

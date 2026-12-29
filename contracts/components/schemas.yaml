@@ -2451,7 +2451,7 @@ Health:
 
 Readiness:
   type: object
-  required: [status, checks]
+  required: [status, checks, client_address]
   properties:
     status:
       type: string
@@ -2460,6 +2460,9 @@ Readiness:
       type: object
       additionalProperties:
         type: boolean
+    client_address:
+      type: [string, 'null']
+      description: عنوان الطالب نفسه كما تحسبه حدود المعدل (SEC07، DEC121)، لقياس TRUSTED_PROXY_HOPS.
 
 RealtimeToken:
   type: object

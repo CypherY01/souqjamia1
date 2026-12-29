@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { EnvError, loadPublicEnv, loadServerEnv, turnstileStubOn } from "../../apps/web/lib/env.ts";
 import { loadWorkerEnv, parseFromAddress } from "../../apps/worker/src/env.ts";
+import { newCa } from "../support/tls.ts";
 
 const validWeb = {
   APP_ENV: "development",
@@ -163,6 +164,9 @@ describe("OPS05 worker environment", () => {
     SUPABASE_SECRET_KEY: ["sb", "secret", randomBytes(16).toString("hex")].join("_"),
     // Task 8.1 (DEC119 j): required, with no default.
     RETENTION_MODE: "count",
+    // Task 8.3: required once hosted. No real check: the address only has to be https.
+    HEALTHCHECK_WORKER_URL: "https://checks.example.test/worker",
+    HEALTHCHECK_ATTENTION_URL: "https://checks.example.test/attention",
   };
   // Built at run time: the repository never holds a secret-like string.
   const resendKey = `re_${randomBytes(12).toString("hex")}`;
@@ -176,6 +180,34 @@ describe("OPS05 worker environment", () => {
     expect(() => loadWorkerEnv({})).toThrow(
       "Invalid or missing environment variables: APP_ENV, APP_ORIGIN, CONTACT_EMAIL, DATABASE_URL, EMAIL_FROM, EMAIL_TRANSPORT, RETENTION_MODE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_URL.",
     );
+  });
+
+  it("DEC121 a hosted worker is watched, and a local one need not be", () => {
+    const unwatched = {
+      ...mailpit,
+      DATABASE_URL: databaseUrl,
+      HEALTHCHECK_WORKER_URL: "",
+      HEALTHCHECK_ATTENTION_URL: "",
+    };
+    expect(() => loadWorkerEnv({ ...unwatched, APP_ENV: "staging" })).toThrow(
+      "Invalid or missing environment variables: HEALTHCHECK_ATTENTION_URL, HEALTHCHECK_WORKER_URL.",
+    );
+    const local = loadWorkerEnv({ ...unwatched, APP_ENV: "development" });
+    expect(local.HEALTHCHECK_WORKER_URL).toBeUndefined();
+  });
+
+  it("DEC121 a hosted database needs its certificate, in the web app and in the worker", () => {
+    const hosted = "postgresql://souq_worker@db.example.test:5432/postgres";
+    const missing = "Invalid or missing environment variables: DATABASE_CA_CERT.";
+    expect(() => loadWorkerEnv({ APP_ENV: "staging", DATABASE_URL: hosted, ...mailpit })).toThrow(
+      missing,
+    );
+    expect(() => loadServerEnv({ ...validWeb, DATABASE_URL: hosted })).toThrow(missing);
+    const certificate = newCa("Test CA").cert;
+    expect(
+      loadServerEnv({ ...validWeb, DATABASE_URL: hosted, DATABASE_CA_CERT: certificate })
+        .DATABASE_CA_CERT,
+    ).toBe(certificate);
   });
 
   it("DEC119 RETENTION_MODE is count or delete, and RETENTION_LIMIT an optional positive number", () => {

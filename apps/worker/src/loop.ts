@@ -57,6 +57,9 @@ export interface LoopOptions {
   readonly db: Queryable;
   readonly logger?: Logger;
   readonly concurrency?: number;
+  /** Task 8.3 (OPS04): told when a job is dead, and what a finished one reported (alerts.ts). */
+  readonly onDead?: (kind: string) => void;
+  readonly onDone?: (kind: string, result: JobResult | undefined) => void;
 }
 
 export interface JobLoop {
@@ -175,7 +178,10 @@ export function startJobLoop(options: LoopOptions): JobLoop {
     if (outcome === null) logger.warn("job.lease_lost", fields);
     else if (outcome.status === "queued") {
       logger.warn("job.retry", { ...fields, retry_at: outcome.retryAt?.toISOString() });
-    } else logger.error("job.dead", fields);
+    } else {
+      logger.error("job.dead", fields);
+      options.onDead?.(job.kind);
+    }
   }
 
   async function execute(job: ClaimedJob, controller: AbortController): Promise<void> {
@@ -201,6 +207,7 @@ export function startJobLoop(options: LoopOptions): JobLoop {
     try {
       if (await store.complete(job)) {
         logger.info("job.done", result === undefined ? fields : { ...fields, result });
+        options.onDone?.(job.kind, result);
       } else {
         logger.warn("job.lease_lost", fields);
       }

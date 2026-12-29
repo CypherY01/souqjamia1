@@ -15,7 +15,7 @@ import {
   purgeType,
   STOP_LIMITS,
 } from "../../apps/worker/src/retention/types.ts";
-import { ask } from "./ask.ts";
+import { ask, useCaFile } from "./ask.ts";
 import { clientConfig } from "./dump.ts";
 
 type Counts = ReadonlyMap<string, number>;
@@ -61,7 +61,8 @@ if (import.meta.main) {
     process.exit(1);
   }
   const limit = given === undefined ? undefined : Number(given);
-  const { databaseUrl } = await ask(["databaseUrl"]);
+  const { databaseUrl, caFile } = await ask(["databaseUrl", "caFile"]);
+  useCaFile(caFile);
   const pool = new pg.Pool({ ...clientConfig(databaseUrl), max: 1 });
   try {
     const { before, after } = await purgeNow(pool, limit);

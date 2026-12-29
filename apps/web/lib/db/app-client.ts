@@ -10,6 +10,7 @@
 // DEC72: serialization failures and deadlocks roll the whole transaction back, so withActor runs
 // it again from the start, at most three times with a short growing delay, with the same inputs
 // and the same Idempotency-Key. Every other error is mapped once (lib/db/errors.ts).
+import { databaseConnection } from "@souq/domain";
 import { log } from "@souq/log";
 import pg from "pg";
 import { serverEnv } from "../env.ts";
@@ -59,9 +60,10 @@ export interface AppDb {
   end(): Promise<void>;
 }
 
-export function createPool(connectionString: string): pg.Pool {
+/** DEC121: a hosted database over verified TLS only, with the CA of DATABASE_CA_CERT. */
+export function createPool(databaseUrl: string, caCert?: string): pg.Pool {
   const pool = new pg.Pool({
-    connectionString,
+    ...databaseConnection(databaseUrl, caCert),
     max: POOL_SIZE,
     application_name: "souq-web",
     connectionTimeoutMillis: 5_000,
@@ -205,7 +207,10 @@ let moduleDb: AppDb | undefined;
  */
 export function appDb(): AppDb {
   const holder = globalThis as unknown as Record<symbol, pg.Pool | undefined>;
-  holder[POOL_KEY] ??= createPool(serverEnv().DATABASE_URL);
+  if (holder[POOL_KEY] === undefined) {
+    const env = serverEnv();
+    holder[POOL_KEY] = createPool(env.DATABASE_URL, env.DATABASE_CA_CERT);
+  }
   moduleDb ??= createAppDb(holder[POOL_KEY]);
   return moduleDb;
 }

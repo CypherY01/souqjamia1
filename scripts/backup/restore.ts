@@ -12,7 +12,7 @@ import { createGunzip } from "node:zlib";
 import pg from "pg";
 import { createMediaStorage } from "../../apps/worker/src/media/storage.ts";
 import { decryptBytes, decryptStream } from "./age.ts";
-import { ask, askedVault, B2_VALUES } from "./ask.ts";
+import { ask, askedVault, B2_VALUES, useCaFile } from "./ask.ts";
 import { databaseFiles, imageName, type DatabaseFile } from "./backup.ts";
 import { clientConfig, DumpReader, inParallel, startPsql, totalRows } from "./dump.ts";
 import type { Vault } from "./vault.ts";
@@ -194,10 +194,12 @@ if (import.meta.main) {
     const values = await ask([
       ...B2_VALUES,
       "databaseUrl",
+      "caFile",
       "supabaseUrl",
       "secretKey",
       "privateKey",
     ]);
+    useCaFile(values.caFile);
     const started = Date.now();
     const { databaseUrl, supabaseUrl, secretKey, privateKey: identity } = values;
     const vault = askedVault(values);

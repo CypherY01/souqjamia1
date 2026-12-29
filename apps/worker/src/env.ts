@@ -1,6 +1,7 @@
 // OPS05: the worker validates its configuration before doing anything, and refuses to run if a
 // required variable is missing or invalid. Variables are added with the jobs that read them and
 // listed in .env.example. Errors name the variables, never their values.
+import { databaseTlsReady } from "@souq/domain";
 import { z } from "zod";
 
 /** A postgres:// or postgresql:// connection string with a host (task 2.5, item 11). */
@@ -44,12 +45,22 @@ export function parseFromAddress(value: string): FromAddress | null {
   return { name: name === null || name === "" ? null : name, email };
 }
 
+const healthcheckUrl = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.url({ protocol: /^https$/ }).optional(),
+);
+
+const HOSTED: ReadonlySet<string> = new Set(["staging", "production"]);
+
 export const workerEnvSchema = z
   .object({
     // Task 4.0 (DEC82): "test" is for tests on this machine only (refined below).
     APP_ENV: z.enum(["development", "test", "staging", "production"]),
     // Connection for the souq_worker role (SEC02). main.ts refuses any other role.
     DATABASE_URL: z.string().refine(isPostgresUrl),
+    // Task 8.3 (DEC121): the CA certificate of a hosted database (public, PEM). Required unless
+    // the database is on this machine (refined below).
+    DATABASE_CA_CERT: z.string().optional(),
     // Task 3.8 (item 1 and 2): how email.send delivers. mailpit locally and in CI (DEC62), Resend
     // from cost stage 1. Both over HTTP with fetch, no library.
     EMAIL_TRANSPORT: z.enum(["mailpit", "resend"]),
@@ -62,6 +73,10 @@ export const workerEnvSchema = z
       .string()
       .regex(/^re_[A-Za-z0-9_-]{8,}$/)
       .optional(),
+    // Task 8.3 (DEC121, OPS04): the two Healthchecks.io addresses of alerts.ts. Required once
+    // hosted (refined below), never set locally. Whoever has one can only send signals to it.
+    HEALTHCHECK_WORKER_URL: healthcheckUrl,
+    HEALTHCHECK_ATTENTION_URL: healthcheckUrl,
     // Links in email go to fixed paths on the site (the same value as the web app).
     APP_ORIGIN: origin,
     // FR78: the contact address in the deletion email (the same value as the web app).
@@ -96,6 +111,18 @@ export const workerEnvSchema = z
   .refine((env) => env.EMAIL_TRANSPORT !== "resend" || env.RESEND_API_KEY !== undefined, {
     path: ["RESEND_API_KEY"],
     message: "RESEND_API_KEY is required with EMAIL_TRANSPORT=resend",
+  })
+  .refine((env) => databaseTlsReady(env.DATABASE_URL, env.DATABASE_CA_CERT), {
+    path: ["DATABASE_CA_CERT"],
+    message: "a hosted database is reached over TLS with its own CA certificate only",
+  })
+  .refine((env) => !HOSTED.has(env.APP_ENV) || env.HEALTHCHECK_WORKER_URL !== undefined, {
+    path: ["HEALTHCHECK_WORKER_URL"],
+    message: "a hosted worker is always watched",
+  })
+  .refine((env) => !HOSTED.has(env.APP_ENV) || env.HEALTHCHECK_ATTENTION_URL !== undefined, {
+    path: ["HEALTHCHECK_ATTENTION_URL"],
+    message: "a hosted worker is always watched",
   })
   .refine((env) => env.APP_ENV !== "test" || isLocalOrigin(env.APP_ORIGIN), {
     path: ["APP_ENV"],

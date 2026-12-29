@@ -1,5 +1,6 @@
 // The worker's database access (task 2.5): a small pool for the souq_worker role and the job
 // entry points of 20261119130000_worker_jobs.sql. Job ids are bigint, kept as strings.
+import { databaseConnection } from "@souq/domain";
 import pg from "pg";
 
 /** A pool or a client: handlers and the job store only run single statements. */
@@ -40,9 +41,10 @@ export interface JobStore {
 /** Four job slots and one for the scheduler (item 11). */
 export const POOL_SIZE = 5;
 
-export function createPool(connectionString: string): pg.Pool {
+/** DEC121: a hosted database over verified TLS only, with the CA of DATABASE_CA_CERT. */
+export function createPool(databaseUrl: string, caCert?: string): pg.Pool {
   return new pg.Pool({
-    connectionString,
+    ...databaseConnection(databaseUrl, caCert),
     max: POOL_SIZE,
     application_name: "souq-worker",
     connectionTimeoutMillis: 10_000,

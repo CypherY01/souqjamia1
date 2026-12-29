@@ -50,7 +50,7 @@ export function createAccountPurge(
       }
       logType(logger, "accounts", mode, limit, { due, deleted, skipped, over_limit: over });
       if (failure !== undefined) throw failure;
-      return { due, deleted, skipped };
+      return { due, deleted, skipped, over_limit: over ? 1 : 0 };
     },
   });
 }

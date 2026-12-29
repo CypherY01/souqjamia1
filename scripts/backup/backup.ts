@@ -10,6 +10,7 @@ import type { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { createGzip } from "node:zlib";
 import pg from "pg";
+import { databaseTlsReady } from "../../packages/domain/src/database-url.ts";
 import { assertRecipients, encryptBytes, encryptStream } from "./age.ts";
 import {
   clientConfig,
@@ -278,6 +279,9 @@ if (import.meta.main) {
     const full = setting("BACKUP_FULL", (value) => ["", "true", "false"].includes(value));
     assertRecipients(recipients);
     assertBackupRole(databaseUrl);
+    if (!databaseTlsReady(databaseUrl, process.env.DATABASE_CA_CERT)) {
+      throw new SettingError("DATABASE_CA_CERT is missing or wrong");
+    }
     await runBackup({
       source: liveSource(databaseUrl, new URL(supabaseUrl).origin),
       vault: createB2Vault({

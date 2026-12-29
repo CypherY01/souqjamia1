@@ -4,9 +4,12 @@
 // app.bootstrap_owner() as postgres (the function has no grant to any server role). Refused once
 // any owner grant exists, even a revoked one, so the route closes after its first use. No
 // password is asked for or written anywhere.
-// The database: the local stack (pnpm db:start) by default; for the hosted project at cost stage 1,
-// BOOTSTRAP_DATABASE_URL with the postgres role, as ops/runbooks/admin-bootstrap.md says.
+// The database: the local stack (pnpm db:start) by default. For the hosted project (task 8.3):
+//   pnpm admin:bootstrap-owner --hosted
+// asks for the postgres address, its certificate and the email, and shows none of them.
 import type pg from "pg";
+import { ask, useCaFile } from "./backup/ask.ts";
+import { clientConfig } from "./backup/dump.ts";
 
 const MESSAGES: Readonly<Record<string, string>> = {
   STATE_CONFLICT: "للموقع مالك من قبل، فالتهيئة لا تعمل مرة ثانية (SEC02). لم يتغيّر شيء.",
@@ -34,18 +37,23 @@ export async function bootstrapOwner(
 }
 
 if (import.meta.main) {
-  const email = process.argv[2]?.trim() ?? "";
+  const hosted = process.argv[2] === "--hosted";
+  const values = hosted ? await ask(["databaseUrl", "caFile", "email"]) : null;
+  if (values !== null) useCaFile(values.caFile);
+  const email = values?.email ?? process.argv[2]?.trim() ?? "";
   if (email === "" || !email.includes("@")) {
-    console.error("الاستعمال: pnpm admin:bootstrap-owner <البريد>");
+    console.error(
+      "الاستعمال: pnpm admin:bootstrap-owner <البريد>، أو pnpm admin:bootstrap-owner --hosted",
+    );
     process.exit(1);
   }
-  let dbUrl = process.env.BOOTSTRAP_DATABASE_URL ?? "";
-  if (dbUrl === "") {
+  let dbUrl = values?.databaseUrl;
+  if (dbUrl === undefined) {
     const { readLocalStack } = await import("./local-supabase.ts");
     dbUrl = readLocalStack().dbUrl;
   }
   const { default: pgModule } = await import("pg");
-  const client = new pgModule.Client({ connectionString: dbUrl });
+  const client = new pgModule.Client(clientConfig(dbUrl));
   await client.connect();
   try {
     const id = await bootstrapOwner(client, email);

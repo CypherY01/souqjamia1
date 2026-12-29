@@ -51,6 +51,8 @@ export interface SchedulerOptions {
   readonly intervalMs?: number;
   /** Called after each tick, to wake the job loop. */
   readonly onTick?: () => void;
+  /** Task 8.3 (OPS04): a job whose lease ran out on its last attempt (alerts.ts). */
+  readonly onDead?: (kind: string) => void;
 }
 
 export interface Scheduler {
@@ -76,6 +78,7 @@ export function startScheduler(options: SchedulerOptions): Scheduler {
           attempt: job.attempts,
           code: "LEASE_EXPIRED",
         });
+        options.onDead?.(job.kind);
       }
     } catch (error) {
       logger.error("worker.db_error", { error });

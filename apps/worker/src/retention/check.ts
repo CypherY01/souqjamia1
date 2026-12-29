@@ -5,7 +5,7 @@ import { loadWorkerEnv } from "../env.ts";
 import { ACCOUNT_LIMIT, BATCH_SIZE, BATCH_TYPES, purgeType, STOP_LIMITS } from "./types.ts";
 
 const env = loadWorkerEnv();
-const pool = createPool(env.DATABASE_URL);
+const pool = createPool(env.DATABASE_URL, env.DATABASE_CA_CERT);
 
 function print(type: string, due: number, limit: number | null): void {
   const over = limit !== null && due > limit ? "   OVER LIMIT" : "";

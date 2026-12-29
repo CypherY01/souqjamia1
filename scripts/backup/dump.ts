@@ -4,6 +4,9 @@
 // the container's output to its own log file.
 import { spawn, type ChildProcess } from "node:child_process";
 import { Transform } from "node:stream";
+import { databaseConnection, isLocalDatabase } from "../../packages/domain/src/database-url.ts";
+
+export { isLocalDatabase };
 
 /** postgres:17.11-alpine3.24 (11 November 2026), multi-arch index digest. */
 export const POSTGRES_IMAGE =
@@ -29,32 +32,37 @@ export const EXCLUDED_TABLES: readonly string[] = [
   "auth.webauthn_challenges",
 ];
 
-const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
-
-export function isLocalDatabase(databaseUrl: string): boolean {
-  return LOCAL_HOSTS.has(new URL(databaseUrl).hostname);
-}
-
-/** Encrypted connections only, except to this machine. */
+/** DEC121: verified TLS only, except to this machine. The CA is public: DATABASE_CA_CERT. */
 export function clientConfig(databaseUrl: string) {
-  return {
-    connectionString: databaseUrl,
-    ...(isLocalDatabase(databaseUrl) ? {} : { ssl: { rejectUnauthorized: false } }),
-  };
+  return databaseConnection(databaseUrl, process.env.DATABASE_CA_CERT);
 }
 
-function runInImage(databaseUrl: string, command: readonly string[]): ChildProcess {
+/** The CA goes into a file of the container, where libpq reads it, then the command starts. */
+const WITH_CA = 'printf "%s" "$SOUQ_CA" > /tmp/ca.crt && exec "$@"';
+
+/** What pg_dump and psql get: the values by the environment, and verify-full once hosted. */
+export function imageCommand(databaseUrl: string, command: readonly string[]) {
+  const { ssl } = clientConfig(databaseUrl);
   const url = new URL(databaseUrl);
-  const local = isLocalDatabase(databaseUrl);
-  // The values go through the environment, never the command line, which other programs can read.
-  const pgEnv = {
-    PGHOST: local ? "host.docker.internal" : url.hostname,
+  const env: Record<string, string> = {
+    PGHOST: ssl === undefined ? "host.docker.internal" : url.hostname,
     PGPORT: url.port || "5432",
     PGUSER: decodeURIComponent(url.username),
     PGPASSWORD: decodeURIComponent(url.password),
     PGDATABASE: url.pathname.slice(1) || "postgres",
-    PGSSLMODE: local ? "disable" : "require",
+    ...(ssl === undefined
+      ? { PGSSLMODE: "disable" }
+      : { PGSSLMODE: "verify-full", PGSSLROOTCERT: "/tmp/ca.crt", SOUQ_CA: ssl.ca }),
   };
+  return {
+    env,
+    command: ssl === undefined ? [...command] : ["sh", "-c", WITH_CA, "sh", ...command],
+  };
+}
+
+function runInImage(databaseUrl: string, command: readonly string[]): ChildProcess {
+  // The values go through the environment, never the command line, which other programs can read.
+  const { env: pgEnv, command: started } = imageCommand(databaseUrl, command);
   return spawn(
     "docker",
     [
@@ -67,7 +75,7 @@ function runInImage(databaseUrl: string, command: readonly string[]): ChildProce
       "host.docker.internal:host-gateway",
       ...Object.keys(pgEnv).flatMap((name) => ["-e", name]),
       POSTGRES_IMAGE,
-      ...command,
+      ...started,
     ],
     { env: { ...process.env, ...pgEnv }, stdio: ["pipe", "pipe", "pipe"] },
   );

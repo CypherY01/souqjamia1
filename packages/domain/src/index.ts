@@ -26,6 +26,14 @@ export {
   type MessageInputResult,
 } from "./conversations.ts";
 export {
+  databaseConnection,
+  databaseTlsReady,
+  DatabaseTlsError,
+  isLocalDatabase,
+  parseCaCert,
+  type DatabaseConnection,
+} from "./database-url.ts";
+export {
   DEAL_CLOSED_WINDOW_DAYS,
   DEAL_CREATES_PER_HOUR,
   DEAL_LIFETIME_DAYS,

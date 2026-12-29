@@ -3,11 +3,12 @@
 //  1. OPS05: refuse to run with a missing or invalid configuration, or as any role other than
 //     souq_worker (SEC02). Task 4.0 (DEC82): refuse to run while Supabase Auth does not verify
 //     Turnstile tokens, unless APP_ENV=test.
-//  2. Run the job loop (loop.ts) and the scheduler (scheduler.ts).
+//  2. Run the job loop (loop.ts), the scheduler (scheduler.ts) and the owner's alerts (alerts.ts).
 //  3. SIGTERM or SIGINT: stop claiming, wait up to 20 seconds for running jobs, close the pool
 //     and exit. A job still running is resumed after its lease by the next worker (item 12).
 import { captchaOffAllowed, captchaRefusal, probeAuthCaptcha } from "@souq/domain";
 import { log } from "@souq/log";
+import { startAlerts } from "./alerts.ts";
 import { createJobStore, createPool } from "./db.ts";
 import { emailSettingsFrom } from "./email/config.ts";
 import { loadWorkerEnv, type WorkerEnv } from "./env.ts";
@@ -31,7 +32,7 @@ try {
   process.exit(1);
 }
 
-const pool = createPool(env.DATABASE_URL);
+const pool = createPool(env.DATABASE_URL, env.DATABASE_CA_CERT);
 // An idle connection that breaks must not stop the process; the next query reconnects.
 pool.on("error", (error) => {
   log.error("worker.db_error", { error });
@@ -84,12 +85,24 @@ if (!captchaOffAllowed(env.APP_ENV)) {
   }
 }
 
-const loop = startJobLoop({ store: createJobStore(pool), registry, db: pool });
+const alerts = startAlerts({
+  workerUrl: env.HEALTHCHECK_WORKER_URL,
+  attentionUrl: env.HEALTHCHECK_ATTENTION_URL,
+  db: pool,
+});
+const loop = startJobLoop({
+  store: createJobStore(pool),
+  registry,
+  db: pool,
+  onDead: alerts.jobDead,
+  onDone: alerts.jobDone,
+});
 const scheduler = startScheduler({
   store: createJobStore(pool),
   onTick: () => {
     loop.wake();
   },
+  onDead: alerts.jobDead,
 });
 
 let stopping = false;
@@ -100,6 +113,7 @@ async function stop(signal: NodeJS.Signals): Promise<void> {
   log.info("worker.stopping", { signal, running: loop.active });
   await scheduler.stop();
   const abandoned = await loop.stop(STOP_GRACE_MS);
+  await alerts.stop();
   await pool.end().catch((error: unknown) => {
     log.error("worker.db_error", { error });
   });

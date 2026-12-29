@@ -205,4 +205,6 @@ test("API105 and API106: health is open, readiness needs the probe token", async
   expect(body.checks.database).toBe(true);
   expect(typeof body.checks.job_queue).toBe("boolean");
   expect(ready.headers()["cache-control"]).toBe("no-store");
+  // Task 8.3 (DEC121): with no trusted proxy (TRUSTED_PROXY_HOPS=0) there is no client address.
+  expect(body).toHaveProperty("client_address", null);
 });
