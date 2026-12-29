@@ -40,7 +40,9 @@ function decrypter(identity: string): Decrypter {
 }
 
 const toWeb = (stream: Readable) => Readable.toWeb(stream) as unknown as ReadableStream<Uint8Array>;
-const fromWeb = (stream: ReadableStream<Uint8Array>) => Readable.fromWeb(stream);
+// unknown: Node and the DOM declare ReadableStream differently, and packages with either check this.
+const fromWeb = (stream: unknown) =>
+  Readable.fromWeb(stream as Parameters<typeof Readable.fromWeb>[0]);
 
 export async function encryptStream(
   plain: Readable,
