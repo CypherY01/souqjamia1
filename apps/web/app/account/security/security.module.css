@@ -78,5 +78,5 @@
 
 /* Task 8.1: the way out of a page that waits for the member. */
 .action {
-  margin-block: var(--space-4) 0;
+  margin-block: 0 var(--space-5);
 }

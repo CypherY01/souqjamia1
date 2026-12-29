@@ -206,17 +206,11 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             conversationId={conversation.id}
           />
         </header>
-        {!conversation.other_party_available && (
+        {!conversation.other_party_available && !conversation.other_party_deleted && (
           <InfoStrip>
-            {conversation.other_party_deleted ? (
-              t("conversations.conversation.partyDeleted")
-            ) : (
-              <>
-                <strong>{t("conversations.context.unavailable")}</strong>
-                {t("ui.dot")}
-                {t("conversations.conversation.partyUnavailable")}
-              </>
-            )}
+            <strong>{t("conversations.context.unavailable")}</strong>
+            {t("ui.dot")}
+            {t("conversations.conversation.partyUnavailable")}
           </InfoStrip>
         )}
         <ContextCard context={conversation.context} />
@@ -229,7 +223,12 @@ export default async function ConversationPage({ params, searchParams }: Props) 
           myLastReadSeq={messages.myLastReadSeq}
           hasOlder={messages.hasMore}
           canMessage={conversation.capabilities.can_message}
-          disabledReason={conversation.capabilities.disabled_reasons.message ?? null}
+          // DEC119: a deleted account's reason is said once, in place of the message box.
+          disabledReason={
+            conversation.other_party_deleted
+              ? "party_deleted"
+              : (conversation.capabilities.disabled_reasons.message ?? null)
+          }
           role={conversation.role}
           contextType={conversation.context.type}
           referenceMinor={referenceMinor}

@@ -787,7 +787,9 @@ export function MessageThread({
               ? t("conversations.messages.disabled.party_unavailable")
               : disabledReason === "blocked"
                 ? t("conversations.messages.disabled.blocked")
-                : t("conversations.messages.error.failed")}
+                : disabledReason === "party_deleted"
+                  ? t("conversations.messages.disabled.party_deleted")
+                  : t("conversations.messages.error.failed")}
           </span>
         </p>
       )}

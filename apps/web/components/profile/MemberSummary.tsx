@@ -18,7 +18,7 @@ interface MemberSummaryProps {
   member: Omit<PublicProfile, "rating"> & { rating?: PublicProfile["rating"] };
   /** «بائع جديد» belongs to a seller; a requester's summary leaves it out. */
   showRating?: boolean;
-  /** False: the name without the profile link (DEC89, a hidden party). */
+  /** False: the name alone, without the profile link and the join month (DEC89, DEC119). */
   linked?: boolean;
 }
 
@@ -38,9 +38,11 @@ export function MemberSummary({ member, showRating = true, linked = true }: Memb
           )}
         </p>
         {member.college !== null && <p className={styles.meta}>{member.college.label_ar}</p>}
-        <p className={styles.meta}>
-          {t("profile.member.joined")} <bdi>{formatMonth(member.joined_month)}</bdi>
-        </p>
+        {linked && (
+          <p className={styles.meta}>
+            {t("profile.member.joined")} <bdi>{formatMonth(member.joined_month)}</bdi>
+          </p>
+        )}
         {/* Task 6.2 (FR14, TC80, DEC108 b): the average and count, «بائع جديد» for a seller
             without a shown review; a requester shows the rating once one exists. */}
         {member.rating !== undefined && (
