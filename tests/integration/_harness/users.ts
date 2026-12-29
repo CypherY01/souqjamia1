@@ -79,7 +79,14 @@ export async function authSignup(
 export async function signUpMember(displayName: string = TEST_NAME): Promise<TestMember> {
   const email = testEmail();
   const res = await authSignup(email, displayName);
-  if (res.status !== 200) throw new Error(`signup failed with ${String(res.status)}`);
+  if (res.status !== 200) {
+    // Auth says why in error_code and msg (neither has a token or the password).
+    const { error_code: code, msg } = (await res.json().catch(() => ({}))) as {
+      error_code?: string;
+      msg?: string;
+    };
+    throw new Error(`signup failed with ${String(res.status)} ${code ?? ""}: ${msg ?? ""}`);
+  }
   const body = (await res.json()) as { access_token: string; refresh_token: string };
   const claims = JSON.parse(
     Buffer.from(body.access_token.split(".")[1] ?? "", "base64url").toString(),
