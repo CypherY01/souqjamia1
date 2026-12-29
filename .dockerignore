@@ -1,0 +1,13 @@
+# Task 8.3: what never enters an image. Secrets come from Railway's variables only.
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/*.log
+**/*.tsbuildinfo
+.git
+.claude
+docs
+plan
+review-shots
+tests

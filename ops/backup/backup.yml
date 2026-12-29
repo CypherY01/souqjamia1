@@ -50,6 +50,8 @@ jobs:
         run: node scripts/backup/backup.ts
         env:
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          # Public: the CA certificate the database is checked with (DEC121).
+          DATABASE_CA_CERT: ${{ vars.DATABASE_CA_CERT }}
           BACKUP_SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
           BACKUP_PUBLIC_KEY_1: ${{ secrets.BACKUP_PUBLIC_KEY_1 }}
           BACKUP_PUBLIC_KEY_2: ${{ secrets.BACKUP_PUBLIC_KEY_2 }}

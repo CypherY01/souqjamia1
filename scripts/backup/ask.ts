@@ -27,6 +27,8 @@ const VALUES = {
   siteUrl: ["Site address (https://...)", isUrl],
   probeToken: ["PROBE_TOKEN", isText],
   publishableKey: ["Publishable key (sb_publishable_...)", isText],
+  jwtSecret: ["JWT Secret (Legacy JWT Secret)", isText],
+  accessToken: ["Supabase access token (sbp_...)", isText],
   email: ["Email of your account on the site", (value: string) => value.includes("@")],
   caFile: [
     "Database certificate: drag the .crt file here",

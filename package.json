@@ -32,6 +32,7 @@
     "backup:restore": "node scripts/backup/restore.ts",
     "backup:purge": "node scripts/backup/purge.ts",
     "backup:drill": "node scripts/backup/drill.ts",
+    "hosted:check": "node scripts/hosted-check.ts",
     "review:listings": "node scripts/review-listings.ts",
     "admin:bootstrap-owner": "node scripts/admin-bootstrap-owner.ts",
     "review:shots": "pnpm --filter @souq/tests review:shots",

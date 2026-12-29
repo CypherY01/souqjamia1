@@ -24,9 +24,11 @@
 7. أنشئ الجداول. الصق الأوامر الثلاثة، ثم الصق الرابط عندما تُسأل:
 
    ```powershell
+   $env:PGSSLMODE = "verify-full"
+   $env:PGSSLROOTCERT = (Read-Host "Certificate file").Trim('"')
    $db = Read-Host "Database address"
    pnpm --filter "@souq/db" exec supabase db push --db-url $db
-   Remove-Variable db
+   Remove-Variable db; Remove-Item Env:PGSSLMODE, Env:PGSSLROOTCERT
    ```
 
 8. استرجع آخر نسخة:
@@ -72,9 +74,10 @@
 
 ## هـ. شغّل وافحص والموقع مغلق للناس
 
-13. أعد إعدادات المشروع الجديد وكلمات مرور الأدوار الثلاثة، من قائمة الاستضافة في `plan/cost-plan.md`. النسخة لا تحمل أي إعداد أو سر.
+13. أعد إعدادات المشروع الجديد وكلمات مرور الأدوار الثلاثة: الجلسة 2 في [`deploy.md`](deploy.md). النسخة لا تحمل أي إعداد أو سر.
 14. ضع عنوان المشروع الجديد ومفاتيحه في إعدادات الموقع والعامل والمستودع الخاص.
-15. شغّل العامل والموقع على **عنوان الاستضافة المؤقت**، والدومين ما زال مفصولاً. `[8.3]` تفاصيل هذه الخطوة تُكتب وتُجرَّب بعد اختيار الاستضافة.
+15. في Railway، من كل خدمة: ضع القيم الجديدة في Variables، ثم اضغط **Deploy**، ثم **Generate Domain** للموقع من جديد. **لا تنشر العنوان لأحد بعد.** شغّل `pnpm hosted:check`، ولا تكمل حتى يكتب «كل شيء سليم».
+    القيم التي تتغير مع مشروع Supabase جديد: `DATABASE_URL` و`DATABASE_CA_CERT` و`SUPABASE_SECRET_KEY` في الخدمتين، و`NEXT_PUBLIC_SUPABASE_URL` و`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` و`SUPABASE_JWT_SECRET` في الموقع، و`SUPABASE_URL` و`SUPABASE_PUBLISHABLE_KEY` في العامل. وإن تغيّر عنوان الموقع: `APP_ORIGIN` في الخدمتين، و`Site URL` في Supabase، واسم الموقع في Turnstile.
 16. سجّل الدخول، وافتح إعلاناً بصورته، ومحادثة، ولوحة الإدارة. الجميع يسجّل الدخول من جديد بكلمة المرور نفسها.
 17. من لوحة الإدارة أعد الإيقاف والحظر من قائمة الخطوة 9.
 

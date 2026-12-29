@@ -15,6 +15,8 @@
 
 أسرار النسخ الاحتياطي (DEC120) في المستودع الخاص وحده، لا في الموقع ولا العامل: `BACKUP_DATABASE_URL` (دور `souq_backup`، ولا تُقبل كلمة مرور `postgres`)، و`B2_KEY` بلا صلاحية حذف ولا قراءة، و`HEALTHCHECK_URL`. والمفتاحان الخاصان عند المالك فقط. الإعداد وما يُفعل عند الضياع أو السرقة في `ops/runbooks/backup.md`.
 
+`HEALTHCHECK_WORKER_URL` و`HEALTHCHECK_ATTENTION_URL` (DEC121) في العامل وحده: من يعرف أحدهما يستطيع إرسال إشارة كاذبة، ولا شيء غير ذلك. و`DATABASE_CA_CERT` ليس سراً: شهادة عامة من Supabase، في الموقع والعامل والنسخ وبها يُتحقق من القاعدة.
+
 `TRUSTED_PROXY_HOPS` ليس سراً: عدد الوسطاء الموثوقين أمام التطبيق، 0 محلياً. وكذلك متغيرات بريد العامل الأخرى (`EMAIL_TRANSPORT` و`EMAIL_FROM` و`MAILPIT_URL` و`APP_ORIGIN` و`CONTACT_EMAIL`).
 
 ## أثر تغيير `RESEND_API_KEY`

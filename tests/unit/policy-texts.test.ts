@@ -73,6 +73,7 @@ describe("DEC118 the published policy texts", () => {
       "Cloudflare",
       "Resend",
       "Backblaze",
+      "Google",
       "GitHub",
     ])
       expect(privacy).toContain(place);

@@ -133,6 +133,7 @@ log.info("worker.started", {
   pid: process.pid,
   node: process.version,
   app_env: env.APP_ENV,
+  retention_mode: env.RETENTION_MODE,
   kinds: [...registry.keys()],
   concurrency: CONCURRENCY,
 });
