@@ -66,7 +66,15 @@ describe("DEC118 the published policy texts", () => {
     const guidelines = strings(policyTexts.guidelines).join("\n");
     expect(terms).toContain("إدارة سوق الجامعة");
     expect(terms).toContain("18 سنة");
-    for (const place of ["ألمانيا", "هولندا", "الولايات المتحدة", "Cloudflare", "Resend"])
+    for (const place of [
+      "ألمانيا",
+      "هولندا",
+      "الولايات المتحدة",
+      "Cloudflare",
+      "Resend",
+      "Backblaze",
+      "GitHub",
+    ])
       expect(privacy).toContain(place);
     // Section 4.4 of the addendum.
     for (const item of [
