@@ -99,4 +99,56 @@ describe("OPS04 the worker is alive", () => {
     expect(sent).toEqual([]);
     expect(logged[0]).toContain("worker.db_error");
   });
+
+  describe("DEC121 the site is looked at too", () => {
+    const TOKEN = "probe-token";
+
+    /** Healthchecks and a site that answers with `statuses`, then 200. */
+    function watch(statuses: number[], everyMs = 0) {
+      const looks: RequestInit[] = [];
+      const signals: string[] = [];
+      const running = start({
+        workerUrl: WORKER,
+        sitePauseMs: 1,
+        site: { origin: "https://site.example.test", probeToken: TOKEN, everyMs },
+        fetch: ((url: string, init: RequestInit) => {
+          if (url === "https://site.example.test/readyz") {
+            looks.push(init);
+            return Promise.resolve(new Response("{}", { status: statuses.shift() ?? 200 }));
+          }
+          signals.push(`${url.slice(WORKER.length)} ${init.body as string}`);
+          return Promise.resolve(new Response("OK"));
+        }) as typeof fetch,
+      });
+      return { ...running, looks, signals };
+    }
+
+    it("one refusal is a site that wakes up, not an alarm", async () => {
+      const { looks, signals } = watch([502]);
+      await vi.waitFor(() => {
+        expect(looks.length).toBeGreaterThan(2);
+      });
+      expect(new Set(signals)).toEqual(new Set([" ok"]));
+      expect(looks[0]?.headers).toEqual({ "x-probe-token": TOKEN });
+    });
+
+    it("two are a failure at once, and its return is said", async () => {
+      const { signals, logged } = watch([503, 503]);
+      await vi.waitFor(() => {
+        expect(signals.at(-1)).toBe(" ok");
+        expect(signals).toContain("/fail site.down");
+      });
+      expect(signals.filter((line) => line.startsWith("/fail"))).toHaveLength(1);
+      expect(logged[0]).toContain("site.down");
+      expect(logged.join()).not.toContain(TOKEN);
+    });
+
+    it("between two looks the site is left asleep, and the worker still signals", async () => {
+      const { looks, signals } = watch([], 3_600_000);
+      await vi.waitFor(() => {
+        expect(signals.length).toBeGreaterThan(3);
+      });
+      expect(looks).toEqual([]);
+    });
+  });
 });

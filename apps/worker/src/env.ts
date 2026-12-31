@@ -62,10 +62,15 @@ export const workerEnvSchema = z
     // the database is on this machine (refined below).
     DATABASE_CA_CERT: z.string().optional(),
     // Task 3.8 (item 1 and 2): how email.send delivers. mailpit locally and in CI (DEC62), Resend
-    // from cost stage 1. Both over HTTP with fetch, no library.
-    EMAIL_TRANSPORT: z.enum(["mailpit", "resend"]),
-    // The sender, "Name <address>". On souqjamia1.com once the domain is verified (G01).
-    EMAIL_FROM: z.string().refine((value) => parseFromAddress(value) !== null),
+    // from cost stage 1. Both over HTTP with fetch, no library. off (DEC121) sends nothing: each
+    // email.send job ends well without a message, and none is sent later. The web app has the same.
+    EMAIL_TRANSPORT: z.enum(["mailpit", "resend", "off"]),
+    // The sender, "Name <address>". On souqjamia1.com once the domain is verified (G01). Not needed
+    // with EMAIL_TRANSPORT=off (refined below).
+    EMAIL_FROM: z
+      .string()
+      .refine((value) => parseFromAddress(value) !== null)
+      .optional(),
     // mailpit only: the local Mailpit web address, whose HTTP API sends (http://127.0.0.1:54324).
     MAILPIT_URL: z.url().optional(),
     // resend only: the Resend API key (secret, ops/runbooks/secrets.md).
@@ -77,6 +82,14 @@ export const workerEnvSchema = z
     // hosted (refined below), never set locally. Whoever has one can only send signals to it.
     HEALTHCHECK_WORKER_URL: healthcheckUrl,
     HEALTHCHECK_ATTENTION_URL: healthcheckUrl,
+    // Task 8.3 (DEC121, OPS04): the web app's PROBE_TOKEN, to look at the site's /readyz. Required
+    // once hosted (refined below); without it the site is not looked at.
+    PROBE_TOKEN: z.string().min(32).optional(),
+    // How often, in minutes: 5 unless set. 60 on Railway Free, where each look wakes the site.
+    SITE_CHECK_MINUTES: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.coerce.number().int().min(5).max(1440).default(5),
+    ),
     // Links in email go to fixed paths on the site (the same value as the web app).
     APP_ORIGIN: origin,
     // FR78: the contact address in the deletion email (the same value as the web app).
@@ -111,6 +124,14 @@ export const workerEnvSchema = z
   .refine((env) => env.EMAIL_TRANSPORT !== "resend" || env.RESEND_API_KEY !== undefined, {
     path: ["RESEND_API_KEY"],
     message: "RESEND_API_KEY is required with EMAIL_TRANSPORT=resend",
+  })
+  .refine((env) => env.EMAIL_TRANSPORT === "off" || env.EMAIL_FROM !== undefined, {
+    path: ["EMAIL_FROM"],
+    message: "EMAIL_FROM is required unless EMAIL_TRANSPORT=off",
+  })
+  .refine((env) => !HOSTED.has(env.APP_ENV) || env.PROBE_TOKEN !== undefined, {
+    path: ["PROBE_TOKEN"],
+    message: "a hosted site is always watched",
   })
   .refine((env) => databaseTlsReady(env.DATABASE_URL, env.DATABASE_CA_CERT), {
     path: ["DATABASE_CA_CERT"],

@@ -1,6 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { EnvError, loadPublicEnv, loadServerEnv, turnstileStubOn } from "../../apps/web/lib/env.ts";
+import {
+  EnvError,
+  loadPublicEnv,
+  loadServerEnv,
+  turnstileStubOn,
+  workerEmailOff,
+} from "../../apps/web/lib/env.ts";
+import { emailSettingsFrom } from "../../apps/worker/src/email/config.ts";
 import { loadWorkerEnv, parseFromAddress } from "../../apps/worker/src/env.ts";
 import { newCa } from "../support/tls.ts";
 
@@ -121,7 +128,12 @@ describe("OPS05 web environment", () => {
         errorOf(() => loadServerEnv({ ...validWeb, APP_ENV: "test", APP_ORIGIN: origin })).message,
       ).toBe("Invalid or missing environment variables: APP_ENV. See .env.example.");
       expect(
-        loadServerEnv({ ...validWeb, APP_ENV: "production", APP_ORIGIN: origin }).APP_ENV,
+        loadServerEnv({
+          ...validWeb,
+          APP_ENV: "production",
+          APP_ORIGIN: origin,
+          EMAIL_TRANSPORT: "resend",
+        }).APP_ENV,
       ).toBe("production");
     }
   });
@@ -167,6 +179,7 @@ describe("OPS05 worker environment", () => {
     // Task 8.3: required once hosted. No real check: the address only has to be https.
     HEALTHCHECK_WORKER_URL: "https://checks.example.test/worker",
     HEALTHCHECK_ATTENTION_URL: "https://checks.example.test/attention",
+    PROBE_TOKEN: "b".repeat(43),
   };
   // Built at run time: the repository never holds a secret-like string.
   const resendKey = `re_${randomBytes(12).toString("hex")}`;
@@ -176,9 +189,10 @@ describe("OPS05 worker environment", () => {
       APP_ENV: "staging",
       DATABASE_URL: databaseUrl,
       ...mailpit,
+      SITE_CHECK_MINUTES: 5,
     });
     expect(() => loadWorkerEnv({})).toThrow(
-      "Invalid or missing environment variables: APP_ENV, APP_ORIGIN, CONTACT_EMAIL, DATABASE_URL, EMAIL_FROM, EMAIL_TRANSPORT, RETENTION_MODE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_URL.",
+      "Invalid or missing environment variables: APP_ENV, APP_ORIGIN, CONTACT_EMAIL, DATABASE_URL, EMAIL_TRANSPORT, RETENTION_MODE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_URL.",
     );
   });
 
@@ -188,12 +202,46 @@ describe("OPS05 worker environment", () => {
       DATABASE_URL: databaseUrl,
       HEALTHCHECK_WORKER_URL: "",
       HEALTHCHECK_ATTENTION_URL: "",
+      PROBE_TOKEN: undefined,
     };
     expect(() => loadWorkerEnv({ ...unwatched, APP_ENV: "staging" })).toThrow(
-      "Invalid or missing environment variables: HEALTHCHECK_ATTENTION_URL, HEALTHCHECK_WORKER_URL.",
+      "Invalid or missing environment variables: HEALTHCHECK_ATTENTION_URL, HEALTHCHECK_WORKER_URL, PROBE_TOKEN.",
     );
     const local = loadWorkerEnv({ ...unwatched, APP_ENV: "development" });
     expect(local.HEALTHCHECK_WORKER_URL).toBeUndefined();
+  });
+
+  it("DEC121 EMAIL_TRANSPORT=off needs no sender and no key; the hosted site says it too", () => {
+    const off = {
+      ...mailpit,
+      EMAIL_TRANSPORT: "off",
+      EMAIL_FROM: undefined,
+      MAILPIT_URL: undefined,
+    };
+    const env = loadWorkerEnv({ APP_ENV: "staging", DATABASE_URL: databaseUrl, ...off });
+    expect(emailSettingsFrom(env).transport).toBeNull();
+    expect(() =>
+      loadWorkerEnv({
+        APP_ENV: "staging",
+        DATABASE_URL: databaseUrl,
+        ...mailpit,
+        EMAIL_FROM: undefined,
+      }),
+    ).toThrow("Invalid or missing environment variables: EMAIL_FROM.");
+
+    expect(() => loadServerEnv({ ...validWeb, APP_ENV: "staging" })).toThrow(
+      "Invalid or missing environment variables: EMAIL_TRANSPORT.",
+    );
+    const site = loadServerEnv({ ...validWeb, APP_ENV: "staging", EMAIL_TRANSPORT: "off" });
+    expect(workerEmailOff(site)).toBe(true);
+    expect(workerEmailOff(loadServerEnv(validWeb))).toBe(false);
+  });
+
+  it("DEC121 SITE_CHECK_MINUTES is 5 unless set, and never less", () => {
+    const base = { APP_ENV: "staging", DATABASE_URL: databaseUrl, ...mailpit };
+    expect(loadWorkerEnv({ ...base, SITE_CHECK_MINUTES: "" }).SITE_CHECK_MINUTES).toBe(5);
+    expect(loadWorkerEnv({ ...base, SITE_CHECK_MINUTES: "60" }).SITE_CHECK_MINUTES).toBe(60);
+    expect(() => loadWorkerEnv({ ...base, SITE_CHECK_MINUTES: "1" })).toThrow("SITE_CHECK_MINUTES");
   });
 
   it("DEC121 a hosted database needs its certificate, in the web app and in the worker", () => {

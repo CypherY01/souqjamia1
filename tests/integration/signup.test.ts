@@ -4,8 +4,12 @@
 // Confirmation on is tested through our setting only: Supabase keeps confirmation off locally.
 // Needs `pnpm db:start` and applied migrations; run with `pnpm test:integration`.
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { t } from "@souq/i18n";
 import { requireMember, type GuardContext } from "../../apps/web/lib/auth/guards.ts";
+import { requestRecovery } from "../../apps/web/lib/auth/recovery.ts";
 import { signup } from "../../apps/web/lib/auth/signup.ts";
 import { GUEST_COOKIE } from "../../apps/web/lib/http/csrf.ts";
 import { fingerprint } from "../../apps/web/lib/http/rate-limit.ts";
@@ -20,6 +24,8 @@ import {
   signupBody,
 } from "./_harness/auth-flow.ts";
 import { closeDb, dbPool, scalar } from "./_harness/db.ts";
+import { recoveryTokenOf, waitForMail } from "./_harness/mailpit.ts";
+import { profilePage } from "./_harness/profile.ts";
 import {
   identityFrom,
   memberIdentity,
@@ -363,5 +369,54 @@ describe("item 2: Supabase Auth called directly still needs the versions in forc
     } finally {
       client.release();
     }
+  });
+});
+
+describe("DEC121 the closed trial", () => {
+  it("signup closed in Supabase is 403 SIGNUP_CLOSED, with no session", async () => {
+    // Supabase's own answer, checked on a local stack with enable_signup = false (30 December).
+    const closed = createServer((_request, response) => {
+      response.writeHead(422, {
+        "content-type": "application/json",
+        "x-sb-error-code": "signup_disabled",
+      });
+      response.end(
+        JSON.stringify({ code: 422, error_code: "signup_disabled", msg: "Signups not allowed" }),
+      );
+    });
+    await new Promise<void>((resolve) => closed.listen(0, "127.0.0.1", resolve));
+    try {
+      const { port } = closed.address() as AddressInfo;
+      const env = flowEnv({ NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${String(port)}` });
+      const email = testEmail("closed");
+      const result = await post(await signupBody({ email }), env);
+      expect(result).toMatchObject({ status: 403, code: "SIGNUP_CLOSED" });
+      expect(result.setCookies).toEqual([]);
+      expect(t("errors.api.SIGNUP_CLOSED")).toBe("التسجيل مغلق الآن.");
+    } finally {
+      await new Promise((resolve) => closed.close(resolve));
+    }
+  });
+
+  it("the owner's name+word address signs up, gets its email, and no public read shows it", async () => {
+    const word = randomUUID().slice(0, 8);
+    const email = testEmail("mailbox").replace("@", `+${word}@`);
+    const result = await post(await signupBody({ email }));
+    expect(result.status).toBe(200);
+    expect(await usersWith(email)).toBe("1");
+    const identity = await identityFrom(cookiePairs(result.setCookies));
+
+    const recovery = await outcome(() =>
+      requestRecovery(
+        jsonRequest("/api/auth/recovery", { email, captcha_token: "token" }, { guest: guestId() }),
+        flowContext(off, db),
+      ),
+    );
+    expect(recovery.status).toBe(202);
+    const mail = await waitForMail(email, t("email.recovery.subject"));
+    expect(recoveryTokenOf(mail).tokenHash).not.toBe("");
+
+    const profile = await profilePage(db, identity.userId, "listings");
+    expect(JSON.stringify(profile)).not.toContain(word);
   });
 });

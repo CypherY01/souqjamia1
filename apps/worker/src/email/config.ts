@@ -5,14 +5,17 @@ import { createResendTransport } from "./resend.ts";
 import type { EmailTransport } from "./transport.ts";
 
 export interface EmailSettings {
-  readonly transport: EmailTransport;
+  /** Null with EMAIL_TRANSPORT=off (DEC121): nothing is sent. */
+  readonly transport: EmailTransport | null;
   readonly origin: string;
   readonly contactEmail: string;
 }
 
 export function emailSettingsFrom(env: WorkerEnv): EmailSettings {
-  const from = parseFromAddress(env.EMAIL_FROM);
-  if (from === null) throw new Error("EMAIL_FROM is invalid");
+  const site = { origin: env.APP_ORIGIN, contactEmail: env.CONTACT_EMAIL };
+  if (env.EMAIL_TRANSPORT === "off") return { transport: null, ...site };
+  const from = env.EMAIL_FROM === undefined ? null : parseFromAddress(env.EMAIL_FROM);
+  if (env.EMAIL_FROM === undefined || from === null) throw new Error("EMAIL_FROM is invalid");
   let transport: EmailTransport;
   if (env.EMAIL_TRANSPORT === "mailpit") {
     if (env.MAILPIT_URL === undefined) throw new Error("MAILPIT_URL is required");
@@ -21,7 +24,7 @@ export function emailSettingsFrom(env: WorkerEnv): EmailSettings {
     if (env.RESEND_API_KEY === undefined) throw new Error("RESEND_API_KEY is required");
     transport = createResendTransport({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM });
   }
-  return { transport, origin: env.APP_ORIGIN, contactEmail: env.CONTACT_EMAIL };
+  return { transport, ...site };
 }
 
 let cached: EmailSettings | undefined;

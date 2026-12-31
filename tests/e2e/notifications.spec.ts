@@ -3,6 +3,7 @@
 // widths with axe. FR48, FR68, BR38, DEC49, DEC65. The worker's email is tested in integration.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { CONFIRM_PORT } from "./ports.ts";
 import {
   changeMember,
   logIn,
@@ -158,4 +159,22 @@ test("item ح: the email switches in /account are off, the required email has no
     email_groups: { offers: false, deals: false, reviews: false, reports: false },
     version: 3,
   });
+});
+
+test("DEC121 without the worker's email there are no email switches and no link to them", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const email = newEmail("no-email");
+  await signUpThroughApi(playwright, baseURL, email);
+  // The second server runs with EMAIL_TRANSPORT=off (playwright.config.ts).
+  const off = `http://localhost:${String(CONFIRM_PORT)}`;
+  await logIn(page, email, `${off}/login`);
+  await page.goto(`${off}/account`);
+  await expect(page.getByRole("heading", { level: 1, name: "حسابي" })).toBeVisible();
+  await expect(page.getByText("تفضيلات البريد")).toHaveCount(0);
+  await page.goto(`${off}/notifications`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("تفضيلات البريد")).toHaveCount(0);
 });

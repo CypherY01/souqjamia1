@@ -85,6 +85,16 @@ export function stopSecond(): void {
 if (import.meta.main) {
   if (process.argv[2] === "start") {
     startSecond({ exclude: "studio,postgres-meta,imgproxy" });
+    // DEC92: as after every start, or the Realtime tests fail on public channels.
+    const channels = spawnSync(
+      process.execPath,
+      [join(import.meta.dirname, "realtime-private.ts")],
+      {
+        encoding: "utf8",
+        env: { ...process.env, SOUQ_STACK_DIR: SECOND_DIR },
+      },
+    );
+    if (channels.status !== 0) throw new Error(channels.stderr);
     console.log(SECOND_DIR);
   } else if (process.argv[2] === "stop") {
     stopSecond();

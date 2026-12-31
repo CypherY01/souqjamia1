@@ -110,7 +110,7 @@ export interface EmailJobRun {
 
 export async function runEmailJob(
   notificationId: string,
-  transport: EmailTransport,
+  transport: EmailTransport | null,
 ): Promise<EmailJobRun> {
   const logs = captureLogger();
   const pool = workerPool();

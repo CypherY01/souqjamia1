@@ -71,12 +71,14 @@ describe("DEC118 the published policy texts", () => {
       "هولندا",
       "الولايات المتحدة",
       "Cloudflare",
-      "Resend",
       "Backblaze",
       "Google",
       "GitHub",
     ])
       expect(privacy).toContain(place);
+    // DEC121: the worker sends no email in the closed trial, so nothing promises one.
+    expect(privacy).not.toContain("Resend");
+    expect(`${privacy}\n${terms}`).not.toMatch(/يصلك (بهما )?بريد/);
     // Section 4.4 of the addendum.
     for (const item of [
       "حل الواجبات",

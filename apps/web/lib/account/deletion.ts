@@ -30,7 +30,7 @@ import {
   logAuthFailure,
 } from "../auth/auth-errors.ts";
 import { TokenBody } from "../auth/confirm.ts";
-import { requireAccountReauth, type GuardOptions } from "../auth/guards.ts";
+import { deletionDeadline, requireAccountReauth, type GuardOptions } from "../auth/guards.ts";
 import { expectedIssuer, verifyIdentity } from "../auth/identity.ts";
 import { emailLimits } from "../auth/limits.ts";
 import { RecoveryBody } from "../auth/recovery.ts";
@@ -72,14 +72,22 @@ export async function requestDeletion(
       fieldErrors: [{ field: "acknowledge", code: "required" }],
     });
   }
-  await db.withActor(auth.identity.claims, traceId, async (tx) => {
-    await tx.query("select app.request_account_deletion() as requested_at");
+  const requestedAt = await db.withActor(auth.identity.claims, traceId, async (tx) => {
+    const result = await tx.query<{ requested_at: Date }>(
+      "select app.request_account_deletion() as requested_at",
+    );
+    return result.rows[0]?.requested_at;
   });
+  if (requestedAt === undefined) throw new Error("no deletion time");
 
   const cookies = readAllCookies(request.headers);
   await revokeEverySession(ctx, cookies);
 
-  const response = accepted({ status: "accepted" });
+  // DEC121: the page shows the end of the recovery period, for no email says it now.
+  const response = accepted({
+    status: "accepted",
+    recoverable_until: deletionDeadline(requestedAt).toISOString(),
+  });
   const names = new Set(cookies.map(({ name }) => name).filter(isSessionCookieName));
   for (const name of names) response.headers.append("set-cookie", sessionSetCookie(name, "", true));
   response.headers.append("set-cookie", rotateGuestBinding().setCookie);

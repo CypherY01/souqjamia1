@@ -89,6 +89,14 @@ const alerts = startAlerts({
   workerUrl: env.HEALTHCHECK_WORKER_URL,
   attentionUrl: env.HEALTHCHECK_ATTENTION_URL,
   db: pool,
+  site:
+    env.PROBE_TOKEN === undefined
+      ? undefined
+      : {
+          origin: env.APP_ORIGIN,
+          probeToken: env.PROBE_TOKEN,
+          everyMs: env.SITE_CHECK_MINUTES * 60_000,
+        },
 });
 const loop = startJobLoop({
   store: createJobStore(pool),
@@ -134,6 +142,7 @@ log.info("worker.started", {
   node: process.version,
   app_env: env.APP_ENV,
   retention_mode: env.RETENTION_MODE,
+  email_transport: env.EMAIL_TRANSPORT,
   kinds: [...registry.keys()],
   concurrency: CONCURRENCY,
 });

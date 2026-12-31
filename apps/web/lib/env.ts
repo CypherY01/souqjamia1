@@ -45,6 +45,8 @@ export const publicEnvSchema = z.object({
 /** DEC74: RL02 signups per client address and hour, when SIGNUP_IP_LIMIT_PER_HOUR is not set. */
 export const DEFAULT_SIGNUP_IP_LIMIT_PER_HOUR = 300;
 
+const HOSTED: ReadonlySet<string> = new Set(["staging", "production"]);
+
 export const serverEnvSchema = publicEnvSchema
   .extend({
     // Task 4.0 (DEC82): "test" is the E2E servers only, on this machine (refined below).
@@ -72,6 +74,9 @@ export const serverEnvSchema = publicEnvSchema
     // Task 3.1, FR78: the contact address shown to restricted accounts for objections (section 3
     // of the addendum). The real address comes with G05; locally a fixture.
     CONTACT_EMAIL: z.email(),
+    // Task 8.3 (DEC121): "off" when the worker sends no email (its EMAIL_TRANSPORT), so that the
+    // optional email switches are not shown. Required once hosted (refined below).
+    EMAIL_TRANSPORT: z.enum(["mailpit", "resend", "off"]).optional(),
     // Task 4.1 (SEC08): the Supabase secret key (sb_secret_...), server-only, to sign upload links
     // to the quarantine bucket and 60-second private links. Never NEXT_PUBLIC_: pnpm check:bundle
     // fails if it reaches a browser file. ops/runbooks/secrets.md: a separate key once hosted.
@@ -103,6 +108,10 @@ export const serverEnvSchema = publicEnvSchema
     path: ["DATABASE_CA_CERT"],
     message: "a hosted database is reached over TLS with its own CA certificate only",
   })
+  .refine((env) => !HOSTED.has(env.APP_ENV) || env.EMAIL_TRANSPORT !== undefined, {
+    path: ["EMAIL_TRANSPORT"],
+    message: "a hosted site says whether its worker sends email",
+  })
   .refine((env) => env.APP_ENV !== "test" || isLocalOrigin(env.APP_ORIGIN), {
     path: ["APP_ENV"],
     message: "APP_ENV=test is for the E2E servers on this machine, with a localhost APP_ORIGIN",
@@ -111,6 +120,11 @@ export const serverEnvSchema = publicEnvSchema
 /** Task 3.5: the E2E stand-in for Turnstile is on (and never in production). */
 export function turnstileStubOn(env: Pick<ServerEnv, "APP_ENV" | "TURNSTILE_STUB">): boolean {
   return env.TURNSTILE_STUB && env.APP_ENV !== "production";
+}
+
+/** Task 8.3 (DEC121): the worker sends no email, so nothing on the site may offer or promise it. */
+export function workerEmailOff(env: Pick<ServerEnv, "EMAIL_TRANSPORT">): boolean {
+  return env.EMAIL_TRANSPORT === "off";
 }
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;

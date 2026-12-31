@@ -28,6 +28,13 @@ describe.each(["web", "worker"])("DEC121 ops/railway/%s.Dockerfile", (name) => {
   });
 });
 
+it("DEC121 the worker gives the memory of an image back at once", () => {
+  const text = read("ops/railway/worker.Dockerfile");
+  for (const name of ["MALLOC_ARENA_MAX=2", "MALLOC_MMAP_THRESHOLD_=131072"]) {
+    expect(text).toMatch(new RegExp(`^ENV .*${name}`, "m"));
+  }
+});
+
 it("SEC06 .dockerignore keeps the local secrets and the history out", () => {
   const lines = read(".dockerignore").split(/\r?\n/);
   for (const line of ["**/.env", "**/.env.*", ".git", "**/node_modules"]) {

@@ -8,7 +8,7 @@
 //        site header shows the member (DEC63).
 //   202  confirmation on: "check your email", with the resend form (API005).
 //   422  field errors; versions that changed meanwhile fetch API114 again and clear both boxes.
-//   403  CAPTCHA_FAILED resets the widget. 429 shows the wait, 503 and the network a retry.
+//   403  CAPTCHA_FAILED resets the widget. SIGNUP_CLOSED takes the place of the form (DEC121). 429 shows the wait, 503 and the network a retry.
 import { useRef, useState, type SubmitEvent } from "react";
 import { checkPassword, isReservedDisplayName, parseDisplayName, parseEmail } from "@souq/domain";
 import { t } from "@souq/i18n";
@@ -24,6 +24,7 @@ import { api, type ApiFailure } from "../../lib/client/api";
 import { closeRealtime } from "../../lib/client/realtime";
 import { clearSellDraft } from "../../lib/client/sell-draft";
 import { routes } from "../../lib/routes";
+import { SignupClosed } from "./SignupClosed";
 import styles from "./signup.module.css";
 
 export interface SignupPolicies {
@@ -181,6 +182,14 @@ export function SignupForm({ siteKey, policies: initialPolicies, colleges }: Sig
       return;
     }
     setFailure(result);
+  }
+
+  if (failure?.code === "SIGNUP_CLOSED") {
+    return (
+      <div role="alert">
+        <SignupClosed />
+      </div>
+    );
   }
 
   if (sentTo !== null) {

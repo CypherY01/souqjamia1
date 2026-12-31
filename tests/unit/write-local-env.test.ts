@@ -98,7 +98,7 @@ describe("pnpm env:local", () => {
       APP_ORIGIN: "http://localhost:3000",
       CONTACT_EMAIL: LOCAL_CONTACT_EMAIL,
     });
-    expect(env.EMAIL_FROM.endsWith("@souqjamia1.test>")).toBe(true);
+    expect(env.EMAIL_FROM?.endsWith("@souqjamia1.test>")).toBe(true);
     expect(env.RESEND_API_KEY).toBeUndefined();
     // Task 8.1 (DEC119 j): the retention jobs only count on this machine.
     expect(env.RETENTION_MODE).toBe("count");

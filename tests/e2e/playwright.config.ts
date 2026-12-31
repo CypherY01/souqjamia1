@@ -60,6 +60,8 @@ function serverEnv(port: number, confirmation: boolean): Record<string, string> 
     // Task 4.1: signed Storage links (upload.spec.ts).
     SUPABASE_SECRET_KEY: local.SUPABASE_SECRET_KEY ?? "",
     SUPABASE_JWT_SECRET: local.SUPABASE_JWT_SECRET ?? "",
+    // Task 8.3 (DEC121): this server also shows what the site is without the worker's email.
+    ...(confirmation ? { EMAIL_TRANSPORT: "off" } : {}),
     TURNSTILE_STUB: "true",
     NEXT_TELEMETRY_DISABLED: "1",
   };

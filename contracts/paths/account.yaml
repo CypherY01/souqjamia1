@@ -280,7 +280,11 @@ deletion:
             $ref: '../components/schemas.yaml#/DeletionInput'
     responses:
       '202':
-        $ref: '../components/responses.yaml#/Accepted'
+        description: قُبل الطلب، ومعه نهاية مهلة الاسترجاع.
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas.yaml#/DeletionAccepted'
       '400':
         $ref: '../components/responses.yaml#/BadRequest'
       '401':

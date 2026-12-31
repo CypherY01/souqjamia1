@@ -184,7 +184,6 @@ interface AuthConfig {
     minimum_password_length: number;
     enable_refresh_token_rotation: boolean;
     refresh_token_reuse_interval: number;
-    enable_signup: boolean;
     enable_anonymous_sign_ins: boolean;
     enable_manual_linking: boolean;
     rate_limit: { email_sent: number };
@@ -221,7 +220,6 @@ export function expectedAuthSettings(siteUrl: string | null): Map<string, unknow
     ["password_min_length", auth.minimum_password_length],
     ["refresh_token_rotation_enabled", auth.enable_refresh_token_rotation],
     ["security_refresh_token_reuse_interval", auth.refresh_token_reuse_interval],
-    ["disable_signup", !auth.enable_signup],
     ["external_anonymous_users_enabled", auth.enable_anonymous_sign_ins],
     ["security_manual_linking_enabled", auth.enable_manual_linking],
     ["external_email_enabled", true],
@@ -271,6 +269,13 @@ export function authDifferences(
     }
   }
   return names;
+}
+
+/** DEC121: whether strangers can sign up now. */
+export function signupNote(actual: Readonly<Record<string, unknown>>): string {
+  return actual.disable_signup === true
+    ? "معلومة: التسجيل مغلق. لا يستطيع أحد إنشاء حساب جديد."
+    : "معلومة: التسجيل مفتوح لكل من عنده العنوان. أغلقه بعد أن يسجّل الجميع.";
 }
 
 export interface SupabaseTarget {
@@ -392,7 +397,12 @@ export function supabaseChecks(target: SupabaseTarget): Check[] {
 }
 
 /** Reads Supabase's own settings with a personal access token the owner deletes afterwards. */
-export function settingsChecks(url: string, accessToken: string, siteUrl: string | null): Check[] {
+export function settingsChecks(
+  url: string,
+  accessToken: string,
+  siteUrl: string | null,
+  note: (line: string) => void = console.log,
+): Check[] {
   const ref = new URL(url).hostname.split(".")[0] ?? "";
   const read = async (path: string): Promise<Record<string, unknown>> => {
     const response = await fetch(`https://api.supabase.com/v1/projects/${ref}/${path}`, {
@@ -406,7 +416,10 @@ export function settingsChecks(url: string, accessToken: string, siteUrl: string
     {
       name: "إعدادات الدخول والبريد وقوالبه العربية كما في المستودع",
       async run() {
-        const wrong = authDifferences(await read("config/auth"), expectedAuthSettings(siteUrl));
+        const actual = await read("config/auth");
+        const wrong = authDifferences(actual, expectedAuthSettings(siteUrl));
+        // DEC121: open while the known people sign up, then closed. Said, never a failure.
+        note(signupNote(actual));
         return wrong.length === 0 ? null : `مختلفة: ${wrong.join("، ")}`;
       },
     },

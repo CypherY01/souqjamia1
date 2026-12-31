@@ -182,3 +182,24 @@ test("DEC66: with confirmation off the link page does not exist", async ({ page 
   await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   await expect(page.getByRole("button", { name: "تأكيد البريد" })).toHaveCount(0);
 });
+
+test("DEC121 signup closed in Supabase: the form gives way to «التسجيل مغلق الآن»", async ({
+  page,
+}) => {
+  // The server's part is in tests/integration/signup.test.ts; here, what the visitor sees.
+  await page.route("**/api/auth/signup", (route) =>
+    route.fulfill({
+      status: 403,
+      json: { code: "SIGNUP_CLOSED", message: "", field_errors: [], trace_id: "0".repeat(32) },
+    }),
+  );
+  await page.goto("/signup");
+  await fillSignup(page, newEmail());
+  await captchaSolved(page);
+  await page.getByRole("button", { name: "إنشاء الحساب", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "التسجيل مغلق الآن" })).toBeVisible();
+  await expect(page.getByLabel("البريد الإلكتروني")).toHaveCount(0);
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "سجّل الدخول" }).first(),
+  ).toBeVisible();
+});

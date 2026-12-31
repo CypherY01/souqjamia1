@@ -276,6 +276,7 @@ ErrorCode:
     - ACCOUNT_RESTRICTED
     - DELETION_PENDING
     - STAFF_ROLE_ACTIVE
+    - SIGNUP_CLOSED
     - MFA_REQUIRED
     - REAUTH_REQUIRED
     - RECOVERY_SESSION_ONLY
@@ -548,6 +549,21 @@ PasswordChangeInput:
       $ref: '#/Password'
     captcha_token:
       $ref: '#/CaptchaToken'
+
+DeletionAccepted:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: object
+      required: [status, recoverable_until]
+      properties:
+        status:
+          const: accepted
+        recoverable_until:
+          type: string
+          format: date-time
+          description: نهاية مهلة الاسترجاع، 30 يوماً من الطلب (DEC41، DEC121).
 
 DeletionInput:
   type: object
@@ -1095,7 +1111,7 @@ UploadAuthorizeInput:
   required: [purpose, bytes, mime, width, height]
   description: >-
     ادعاءات العميل لا تجعل الصورة جاهزة. العامل يفحص البايتات الفعلية (SEC08).
-    الحد 5 MiB و24 ميغابكسل (DEC08).
+    الحد 5 MiB و12,500,000 بكسل (DEC08، DEC121).
   properties:
     purpose:
       $ref: '#/MediaPurpose'

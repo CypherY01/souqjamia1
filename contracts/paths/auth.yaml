@@ -19,7 +19,8 @@ signup:
       (too_short، too_long، too_many_bytes، وweak لكلمة مرور ضعيفة أو مسرّبة، DEC32)،
       terms_version وprivacy_version (not_current: تغيّرت النسخ، فتجلب الواجهة API114 من جديد)،
       college_id (unknown: كلية غير موجودة أو معطّلة)، accept_terms وacknowledge_privacy (required).
-      العضو بجلسة حية يرد 403 FORBIDDEN. حد RL02 عندنا قبل استدعاء Supabase (DEC74): 5 محاولات
+      العضو بجلسة حية يرد 403 FORBIDDEN. والتسجيل المغلق من Supabase يرد 403 SIGNUP_CLOSED
+      (DEC121). حد RL02 عندنا قبل استدعاء Supabase (DEC74): 5 محاولات
       في الساعة لكل زائر، و300 لكل عنوان قابلة للضبط، وتُعدّ المحاولة ولو فشلت. ومع التفعيل
       يُعدّ التسجيل من RL03 لهذا البريد.
     x-spec-ids: [API001, FR01, FR57, DEC26, DEC32, DEC36, DEC37, DEC63, DEC64, DEC74, BR24, TC01, TC25, TC26]

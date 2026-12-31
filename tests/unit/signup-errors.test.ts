@@ -9,7 +9,11 @@ import {
   rl02Address,
   signupLimits,
 } from "../../apps/web/lib/auth/limits.ts";
-import { signupFieldErrors, type SignupBody } from "../../apps/web/lib/auth/signup.ts";
+import {
+  signupClosed,
+  signupFieldErrors,
+  type SignupBody,
+} from "../../apps/web/lib/auth/signup.ts";
 import {
   AUTH_LINK_HEADERS,
   buildCsp,
@@ -63,6 +67,26 @@ describe("signupFieldErrors (FR01, DEC32, TC01)", () => {
   });
 });
 
+describe("DEC121 signupClosed: the page asks Supabase's public settings", () => {
+  const env = {
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+  };
+  const answering =
+    (body: string, status = 200): typeof fetch =>
+    () =>
+      Promise.resolve(new Response(body, { status }));
+
+  it("closed only when Supabase says so; without an answer the form shows", async () => {
+    expect(await signupClosed(env, answering('{"disable_signup":true}'))).toBe(true);
+    expect(await signupClosed(env, answering('{"disable_signup":false}'))).toBe(false);
+    expect(await signupClosed(env, answering("{}", 500))).toBe(false);
+    expect(await signupClosed(env, answering("not json"))).toBe(false);
+    const down = (() => Promise.reject(new TypeError("fetch failed"))) as typeof fetch;
+    expect(await signupClosed(env, down)).toBe(false);
+  });
+});
+
 describe("classifyAuthError (codes checked on the local stack)", () => {
   it.each([
     ["AuthApiError", 400, "captcha_failed", "captcha_failed"],
@@ -72,6 +96,7 @@ describe("classifyAuthError (codes checked on the local stack)", () => {
     ["AuthApiError", 429, "over_request_rate_limit", "rate_limited"],
     ["AuthApiError", 429, undefined, "rate_limited"],
     ["AuthApiError", 403, "otp_expired", "link_invalid"],
+    ["AuthApiError", 422, "signup_disabled", "signup_closed"],
     ["AuthApiError", 422, "weak_password", "weak_password"],
     ["AuthApiError", 400, "email_address_invalid", "email_invalid"],
     ["AuthApiError", 400, "validation_failed", "unexpected"],

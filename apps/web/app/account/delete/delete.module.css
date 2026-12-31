@@ -59,6 +59,17 @@
   margin-block-end: var(--space-4);
 }
 
+/* DEC121: the page after the request. */
+.done:focus {
+  outline: none;
+}
+
+.deadline {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
 .back {
   margin-block-start: var(--space-5);
 }

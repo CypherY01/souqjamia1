@@ -89,6 +89,27 @@ export function signupFieldErrors(input: SignupBody): FieldError[] {
   return errors;
 }
 
+/**
+ * Task 8.3 (DEC121): whether the owner closed signup in Supabase, from its public settings, so the
+ * page says it before a form is filled. Without an answer the form shows: API001 refuses anyway.
+ */
+export async function signupClosed(
+  env: Pick<ServerEnv, "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY">,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  try {
+    const answer = await fetcher(new URL("/auth/v1/settings", env.NEXT_PUBLIC_SUPABASE_URL), {
+      headers: { apikey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY },
+      signal: AbortSignal.timeout(2_000),
+      cache: "no-store",
+    });
+    if (!answer.ok) return false;
+    return ((await answer.json()) as { disable_signup?: unknown }).disable_signup === true;
+  } catch {
+    return false;
+  }
+}
+
 async function isActiveCollege(db: AppDb, traceId: string, id: string): Promise<boolean> {
   return db.withActor(null, traceId, async (tx) => {
     const result = await tx.query("select 1 from app.active_colleges() where id = $1", [id]);
@@ -156,6 +177,8 @@ function failure(
       return new ApiError("VALIDATION_FAILED", {
         fieldErrors: [{ field: "email", code: "invalid_format" }],
       });
+    case "signup_closed":
+      return new ApiError("SIGNUP_CLOSED");
     case "unavailable":
       logAuthFailure("signup", traceId, error);
       return new ApiError("SERVICE_UNAVAILABLE", { retryAfter: 5 });

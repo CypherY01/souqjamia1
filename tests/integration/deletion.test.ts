@@ -186,7 +186,17 @@ describe("API026: the deletion request (FR72, DEC41, SEC01)", () => {
     const before = memberToken(env, identity);
 
     const result = await deletion({ acknowledge: true }, cookies, identity, env, guest);
-    expect([result.status, result.body]).toEqual([202, { data: { status: "accepted" } }]);
+    // DEC121: the end of the 30 days, for the page after the request.
+    const requestedAt = await scalar<Date>(
+      dbPool(),
+      "select deletion_requested_at from public.account_control where user_id = $1",
+      [member.id],
+    );
+    const until = new Date(requestedAt.getTime() + 30 * 864e5).toISOString();
+    expect([result.status, result.body]).toEqual([
+      202,
+      { data: { status: "accepted", recoverable_until: until } },
+    ]);
     // The browser's session cookies are removed and the guest binding renewed (task 1.6).
     for (const { name } of cookies) {
       expect(result.setCookies.some((line) => line.startsWith(`${name}=;`))).toBe(true);

@@ -15,7 +15,7 @@ import { EmptyState, ErrorState } from "../../components/ui/States";
 import { memberDenial } from "../../lib/auth/guards";
 import { requireMemberPage } from "../../lib/auth/page";
 import { appDb } from "../../lib/db/app-client";
-import { serverEnv } from "../../lib/env";
+import { serverEnv, workerEmailOff } from "../../lib/env";
 import { ApiError } from "../../lib/http/errors";
 import { traceIdOf } from "../../lib/http/trace";
 import { readNotificationPage, type NotificationPage } from "../../lib/notifications/list";
@@ -38,9 +38,11 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const header = (
     <>
       <h1>{t("notifications.page.title")}</h1>
-      <p className={styles.intro}>
-        <a href={routes.account.emailPreferences}>{t("notifications.page.preferencesLink")}</a>
-      </p>
+      {!workerEmailOff(serverEnv()) && (
+        <p className={styles.intro}>
+          <a href={routes.account.emailPreferences}>{t("notifications.page.preferencesLink")}</a>
+        </p>
+      )}
     </>
   );
   if (denial === "EMAIL_NOT_CONFIRMED" || denial === "TERMS_NOT_ACKNOWLEDGED") {

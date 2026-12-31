@@ -16,13 +16,23 @@ export function serverLogFile(port: number): string {
   return join(dir, `server-${String(port)}.log`);
 }
 
+// E2E on the second Supabase (SOUQ_STACK_DIR, scripts/second-stack.ts): its web.env and worker.env
+// are in SOUQ_ENV_DIR, so the owner's .env.local files stay as they are (task 8.3).
+const envDir = process.env.SOUQ_ENV_DIR;
+
 export function localWebEnv(): Record<string, string> {
-  return readEnvFile(join(REPO_ROOT, "apps", "web", ".env.local"));
+  return readEnvFile(
+    envDir === undefined ? join(REPO_ROOT, "apps", "web", ".env.local") : join(envDir, "web.env"),
+  );
 }
 
 /** Task 4.1: apps/worker/.env.local, for the worker that processes the uploads of /dev/upload. */
 export function localWorkerEnv(): Record<string, string> {
-  return readEnvFile(join(REPO_ROOT, "apps", "worker", ".env.local"));
+  return readEnvFile(
+    envDir === undefined
+      ? join(REPO_ROOT, "apps", "worker", ".env.local")
+      : join(envDir, "worker.env"),
+  );
 }
 
 function readEnvFile(file: string): Record<string, string> {

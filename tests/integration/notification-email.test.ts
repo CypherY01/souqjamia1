@@ -402,3 +402,27 @@ describe("DEC77: app.notification_email()", () => {
     expect(refused.status).toBe(500);
   });
 });
+
+describe("DEC121 EMAIL_TRANSPORT=off", () => {
+  it("a required email ends well with nothing sent, never dead, and is not sent once email is on", async () => {
+    const member = await signUpMember();
+    const id = await notify(member.id, required.type);
+    const off = await runEmailJob(id, null);
+    expect(off.error).toBeUndefined();
+    expect(off.result).toEqual({ skipped: 1 });
+    expect(await emailJobOf(id)).toMatchObject({ status: "done", last_error_code: null });
+
+    // Email is on again: the job is done, so no worker claims it and nothing old is sent.
+    const later = recordingTransport();
+    await expect(runEmailJob(id, later)).rejects.toThrow("not the one claimed");
+    expect(later.sent).toEqual([]);
+    // The notification itself stays on the site.
+    expect(
+      await scalar<string>(
+        dbPool(),
+        "select count(*)::text from public.notification where id = $1",
+        [id],
+      ),
+    ).toBe("1");
+  });
+});

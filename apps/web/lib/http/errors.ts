@@ -17,6 +17,8 @@ export const ERROR_STATUS = {
   DELETION_PENDING: 403,
   // Task 8.1 (DEC119 h): API026 for an account with a live management role.
   STAFF_ROLE_ACTIVE: 403,
+  // Task 8.3 (DEC121): API001 while signup is closed in Supabase.
+  SIGNUP_CLOSED: 403,
   MFA_REQUIRED: 403,
   REAUTH_REQUIRED: 403,
   RECOVERY_SESSION_ONLY: 403,

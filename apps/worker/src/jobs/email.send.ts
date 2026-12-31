@@ -42,6 +42,12 @@ export function createEmailSend(
     payload: z.strictObject({ notification_id: z.uuid() }),
     timeoutMs: 30_000,
     async run({ notification_id }, { db, signal }): Promise<JobResult> {
+      const { transport, origin, contactEmail } = settings();
+      // DEC121: email is off. The job is done, so nothing old is sent once email is on again.
+      if (transport === null) {
+        logger.info("email.off", { notification_id });
+        return { skipped: 1 };
+      }
       const result = await db.query<EmailRow>(
         `select notification_id, event_type, email_channel, recipient_email, created_at,
                 deletion_deadline, notice_reason, restriction_ends_at
@@ -53,7 +59,6 @@ export function createEmailSend(
       if (!isEmailChannel(row.email_channel) || row.email_channel === "none") {
         throw new PermanentJobError("EMAIL_CHANNEL_INVALID");
       }
-      const { transport, origin, contactEmail } = settings();
       let email;
       try {
         email = renderNotificationEmail({

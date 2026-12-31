@@ -5,6 +5,7 @@ import {
   expectedAuthSettings,
   HOSTED_MINIMUMS,
   runChecks,
+  signupNote,
   siteChecks,
 } from "../../scripts/hosted-check.ts";
 
@@ -57,6 +58,13 @@ describe("DEC121 the settings of Supabase Auth", () => {
       "external_google_enabled",
     ]);
   });
+});
+
+it("DEC121 signup may be open or closed, and the check says which", () => {
+  const expected = expectedAuthSettings(null);
+  expect(expected.has("disable_signup")).toBe(false);
+  expect(signupNote({ disable_signup: true })).toContain("التسجيل مغلق");
+  expect(signupNote({ disable_signup: false })).toContain("التسجيل مفتوح");
 });
 
 describe("DEC121 the site", () => {

@@ -116,6 +116,16 @@ test("FR72 as the member sees it: the request, /restricted, the mailed link, the
   await expect(submit).toBeEnabled();
   await submit.click();
   await expect(page.locator(":focus")).toContainText("استلمنا طلب حذف حسابك");
+  // DEC121: the whole page says until when, and how, for no email does.
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("استلمنا طلب حذف حسابك");
+  const deadline = new Date(Date.now() + 30 * 864e5);
+  await expect(page.getByRole("main").locator("time")).toHaveAttribute(
+    "datetime",
+    new RegExp(`^${deadline.toISOString().slice(0, 7)}`),
+  );
+  await expect(page.getByText("كيف تسترجع حسابك")).toBeVisible();
+  await expect(page.getByText("تأكيد الحذف")).toHaveCount(0);
   await rtlAndAxe(page);
   // Every session has ended (SEC01).
   expect((await meOf(page)).status).toBe(401);

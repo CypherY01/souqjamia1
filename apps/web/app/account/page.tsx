@@ -8,7 +8,8 @@
 //     published after signup get the acknowledgment form (API119, DEC69, item 8).
 //   - Item ح (task m1): the email switches (API029) are the section #email here; the old
 //     /account/notifications redirects to it (next.config.ts). An unconfirmed member, or one who
-//     has not accepted new terms, sees why they cannot change (API029 refuses both).
+//     has not accepted new terms, sees why they cannot change (API029 refuses both). While the
+//     worker sends no email (EMAIL_TRANSPORT=off, DEC121) the section is not shown.
 import {
   Ban,
   ChevronLeft,
@@ -41,7 +42,7 @@ import { memberDenial } from "../../lib/auth/guards";
 import { requireMemberPage } from "../../lib/auth/page";
 import { currentPolicies } from "../../lib/auth/policies";
 import { appDb } from "../../lib/db/app-client";
-import { serverEnv } from "../../lib/env";
+import { serverEnv, workerEmailOff } from "../../lib/env";
 import { traceIdOf } from "../../lib/http/trace";
 import { cx } from "../../lib/cx";
 import { routes } from "../../lib/routes";
@@ -147,13 +148,15 @@ export default async function AccountPage() {
         </dl>
       </section>
 
-      <section id="email" className={styles.section} aria-labelledby="account-email-title">
-        <h2 id="account-email-title">{t("notifications.preferences.title")}</h2>
-        <EmailPreferences
-          initial={{ groups: me.preferences.email_groups, version: me.preferences.version }}
-          blocked={emailBlocked}
-        />
-      </section>
+      {!workerEmailOff(serverEnv()) && (
+        <section id="email" className={styles.section} aria-labelledby="account-email-title">
+          <h2 id="account-email-title">{t("notifications.preferences.title")}</h2>
+          <EmailPreferences
+            initial={{ groups: me.preferences.email_groups, version: me.preferences.version }}
+            blocked={emailBlocked}
+          />
+        </section>
+      )}
 
       <nav className={styles.section} aria-labelledby="account-sections-title">
         <h2 id="account-sections-title">{t("account.home.sections.title")}</h2>

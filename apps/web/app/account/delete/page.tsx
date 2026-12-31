@@ -51,36 +51,36 @@ export default async function DeleteAccountPage() {
 
   return (
     <div className={styles.page}>
-      <h1>{t("account.delete.pageTitle")}</h1>
-      {blockedReason !== undefined && (
-        <div className={styles.feedback}>
-          <Alert variant="warning" title={t("ui.alert.warning")}>
-            {blockedReason}
-          </Alert>
-        </div>
-      )}
-
-      <section className={styles.section} aria-labelledby="delete-consequences-title">
-        <h2 id="delete-consequences-title">{t("account.delete.consequences.title")}</h2>
-        <ul className={styles.list}>
-          {CONSEQUENCES.map((key) => (
-            <li key={key}>{t(`account.delete.consequences.${key}`)}</li>
-          ))}
-        </ul>
-      </section>
-
-      <section className={styles.section} aria-labelledby="delete-confirm-title">
-        <h2 id="delete-confirm-title">{t("account.delete.confirm.title")}</h2>
-        <DeleteAccountForm
-          siteKey={serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-          reauthUntil={reauthUntil?.toISOString() ?? null}
-          blockedReason={blockedReason}
-        />
-      </section>
-
-      <p className={styles.back}>
-        <a href={routes.account.home}>{t("account.delete.back")}</a>
-      </p>
+      <DeleteAccountForm
+        siteKey={serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+        reauthUntil={reauthUntil?.toISOString() ?? null}
+        blockedReason={blockedReason}
+        before={
+          <>
+            <h1>{t("account.delete.pageTitle")}</h1>
+            {blockedReason !== undefined && (
+              <div className={styles.feedback}>
+                <Alert variant="warning" title={t("ui.alert.warning")}>
+                  {blockedReason}
+                </Alert>
+              </div>
+            )}
+            <section className={styles.section} aria-labelledby="delete-consequences-title">
+              <h2 id="delete-consequences-title">{t("account.delete.consequences.title")}</h2>
+              <ul className={styles.list}>
+                {CONSEQUENCES.map((key) => (
+                  <li key={key}>{t(`account.delete.consequences.${key}`)}</li>
+                ))}
+              </ul>
+            </section>
+          </>
+        }
+        after={
+          <p className={styles.back}>
+            <a href={routes.account.home}>{t("account.delete.back")}</a>
+          </p>
+        }
+      />
     </div>
   );
 }

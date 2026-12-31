@@ -1,6 +1,7 @@
 // /signup (task 3.2, item 8, plan/screens.md): API114, the active colleges (API030 joins with
 // task 4.2) and API001. A live member session goes to the home page. Without published policy
-// versions there is no signup (503 from API114, DEC36): the page shows that, with a retry.
+// versions there is no signup (503 from API114, DEC36): the page shows that, with a retry. While
+// signup is closed in Supabase it says so (DEC121).
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -12,6 +13,7 @@ import {
   type CurrentPolicies,
 } from "../../lib/auth/policies";
 import { pageSession } from "../../lib/auth/page";
+import { signupClosed } from "../../lib/auth/signup";
 import { appDb } from "../../lib/db/app-client";
 import { serverEnv } from "../../lib/env";
 import { ApiError } from "../../lib/http/errors";
@@ -19,6 +21,7 @@ import { traceIdOf } from "../../lib/http/trace";
 import { routes } from "../../lib/routes";
 import { LinkButton } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/States";
+import { SignupClosed } from "./SignupClosed";
 import { SignupForm } from "./SignupForm";
 import styles from "./signup.module.css";
 
@@ -29,6 +32,8 @@ export const metadata: Metadata = { title: t("auth.signup.pageTitle") };
 export default async function SignupPage() {
   const auth = await pageSession();
   if (auth !== null && !auth.identity.limited) redirect(routes.home);
+
+  if (await signupClosed(serverEnv())) return <SignupClosed />;
 
   const traceId = traceIdOf(await headers());
   const db = appDb();
