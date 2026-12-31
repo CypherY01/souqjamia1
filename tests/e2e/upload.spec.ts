@@ -4,7 +4,7 @@
 // (media-upload, media-processing, media-cleanup, storage-access); here, what the member sees.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { png } from "../fixtures/images/index.ts";
+import { phoneJpeg, png } from "../fixtures/images/index.ts";
 import { logIn, newEmail, signUpThroughApi, WCAG_22_AA } from "./auth-helpers.ts";
 
 async function rtlAndAxe(page: Page): Promise<void> {
@@ -112,4 +112,46 @@ test("/dev/upload: a file over 5 MiB and a GIF are refused before any upload", a
   await expect(items.nth(0).getByRole("alert")).toContainText("حجم الصورة أكبر من 5 ميغابايت.");
   await expect(items.nth(1).getByRole("alert")).toContainText("نوع الملف غير مدعوم.");
   expect(requests).toEqual([]);
+});
+
+test("/dev/upload: DEC121 a phone photo over 5 MB is shrunk upright in the browser and accepted", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await openAsMember(page, playwright, baseURL, "upload-phone");
+  const { region, input } = await pickerIn(page, "صورة إعلان");
+  const asked = page.waitForRequest((request) => request.url().endsWith("/api/uploads/authorize"));
+  await input.setInputFiles({
+    name: "IMG_0001.jpg",
+    mimeType: "image/jpeg",
+    buffer: await phoneJpeg(6_500_000),
+  });
+  // 4032 x 3024 with orientation 6 is seen as 3024 x 4032: the longest edge becomes 2560.
+  const declared = (await asked).postDataJSON() as { bytes: number };
+  expect(declared).toMatchObject({ mime: "image/jpeg", width: 1920, height: 2560 });
+  expect(declared.bytes).toBeLessThan(5_242_880);
+
+  const item = region.getByRole("listitem");
+  await expect(item.getByText("جاهزة", { exact: true })).toBeVisible({ timeout: 30_000 });
+  const preview = item.getByRole("img", { name: "معاينة الصورة" });
+  await expect(preview).toBeVisible();
+  // The gold quarter was at the left of the stored pixels, so it is at the top of the photo.
+  const seen = await preview.evaluate(async (element) => {
+    const response = await fetch((element as HTMLImageElement).src);
+    const bitmap = await createImageBitmap(await response.blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext("2d");
+    context?.drawImage(bitmap, 0, 0);
+    const red = (y: number) => context?.getImageData(bitmap.width / 2, y, 1, 1).data[0] ?? -1;
+    return {
+      width: bitmap.width,
+      height: bitmap.height,
+      top: red(5),
+      bottom: red(bitmap.height - 5),
+    };
+  });
+  expect([seen.width, seen.height]).toEqual([450, 600]);
+  expect(seen.top).toBeGreaterThan(150);
+  expect(seen.bottom).toBeLessThan(60);
 });

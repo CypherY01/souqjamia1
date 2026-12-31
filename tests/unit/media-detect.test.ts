@@ -5,6 +5,7 @@ import {
   declaredImageProblem,
   IMAGE_MAX_BYTES,
   IMAGE_MAX_PIXELS,
+  shrunkSize,
   privateObjectKey,
 } from "@souq/domain";
 import { detectImage } from "../../apps/worker/src/media/detect.ts";
@@ -54,15 +55,24 @@ describe("TC32: the type comes from the bytes", () => {
 });
 
 describe("FR17, DEC08, DEC83: the limits and variants", () => {
-  it("DEC83 5 MiB and 24,000,000 pixels, as the browser checks them first", () => {
-    const ok = { bytes: IMAGE_MAX_BYTES, mime: "image/jpeg", width: 6000, height: 4000 };
-    expect(IMAGE_MAX_PIXELS).toBe(24_000_000);
+  it("DEC121 5 MiB and 12,500,000 pixels, as the browser checks them first", () => {
+    const ok = { bytes: IMAGE_MAX_BYTES, mime: "image/jpeg", width: 4032, height: 3024 };
+    expect(IMAGE_MAX_PIXELS).toBe(12_500_000);
     expect(declaredImageProblem(ok)).toBeNull();
     expect(declaredImageProblem({ ...ok, bytes: IMAGE_MAX_BYTES + 1 })).toBe("too_large");
-    expect(declaredImageProblem({ ...ok, height: 4001 })).toBe("too_many_pixels");
+    expect(declaredImageProblem({ ...ok, height: 3101 })).toBe("too_many_pixels");
     expect(declaredImageProblem({ ...ok, mime: "image/gif" })).toBe("unsupported_type");
     expect(declaredImageProblem({ ...ok, mime: "image/heic" })).toBe("unsupported_type");
     expect(declaredImageProblem({ ...ok, mime: "" })).toBe("unsupported_type");
+  });
+
+  it("DEC121 a photo is shrunk to 2560 on its longest edge, and a smaller one is left", () => {
+    expect(shrunkSize(4032, 3024)).toEqual({ width: 2560, height: 1920 });
+    expect(shrunkSize(3024, 4032)).toEqual({ width: 1920, height: 2560 });
+    expect(shrunkSize(2561, 2561)).toEqual({ width: 2560, height: 2560 });
+    expect(shrunkSize(20_000, 2)).toEqual({ width: 2560, height: 1 });
+    expect(shrunkSize(2560, 2560)).toBeNull();
+    expect(shrunkSize(400, 300)).toBeNull();
   });
 
   it("SEC08 a private file has a fixed key", () => {

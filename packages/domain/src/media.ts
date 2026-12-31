@@ -5,8 +5,14 @@ import type { MediaPurpose, MediaRejectionReason, MediaVariant } from "./enums.t
 
 /** FR17, DEC08: 5 MiB per input image. */
 export const IMAGE_MAX_BYTES = 5_242_880;
-/** FR17, DEC08, DEC83: 24 megapixels means 24,000,000 pixels (width times height). */
-export const IMAGE_MAX_PIXELS = 24_000_000;
+/**
+ * FR17, DEC08, DEC121: 12,500,000 pixels (width times height), so the usual phone photo of
+ * 4032 x 3024 (12,192,768) fits even when the browser could not shrink it. The worker has half a
+ * gigabyte of memory, and this is the largest image it can decode there.
+ */
+export const IMAGE_MAX_PIXELS = 12_500_000;
+/** DEC121: the browser shrinks a larger photo to this longest edge before it uploads it. */
+export const IMAGE_UPLOAD_EDGE = 2560;
 /** FR17: the only accepted types. SVG, GIF, HEIC and animated images are refused (SEC08). */
 export const IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type ImageMime = (typeof IMAGE_MIME_TYPES)[number];
@@ -48,6 +54,18 @@ export function privateObjectKey(mediaId: string, variant: MediaVariant): string
 
 export function isImageMime(value: string): value is ImageMime {
   return (IMAGE_MIME_TYPES as readonly string[]).includes(value);
+}
+
+/** DEC121: the size a photo is shrunk to before its upload, or null when it is left as it is. */
+export function shrunkSize(
+  width: number,
+  height: number,
+): { width: number; height: number } | null {
+  const longest = Math.max(width, height);
+  if (longest <= IMAGE_UPLOAD_EDGE) return null;
+  const fit = (side: number): number =>
+    Math.max(1, Math.round((side * IMAGE_UPLOAD_EDGE) / longest));
+  return { width: fit(width), height: fit(height) };
 }
 
 export interface DeclaredImage {

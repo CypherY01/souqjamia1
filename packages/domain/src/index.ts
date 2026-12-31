@@ -303,6 +303,8 @@ export {
   declaredImageProblem,
   IMAGE_MAX_BYTES,
   IMAGE_MAX_PIXELS,
+  IMAGE_UPLOAD_EDGE,
+  shrunkSize,
   IMAGE_MIME_TYPES,
   isImageMime,
   MEDIA_BUCKETS,

@@ -19,10 +19,10 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
 }
 
 describe("item 7: per-kind concurrency in the job loop", () => {
-  it("image.process runs two at a time (SEC08)", () => {
-    expect(IMAGE_CONCURRENCY).toBe(2);
-    expect(imageProcess.concurrency).toBe(2);
-    expect(registry.get("image.process")?.concurrency).toBe(2);
+  it("image.process runs one at a time (SEC08, DEC121)", () => {
+    expect(IMAGE_CONCURRENCY).toBe(1);
+    expect(imageProcess.concurrency).toBe(1);
+    expect(registry.get("image.process")?.concurrency).toBe(1);
     expect(registry.get("email.send")?.concurrency).toBeUndefined();
   });
 

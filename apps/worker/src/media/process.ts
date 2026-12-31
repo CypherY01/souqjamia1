@@ -2,7 +2,7 @@
 // makes its derivatives with sharp (libvips).
 //  1. The type from the first bytes (detect.ts) must equal the declared type (DEC83), and the
 //     image must not be animated.
-//  2. The header must decode as the same format, within 24,000,000 pixels (DEC83).
+//  2. The header must decode as the same format, within 12,500,000 pixels (DEC121).
 //  3. Orientation is applied first (rotate() reads the EXIF orientation), then every output is
 //     encoded again without any metadata: sharp drops EXIF, XMP, IPTC and the ICC profile unless
 //     asked to keep them, and converts to sRGB.
@@ -17,6 +17,10 @@ import { detectImage } from "./detect.ts";
 
 /** SEC08: the processing timeout, measured over all outputs of one image. */
 export const PROCESSING_TIMEOUT_MS = 15_000;
+// DEC121: the worker has half a gigabyte on Railway Free. libvips keeps nothing between images
+// and uses one thread, so that the largest accepted image fits (measured in plan/task-8.3.md).
+sharp.cache(false);
+sharp.concurrency(1);
 const MASTER_QUALITY = 90;
 const VARIANT_QUALITY = 80;
 

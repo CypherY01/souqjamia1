@@ -48,9 +48,28 @@ export function largeJpeg(): Promise<Buffer> {
   return solid(1600, 900).jpeg({ quality: 70 }).toBuffer();
 }
 
-/** TC32: 6000 x 4001 = 24,006,000 pixels, just over the 24,000,000 of DEC83, yet small in bytes. */
+/**
+ * DEC121: a phone photo, 4032 x 3024 (12,192,768 pixels), progressive, with orientation 6: seen
+ * upright it is 3024 x 4032. Its first quarter is gold, so a test can tell which side is up.
+ */
+export async function phoneJpeg(bytes = 0): Promise<Buffer> {
+  const gold = await sharp({
+    create: { width: 1008, height: 3024, channels: 3, background: { r: 197, g: 155, b: 39 } },
+  })
+    .png()
+    .toBuffer();
+  const photo = await solid(4032, 3024)
+    .composite([{ input: gold, left: 0, top: 0 }])
+    .withMetadata({ orientation: 6 })
+    .jpeg({ quality: 80, progressive: true })
+    .toBuffer();
+  // Bytes after the end of a JPEG are ignored by every reader: a quick way to a heavy file.
+  return Buffer.concat([photo, Buffer.alloc(Math.max(0, bytes - photo.length))]);
+}
+
+/** TC32: 4168 x 3000 = 12,504,000 pixels, just over the 12,500,000 of DEC121, small in bytes. */
 export function tooManyPixels(): Promise<Buffer> {
-  return solid(6000, 4001).png({ compressionLevel: 9 }).toBuffer();
+  return solid(4168, 3000).png({ compressionLevel: 9 }).toBuffer();
 }
 
 /** An animated WebP of two frames. */

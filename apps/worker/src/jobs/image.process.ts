@@ -22,8 +22,8 @@ import { createMediaStorage, storageSettings, type MediaStorage } from "../media
 
 /** DEC83: the attempt whose failure ends the image as processing_failed. */
 export const IMAGE_MAX_ATTEMPTS = 3;
-/** SEC08: two images at a time (item 7). */
-export const IMAGE_CONCURRENCY = 2;
+/** SEC08, DEC121: one image at a time, for the memory of the worker. */
+export const IMAGE_CONCURRENCY = 1;
 
 interface BeginRow {
   declared_mime: string;

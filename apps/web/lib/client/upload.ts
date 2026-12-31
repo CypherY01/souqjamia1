@@ -1,7 +1,9 @@
 // Task 4.1 (FR17, FR61, FR80, SEC08): one image upload from the browser, as the screens of tasks
 // 4.2, 4.7, 5.3 and 7.6 will run it.
-//  1. checking: the browser's own reading of the file (type, size, pixels), so an image the
-//     server would refuse is not sent at all. The server and the worker check again (SEC08).
+//  1. checking: the browser's own reading of the file. A photo longer than 2560 pixels is shrunk
+//     to that first (DEC121), so a large phone photo is accepted; one that cannot be shrunk goes
+//     as it is when it is within the limits. An image the server would refuse (type, size,
+//     pixels) is not sent at all. The server and the worker check again (SEC08).
 //  2. API037 for a five-minute, create-only upload link, then a PUT of the file to it.
 //  3. API038 with the file's SHA-256 and size, then API039 until the worker decides: ready (with a
 //     60-second preview) or rejected with a safe reason.
@@ -11,7 +13,13 @@
 // (task m1): a slow one is not sent again; «أعد المحاولة» asks API039 again (recheckable,
 // followUpload), and the member removes and uploads it again only if it stays slow.
 // Task 5.3: a chat image names its conversation (UploadTarget, API037's context_id).
-import { declaredImageProblem, enums } from "@souq/domain";
+import {
+  declaredImageProblem,
+  enums,
+  IMAGE_MAX_BYTES,
+  isImageMime,
+  shrunkSize,
+} from "@souq/domain";
 import { routes } from "../routes.ts";
 import { api as defaultApi, type ApiClient, type ApiFailure } from "./api.ts";
 
@@ -54,6 +62,8 @@ export interface UploadDeps {
   readonly fetch: (input: string, init?: RequestInit) => Promise<Response>;
   /** The image's width and height as the browser decodes it, or null if it cannot. */
   readonly dimensions: (file: Blob) => Promise<{ width: number; height: number } | null>;
+  /** The image drawn upright at this size as a JPEG, or null if the browser cannot. */
+  readonly shrink: (file: Blob, size: { width: number; height: number }) => Promise<Blob | null>;
   readonly sha256: (file: Blob) => Promise<string>;
   readonly sleep: (ms: number) => Promise<void>;
 }
@@ -73,6 +83,42 @@ async function browserDimensions(file: Blob): Promise<{ width: number; height: n
   }
 }
 
+/**
+ * DEC121. The canvas takes the pixels the way the photo is seen (createImageBitmap applies the
+ * EXIF orientation) and writes a file without EXIF, so the position of a photo does not leave the
+ * phone. JPEG because every browser writes it; a transparent image gets a white ground.
+ */
+async function browserShrink(
+  file: Blob,
+  { width, height }: { width: number; height: number },
+): Promise<Blob | null> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (context !== null) {
+      context.fillStyle = "white";
+      context.fillRect(0, 0, width, height);
+      context.imageSmoothingQuality = "high";
+      context.drawImage(bitmap, 0, 0, width, height);
+    }
+    bitmap.close();
+    if (context === null) return null;
+    for (const quality of [0.9, 0.75]) {
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, "image/jpeg", quality);
+      });
+      if (blob?.type !== "image/jpeg") return null;
+      if (blob.size <= IMAGE_MAX_BYTES) return blob;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function browserSha256(file: Blob): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -82,6 +128,7 @@ export const browserUploadDeps: UploadDeps = {
   api: defaultApi,
   fetch: (input, init) => fetch(input, init),
   dimensions: browserDimensions,
+  shrink: browserShrink,
   sha256: browserSha256,
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
@@ -128,14 +175,25 @@ export async function uploadImage(
   };
   set({});
 
-  // The type and the size first: no need to decode a file that is refused anyway.
-  const early = declaredImageProblem({ bytes: file.size, mime: file.type, width: 1, height: 1 });
-  if (early !== null) return set({ phase: "rejected", reason: early });
-  const size = await deps.dimensions(file);
-  if (size === null) return set({ phase: "rejected", reason: "corrupt" });
-  const problem = declaredImageProblem({ bytes: file.size, mime: file.type, ...size });
+  // The type first: no need to decode a file that is refused anyway.
+  if (!isImageMime(file.type)) return set({ phase: "rejected", reason: "unsupported_type" });
+  let body: Blob = file;
+  let size = await deps.dimensions(file);
+  if (size === null) {
+    // It cannot be shrunk either: over the limit, a smaller file is what helps.
+    const reason = file.size > IMAGE_MAX_BYTES ? "too_large" : "corrupt";
+    return set({ phase: "rejected", reason });
+  }
+  // DEC121: before the limits, so a phone photo over 5 MB is shrunk rather than refused.
+  const fitted = shrunkSize(size.width, size.height);
+  const shrunk = fitted === null ? null : await deps.shrink(file, fitted);
+  if (fitted !== null && shrunk !== null) {
+    body = shrunk;
+    size = fitted;
+  }
+  const problem = declaredImageProblem({ bytes: body.size, mime: body.type, ...size });
   if (problem !== null) return set({ phase: "rejected", reason: problem });
-  const checksum = await deps.sha256(file);
+  const checksum = await deps.sha256(body);
 
   set({ phase: "uploading" });
   const authorized = await deps.api.request<UploadAuthorization>(routes.api.uploadsAuthorize, {
@@ -143,8 +201,8 @@ export async function uploadImage(
       ...(typeof target === "string"
         ? { purpose: target }
         : { purpose: target.purpose, context_id: target.contextId }),
-      bytes: file.size,
-      mime: file.type,
+      bytes: body.size,
+      mime: body.type,
       ...size,
     },
   });
@@ -160,8 +218,8 @@ export async function uploadImage(
   try {
     put = await deps.fetch(authorized.data.signed_url, {
       method: "PUT",
-      body: file,
-      headers: { "content-type": file.type, "x-upsert": "false" },
+      body,
+      headers: { "content-type": body.type, "x-upsert": "false" },
       credentials: "omit",
     });
   } catch {
@@ -179,7 +237,7 @@ export async function uploadImage(
   }
 
   const completed = await deps.api.request<Upload>(routes.api.uploadComplete(uploadId), {
-    body: { checksum_sha256: checksum, expected_size: file.size },
+    body: { checksum_sha256: checksum, expected_size: body.size },
   });
   if (!completed.ok) {
     if (completed.code === "DEADLINE_PASSED") return set({ phase: "expired" });

@@ -71,6 +71,7 @@ function fake(
       api,
       fetch: putFn,
       dimensions: () => Promise.resolve({ width: 40, height: 30 }),
+      shrink: () => Promise.reject(new Error("a small image is never shrunk")),
       sha256: () => Promise.resolve("a".repeat(64)),
       sleep: () => Promise.resolve(),
     },
@@ -126,11 +127,67 @@ describe("FR80: the upload states", () => {
       expect(f.put).not.toHaveBeenCalled();
     }
     const f = fake({});
-    f.deps = { ...f.deps, dimensions: () => Promise.resolve({ width: 6000, height: 4001 }) };
+    f.deps = {
+      ...f.deps,
+      dimensions: () => Promise.resolve({ width: 6000, height: 4001 }),
+      shrink: () => Promise.resolve(null),
+    };
     expect((await run(f)).last).toMatchObject({ phase: "rejected", reason: "too_many_pixels" });
     const unreadable = fake({});
     unreadable.deps = { ...unreadable.deps, dimensions: () => Promise.resolve(null) };
     expect((await run(unreadable)).last).toMatchObject({ phase: "rejected", reason: "corrupt" });
+    expect((await run(unreadable, file("image/jpeg", 5_242_881))).last).toMatchObject({
+      phase: "rejected",
+      reason: "too_large",
+    });
+  });
+
+  describe("DEC121 a large photo is shrunk before the limits", () => {
+    const phone = { width: 4032, height: 3024 };
+    const answers = {
+      [AUTHORIZE]: [success(authorization, 201)],
+      [COMPLETE]: [success(upload("ready"), 202)],
+    };
+
+    it("one over 5 MB is accepted: what is sent and declared is the shrunk file", async () => {
+      const f = fake(answers);
+      const small = new Blob([new Uint8Array(900)], { type: "image/jpeg" });
+      const shrink = vi.fn(() => Promise.resolve(small));
+      const request = vi.spyOn(f.deps.api, "request");
+      f.deps = { ...f.deps, dimensions: () => Promise.resolve(phone), shrink };
+      expect((await run(f, file("image/png", 7_000_000))).last.phase).toBe("ready");
+      expect(shrink).toHaveBeenCalledWith(expect.anything(), { width: 2560, height: 1920 });
+      expect(request.mock.calls[0]?.[1]?.body).toEqual({
+        purpose: "listing",
+        bytes: 900,
+        mime: "image/jpeg",
+        width: 2560,
+        height: 1920,
+      });
+      expect(request.mock.calls[1]?.[1]?.body).toMatchObject({ expected_size: 900 });
+      const [, init] = f.put.mock.calls[0] as [string, RequestInit];
+      expect(init.body).toBe(small);
+      expect(init.headers).toMatchObject({ "content-type": "image/jpeg" });
+    });
+
+    it("when it cannot be shrunk, the original goes if it is within the limits", async () => {
+      const f = fake(answers);
+      f.deps = {
+        ...f.deps,
+        dimensions: () => Promise.resolve(phone),
+        shrink: () => Promise.resolve(null),
+      };
+      const original = file("image/jpeg", 4_000_000);
+      expect((await run(f, original)).last.phase).toBe("ready");
+      expect((f.put.mock.calls[0] as [string, RequestInit])[1].body).toBe(original);
+
+      const g = fake({});
+      g.deps = { ...f.deps, api: g.deps.api, fetch: g.deps.fetch };
+      const { last } = await run(g, file("image/jpeg", 6_000_000));
+      expect(last).toMatchObject({ phase: "rejected", reason: "too_large" });
+      expect(t("media.reasons.too_large")).toBe("حجم الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.");
+      expect(g.calls).toEqual([]);
+    });
   });
 
   it("the worker's rejection comes back with its safe reason", async () => {

@@ -8,5 +8,8 @@ COPY . .
 RUN pnpm install --frozen-lockfile --prod --filter "@souq/worker..." && pnpm store prune
 WORKDIR /app/apps/worker
 ENV NODE_ENV=production
+# DEC121: glibc gives the large buffers of an image back to the system at once. Without this the
+# memory grows from image to image and passes half a gigabyte at the third (plan/task-8.3.md).
+ENV MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072
 USER node
 CMD ["node", "src/main.ts"]

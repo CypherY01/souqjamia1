@@ -14,6 +14,7 @@ import {
   jpegWithGps,
   largeJpeg,
   metadataOf,
+  phoneJpeg,
   png,
   svg,
   textAsImage,
@@ -212,6 +213,20 @@ describe("TC32: metadata is removed and orientation applied", () => {
   });
 });
 
+it("DEC121 a phone photo of 4032 x 3024 that the browser did not shrink becomes ready, upright", async () => {
+  const { id, row } = await processed(await phoneJpeg(), "image/jpeg", {
+    width: 4032,
+    height: 3024,
+  });
+  expect(row).toMatchObject({ status: "ready" });
+  expect((await derivatives(id)).map((r) => [r.variant, r.width, r.height])).toEqual([
+    ["master", 3024, 4032],
+    ["w150", 113, 150],
+    ["w600", 450, 600],
+    ["w1200", 900, 1200],
+  ]);
+});
+
 describe("TC32, TC07: bad inputs are rejected on the server with a safe reason", () => {
   it("TC32 forged image bytes are rejected as an unsupported type", async () => {
     await expectRejected(textAsImage(), "image/jpeg", "unsupported_type");
@@ -226,7 +241,7 @@ describe("TC32, TC07: bad inputs are rejected on the server with a safe reason",
     await expectRejected(await truncatedJpeg(), "image/jpeg", "corrupt");
   });
 
-  it("TC32 an image over 24 megapixels is rejected", async () => {
+  it("TC32 an image over 12.5 megapixels is rejected", async () => {
     // The client lies about the size; the worker reads the real header.
     await expectRejected(await tooManyPixels(), "image/png", "too_many_pixels", {
       width: 100,

@@ -92,11 +92,12 @@ describe("task 4.1: the limits are the same in the database and @souq/domain", (
         where conrelid = 'public.media_asset'::regclass`,
     );
     expect(constraints).toContain(String(IMAGE_MAX_BYTES));
-    expect(constraints).toContain(String(IMAGE_MAX_PIXELS));
     const source = await scalar<string>(
       dbPool(),
       "select prosrc from pg_proc where oid = 'app.authorize_upload(public.media_purpose, integer, text, integer, integer, uuid)'::regprocedure",
     );
+    // DEC121: the function has the limit; the CHECK keeps the older one of DEC83.
+    expect(source).toContain(`p_height > ${String(IMAGE_MAX_PIXELS)} then`);
     expect(source).toContain(`'RL09:hour', v_key_hash, ${String(RL09_UPLOADS_PER_HOUR)},`);
     expect(source).toContain(`p_bytes, ${String(RL09_BYTES_PER_DAY)},`);
     expect(source).toContain(`interval '${String(UPLOAD_WINDOW_SECONDS / 60)} minutes'`);
@@ -138,7 +139,7 @@ describe("API037: a five-minute, create-only upload to the quarantine bucket", (
     expect(exp - iat).toBeLessThanOrEqual(UPLOAD_TOKEN_LIFETIME_SECONDS);
   });
 
-  it("TC66 a declared size over 5 MiB, over 24 megapixels or another type is refused", async () => {
+  it("TC66 a declared size over 5 MiB, over 12.5 megapixels or another type is refused", async () => {
     const big = await outcome(async () => {
       await authorize(db, a.identity, {
         bytes: IMAGE_MAX_BYTES + 1,
@@ -152,7 +153,7 @@ describe("API037: a five-minute, create-only upload to the quarantine bucket", (
     expect(big.fieldErrors).toEqual([{ field: "bytes", code: "too_big" }]);
 
     const pixels = await outcome(async () => {
-      await authorize(db, a.identity, { bytes: 100, mime: "image/png", width: 6000, height: 4001 });
+      await authorize(db, a.identity, { bytes: 100, mime: "image/png", width: 4168, height: 3000 });
       return new Response(null);
     });
     expect(pixels).toMatchObject({ status: 422, code: "VALIDATION_FAILED" });
@@ -182,7 +183,7 @@ describe("API037: a five-minute, create-only upload to the quarantine bucket", (
     const pixels = await outcome(() =>
       db.withActor(a.identity.claims, trace(), async (tx) => {
         await tx.query(
-          "select * from app.authorize_upload('listing', 100, 'image/png', 6000, 4001, null)",
+          "select * from app.authorize_upload('listing', 100, 'image/png', 4168, 3000, null)",
         );
         return new Response(null);
       }),
